@@ -137,7 +137,7 @@ export const KnowledgeTowerHud = React.memo(function KnowledgeTowerHud({
 
   return (
     <div
-      className={`hidden sm:flex flex-col absolute top-3.5 left-4 z-20 w-[184px] rounded-lg border shadow-xs overflow-hidden transition-colors ${
+      className={`hidden sm:flex flex-col absolute top-3 left-3 z-20 w-[202px] rounded-xl border shadow-xs overflow-hidden transition-colors ${
         ambientLight.isDarkScene
           ? 'bg-slate-900/95 border-cyan-500/35 text-slate-100'
           : 'bg-white/95 border-cyan-200/90 text-slate-900'
@@ -195,7 +195,7 @@ export const KnowledgeTowerHud = React.memo(function KnowledgeTowerHud({
       </button>
 
       {expanded && (
-        <div className="p-1.5 space-y-0.5 max-h-[370px] overflow-y-auto">
+        <div className="p-1 space-y-0.5 max-h-[min(264px,calc(32vh-24px))] overflow-y-auto">
           {[...knowledgeLayers].reverse().map((layer) => {
             const isFloorSelected =
               selected?.type === 'knowledge-tower' && selected.layerId === layer.id;

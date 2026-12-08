@@ -33,6 +33,7 @@ import {
   Play,
   Pause,
   RefreshCw,
+  LayoutGrid,
 } from 'lucide-react';
 import {
   AiAgentWorker,
@@ -51,7 +52,6 @@ import {
 import {
   AI_AGENT_STATUS_META,
   MemberMetrics,
-  STATUS_META,
   evaluateKnowledgeLayerMaintenance,
 } from '../utils/fdeMetrics';
 import { MoleCharacterSvg } from './MoleCharacterSvg';
@@ -70,6 +70,12 @@ import {
   useTowerScanDriver,
 } from './stage/KnowledgeTower3D';
 import {
+  BpExpansionHud,
+  ProjectsGlanceHud,
+  TeamWorkloadGlanceHud,
+} from './stage/StageGlanceHuds';
+import { CityUrbanLayer } from './stage/CityUrbanLayer';
+import {
   BOARD_H,
   BOARD_W,
   BP_DORMANT_PIT_LAYOUT,
@@ -82,6 +88,7 @@ import {
   getProjectRouteCoords,
   getResourceMineRouteCoords,
   resolveSceneLighting,
+  resolveStageLayout,
 } from './stage/stageGeometry';
 
 interface IsometricCockpitStageProps {
@@ -172,9 +179,11 @@ export const IsometricCockpitStage = React.memo(function IsometricCockpitStage({
   const agentNameplateRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const memberNameplateRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
-  const [autoFitZoom, setAutoFitZoom] = useState(0.82);
+  const [autoFitZoom, setAutoFitZoom] = useState(0.68);
   const [zoomOffset, setZoomOffset] = useState(0);
   const [isCameraFixed, setIsCameraFixed] = useState(false);
+  const [dragTool, setDragTool] = useState<'pan' | 'orbit'>('pan');
+  const [showGlanceHuds, setShowGlanceHuds] = useState(true);
   const [timeLightingEnabled, setTimeLightingEnabled] = useState(false);
   const [sceneNow, setSceneNow] = useState<Date>(() => new Date());
   const [freeCamera, setFreeCamera] = useState({
@@ -304,8 +313,8 @@ export const IsometricCockpitStage = React.memo(function IsometricCockpitStage({
     const updateFit = () => {
       const rect = el.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
-      const fitScale = Math.min(rect.width / 1380, rect.height / 980);
-      setAutoFitZoom(Math.max(0.45, Math.min(1.28, Number(fitScale.toFixed(3)))));
+      const fitScale = Math.min(rect.width / 1640, rect.height / 960);
+      setAutoFitZoom(Math.max(0.42, Math.min(1.05, Number(fitScale.toFixed(3)))));
     };
 
     updateFit();
@@ -321,7 +330,7 @@ export const IsometricCockpitStage = React.memo(function IsometricCockpitStage({
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       const delta = e.deltaY > 0 ? -0.06 : 0.06;
-      setZoomOffset((z) => Math.max(-0.28, Math.min(0.45, Number((z + delta).toFixed(3)))));
+      setZoomOffset((z) => Math.max(-0.32, Math.min(0.55, Number((z + delta).toFixed(3)))));
     };
 
     el.addEventListener('wheel', onWheel, { passive: false });
@@ -332,7 +341,7 @@ export const IsometricCockpitStage = React.memo(function IsometricCockpitStage({
   const activeRotZ = isCameraFixed ? FIXED_25D_CAMERA.rotZ : freeCamera.rotZ;
   const panX = isCameraFixed ? FIXED_25D_CAMERA.panX : freeCamera.panX;
   const panY = isCameraFixed ? FIXED_25D_CAMERA.panY : freeCamera.panY;
-  const activeZoom = Math.max(0.55, Math.min(1.5, autoFitZoom + zoomOffset));
+  const activeZoom = Math.max(0.38, Math.min(1.5, autoFitZoom + zoomOffset));
 
   cameraAnglesRef.current = { rotX: activeRotX, rotZ: activeRotZ };
 
@@ -426,11 +435,13 @@ export const IsometricCockpitStage = React.memo(function IsometricCockpitStage({
       }
 
       if (drag.mode === 'pan') {
+        const maxPanX = Math.max(360, Math.round(1150 * activeZoom - 320));
+        const maxPanY = Math.max(320, Math.round(920 * activeZoom - 200));
         pendingCam = {
           rotX: drag.rotX,
           rotZ: drag.rotZ,
-          panX: Math.max(-280, Math.min(280, Math.round(drag.panX + dx))),
-          panY: Math.max(-220, Math.min(220, Math.round(drag.panY + dy))),
+          panX: Math.max(-maxPanX, Math.min(maxPanX, Math.round(drag.panX + dx))),
+          panY: Math.max(-maxPanY, Math.min(maxPanY, Math.round(drag.panY + dy))),
         };
       } else {
         pendingCam = {
@@ -462,11 +473,13 @@ export const IsometricCockpitStage = React.memo(function IsometricCockpitStage({
 
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
     return () => {
       if (dragRafId) window.cancelAnimationFrame(dragRafId);
       viewportEl?.classList.remove('iso-dragging');
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
     };
   }, [isDraggingCamera, activeZoom]);
 
@@ -619,6 +632,11 @@ export const IsometricCockpitStage = React.memo(function IsometricCockpitStage({
     hoveredEntity?.type === 'member' ? hoveredEntity.id : null;
   const activeFocus = hoveredEntity ?? selected;
 
+  const { resolvedProjects, resolvedMemberMetrics, resolvedAgents } = useMemo(
+    () => resolveStageLayout(projects, memberMetrics, aiAgents),
+    [projects, memberMetrics, aiAgents],
+  );
+
   // O(1) indexed lookups (replaces repeated .find/.filter/.some in render loops)
   const {
     memberById,
@@ -629,14 +647,14 @@ export const IsometricCockpitStage = React.memo(function IsometricCockpitStage({
     reportsByProjectId,
     eventsByEntityKey,
   } = useMemo(() => {
-    const mMap = new Map<string, MemberMetrics>();
-    for (const mm of memberMetrics) mMap.set(mm.member.id, mm);
+    const mMap = new Map<string, (typeof resolvedMemberMetrics)[number]>();
+    for (const mm of resolvedMemberMetrics) mMap.set(mm.member.id, mm);
 
     const pMap = new Map<string, FdeProject>();
-    for (const p of projects) pMap.set(p.id, p);
+    for (const p of resolvedProjects) pMap.set(p.id, p);
 
     const aMap = new Map<string, AiAgentWorker>();
-    for (const a of aiAgents) aMap.set(a.id, a);
+    for (const a of resolvedAgents) aMap.set(a.id, a);
 
     const tpMap = new Map<string, FdeTask[]>();
     const tmMap = new Map<string, FdeTask[]>();
@@ -674,7 +692,7 @@ export const IsometricCockpitStage = React.memo(function IsometricCockpitStage({
       reportsByProjectId: rMap,
       eventsByEntityKey: eMap,
     };
-  }, [memberMetrics, projects, aiAgents, tasks, dailyReports, spatialEvents]);
+  }, [resolvedMemberMetrics, resolvedProjects, resolvedAgents, tasks, dailyReports, spatialEvents]);
 
   const focusedAgent =
     activeFocus?.type === 'agent' ? agentById.get(activeFocus.id) ?? null : null;
@@ -735,25 +753,25 @@ export const IsometricCockpitStage = React.memo(function IsometricCockpitStage({
 
   const mainRailTracks = useMemo<string[]>(
     () => [
-      ...projects.map((p) => getProjectRouteCoords(p).forwardPath),
-      ...memberMetrics.map((mm) => getResourceMineRouteCoords(mm.member).forwardPath),
+      ...resolvedProjects.map((p) => getProjectRouteCoords(p).forwardPath),
+      ...resolvedMemberMetrics.map((mm) => getResourceMineRouteCoords(mm.member).forwardPath),
       ...uniqueMemberProjectPairs.map(({ mm, proj }) =>
         getMoleToProjectPath(mm.member.gridPos, proj.gridPos),
       ),
-      ...memberMetrics.map((mm) => getMoleToResourcePath(mm.member)),
+      ...resolvedMemberMetrics.map((mm) => getMoleToResourcePath(mm.member)),
     ],
-    [projects, memberMetrics, uniqueMemberProjectPairs],
+    [resolvedProjects, resolvedMemberMetrics, uniqueMemberProjectPairs],
   );
 
   const cartSpecs: CartRuntimeSpec[] = useMemo(
     () => [
-      ...projects.map((proj, idx) => {
+      ...resolvedProjects.map((proj, idx) => {
         const route = getProjectRouteCoords(proj);
         const pTasks = tasksByProjectId.get(proj.id) ?? [];
         const primaryTask = pTasks[0];
         const driverMember =
           (primaryTask ? memberById.get(primaryTask.assigneeId)?.member : undefined) ??
-          memberMetrics[idx % memberMetrics.length]?.member;
+          resolvedMemberMetrics[idx % resolvedMemberMetrics.length]?.member;
         const isFocusedProject =
           activeFocus?.type === 'project' && activeFocus.id === proj.id;
         const isFocusedDriver =
@@ -781,7 +799,7 @@ export const IsometricCockpitStage = React.memo(function IsometricCockpitStage({
           highlighted,
         };
       }),
-      ...memberMetrics.map((mm, idx) => {
+      ...resolvedMemberMetrics.map((mm, idx) => {
         const { member } = mm;
         const route = getResourceMineRouteCoords(member);
         const isFocusedMember =
@@ -833,8 +851,8 @@ export const IsometricCockpitStage = React.memo(function IsometricCockpitStage({
       }),
     ],
     [
-      projects,
-      memberMetrics,
+      resolvedProjects,
+      resolvedMemberMetrics,
       tasksByProjectId,
       tasksByMemberId,
       memberById,
@@ -952,6 +970,21 @@ export const IsometricCockpitStage = React.memo(function IsometricCockpitStage({
 
           <button
             type="button"
+            aria-pressed={showGlanceHuds}
+            onClick={() => setShowGlanceHuds((v) => !v)}
+            data-testid="toggle-glance-huds-btn"
+            className={`hidden xl:flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              showGlanceHuds
+                ? 'bg-slate-900 text-white border-slate-900'
+                : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+            }`}
+          >
+            <LayoutGrid className="w-3.5 h-3.5" />
+            <span>态势总览</span>
+          </button>
+
+          <button
+            type="button"
             aria-expanded={inspectorOpen}
             onClick={onToggleInspector}
             data-testid="toggle-inspector-btn"
@@ -1027,7 +1060,7 @@ export const IsometricCockpitStage = React.memo(function IsometricCockpitStage({
             <button
               type="button"
               aria-label="缩小画布"
-              onClick={() => setZoomOffset((z) => Math.max(-0.28, z - 0.08))}
+              onClick={() => setZoomOffset((z) => Math.max(-0.32, z - 0.08))}
               className="p-1.5 text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors cursor-pointer"
             >
               <ZoomOut className="w-3.5 h-3.5" />
@@ -1038,7 +1071,7 @@ export const IsometricCockpitStage = React.memo(function IsometricCockpitStage({
             <button
               type="button"
               aria-label="放大画布"
-              onClick={() => setZoomOffset((z) => Math.min(0.45, z + 0.08))}
+              onClick={() => setZoomOffset((z) => Math.min(0.55, z + 0.08))}
               className="p-1.5 text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors cursor-pointer"
             >
               <ZoomIn className="w-3.5 h-3.5" />
@@ -1074,23 +1107,23 @@ export const IsometricCockpitStage = React.memo(function IsometricCockpitStage({
         </div>
       </div>
 
-      {/* 2.5D Mining Canvas */}
+      {/* 2.5D City & Mining Canvas */}
       <div
         ref={viewportRef}
-        className={`relative iso-viewport w-full overflow-hidden flex items-center justify-center ${
-          isFullscreen ? 'flex-1 min-h-0' : 'h-[clamp(440px,62vh,860px)]'
+        className={`relative iso-viewport w-full overflow-hidden ${
+          isFullscreen ? 'flex-1 min-h-0' : 'h-[clamp(500px,72vh,880px)]'
         } ${
           isCameraFixed
             ? ''
             : isDraggingCamera
-            ? 'cursor-grabbing'
-            : 'cursor-grab'
+            ? 'cursor-grabbing touch-none'
+            : 'cursor-grab touch-none'
         }`}
         style={{
-          perspectiveOrigin: '50% 48%',
+          perspectiveOrigin: '50% 50%',
           backgroundColor: ambientLight.viewportBg,
           backgroundImage: ambientLight.viewportOverlay,
-          backgroundSize: '100% 100%, 44px 44px, 44px 44px',
+          backgroundSize: '100% 100%',
           transition: 'background-color 650ms ease',
         }}
         onPointerDown={(e) => {
@@ -1104,6 +1137,12 @@ export const IsometricCockpitStage = React.memo(function IsometricCockpitStage({
           setHoverAnchor(null);
           justDraggedRef.current = false;
           liveCameraRef.current = { ...freeCamera };
+          const isSecondaryGesture = e.button === 2 || e.shiftKey || e.altKey;
+          const effectiveMode = isSecondaryGesture
+            ? dragTool === 'pan'
+              ? 'orbit'
+              : 'pan'
+            : dragTool;
           dragRef.current = {
             startX: e.clientX,
             startY: e.clientY,
@@ -1111,7 +1150,7 @@ export const IsometricCockpitStage = React.memo(function IsometricCockpitStage({
             rotZ: freeCamera.rotZ,
             panX: freeCamera.panX,
             panY: freeCamera.panY,
-            mode: e.shiftKey || e.button === 2 ? 'pan' : 'orbit',
+            mode: effectiveMode,
             moved: false,
           };
           setIsDraggingCamera(true);
@@ -1129,22 +1168,55 @@ export const IsometricCockpitStage = React.memo(function IsometricCockpitStage({
         }}
       >
         {/* Top-Left 10-Layer Knowledge Tower Index (isolated scan subscription) */}
-        <KnowledgeTowerHud
-          store={towerScanStoreRef.current}
-          knowledgeLayers={knowledgeLayers}
-          selected={selected}
-          hoveredLayerId={hoveredLayerId}
-          onHoverLayer={setHoveredLayerId}
-          onSelect={onSelect}
-          ambientLight={ambientLight}
-          totalTowerItems={totalTowerItems}
-          maintenanceLayerCount={maintenanceLayerCount}
-        />
+        {showGlanceHuds && (
+          <KnowledgeTowerHud
+            store={towerScanStoreRef.current}
+            knowledgeLayers={knowledgeLayers}
+            selected={selected}
+            hoveredLayerId={hoveredLayerId}
+            onHoverLayer={setHoveredLayerId}
+            onSelect={onSelect}
+            ambientLight={ambientLight}
+            totalTowerItems={totalTowerItems}
+            maintenanceLayerCount={maintenanceLayerCount}
+          />
+        )}
 
-        {/* Free Camera Angle Presets (shown only when unlocked, no backdrop-blur) */}
+        {/* Bottom-Left 7 BP Expansion Bays Glance Ledger */}
+        {showGlanceHuds && (
+          <BpExpansionHud
+            vacantBpSlots={vacantBpSlots}
+            memberMetrics={resolvedMemberMetrics}
+            selected={selected}
+            onSelect={onSelect}
+            ambientLight={ambientLight}
+          />
+        )}
+
+        {/* Top-Right & Bottom-Right Single-Glance Telemetry Wings (yield to InspectorPanel when open) */}
+        {showGlanceHuds && !inspectorOpen && (
+          <>
+            <ProjectsGlanceHud
+              projects={resolvedProjects}
+              selected={selected}
+              onSelect={onSelect}
+              ambientLight={ambientLight}
+            />
+            <TeamWorkloadGlanceHud
+              memberMetrics={resolvedMemberMetrics}
+              aiAgents={resolvedAgents}
+              tasks={tasks}
+              selected={selected}
+              onSelect={onSelect}
+              ambientLight={ambientLight}
+            />
+          </>
+        )}
+
+        {/* Free Camera Angle Presets & Pan/Orbit Mode (centered bottom, accessible on small screens) */}
         {!isCameraFixed && (
           <div
-            className={`hidden lg:flex absolute bottom-3.5 left-4 z-20 items-center gap-2 text-[11px] px-2.5 py-1.5 rounded-lg border shadow-sm transition-colors ${
+            className={`flex max-w-[calc(100%-24px)] overflow-x-auto whitespace-nowrap absolute bottom-3 left-1/2 -translate-x-1/2 z-20 items-center gap-1.5 text-[11px] px-2.5 py-1.5 rounded-lg border shadow-sm transition-colors ${
               ambientLight.isDarkScene
                 ? 'bg-slate-900/95 border-cyan-500/35 text-slate-200'
                 : 'bg-white/95 border-blue-200 text-slate-700'
@@ -1153,6 +1225,48 @@ export const IsometricCockpitStage = React.memo(function IsometricCockpitStage({
             onClick={(e) => e.stopPropagation()}
             data-testid="free-camera-controls"
           >
+            <div
+              className={`flex items-center p-0.5 rounded-md ${
+                ambientLight.isDarkScene ? 'bg-slate-800' : 'bg-slate-100'
+              }`}
+            >
+              <button
+                type="button"
+                onClick={() => setDragTool('pan')}
+                className={`px-1.5 py-0.5 rounded font-medium cursor-pointer transition-colors ${
+                  dragTool === 'pan'
+                    ? ambientLight.isDarkScene
+                      ? 'bg-cyan-500 text-slate-950'
+                      : 'bg-white text-blue-700 shadow-xs'
+                    : ambientLight.isDarkScene
+                    ? 'text-slate-300 hover:text-white'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                平移
+              </button>
+              <button
+                type="button"
+                onClick={() => setDragTool('orbit')}
+                className={`px-1.5 py-0.5 rounded font-medium cursor-pointer transition-colors ${
+                  dragTool === 'orbit'
+                    ? ambientLight.isDarkScene
+                      ? 'bg-cyan-500 text-slate-950'
+                      : 'bg-white text-blue-700 shadow-xs'
+                    : ambientLight.isDarkScene
+                    ? 'text-slate-300 hover:text-white'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                旋转
+              </button>
+            </div>
+            <span
+              aria-hidden="true"
+              className={ambientLight.isDarkScene ? 'text-slate-700' : 'text-slate-300'}
+            >
+              |
+            </span>
             <span
               ref={cameraReadoutRef}
               className={`font-mono-tabular ${
@@ -1170,7 +1284,12 @@ export const IsometricCockpitStage = React.memo(function IsometricCockpitStage({
             <button
               type="button"
               onClick={() => {
-                const cam = { rotX: 50, rotZ: -30, panX: 0, panY: 22 };
+                const cam = {
+                  rotX: FIXED_25D_CAMERA.rotX,
+                  rotZ: FIXED_25D_CAMERA.rotZ,
+                  panX: FIXED_25D_CAMERA.panX,
+                  panY: FIXED_25D_CAMERA.panY,
+                };
                 liveCameraRef.current = cam;
                 setFreeCamera(cam);
               }}
@@ -1460,33 +1579,34 @@ export const IsometricCockpitStage = React.memo(function IsometricCockpitStage({
           </div>
         )}
 
-        {/* 3D Transformed Mining Plateau */}
+        {/* 3D Transformed City & Mining Plateau (absolutely centered so flex never shrinks 2800x2200) */}
         <div
           ref={worldRef}
-          className="iso-world relative"
+          className="iso-world absolute left-1/2 top-1/2 shrink-0"
+          onClickCapture={(e) => {
+            if (justDraggedRef.current) {
+              e.stopPropagation();
+            }
+          }}
           style={
             {
               width: `${BOARD_W}px`,
               height: `${BOARD_H}px`,
+              marginLeft: `${-BOARD_W / 2}px`,
+              marginTop: `${-BOARD_H / 2}px`,
+              transformOrigin: 'center center',
               '--inv-rot-z': `${-activeRotZ}deg`,
               '--inv-rot-x': `${-activeRotX}deg`,
               transform: `translate3d(${panX}px, ${panY}px, 0px) scale(${activeZoom}) rotateX(${activeRotX}deg) rotateZ(${activeRotZ}deg)`,
             } as React.CSSProperties
           }
         >
-          {/* Circular Stratified Mineral Earth Island Slab */}
+          {/* Full-Screen 2.5D Isometric City Ground Plane (No Disc) */}
           <div
-            className="absolute inset-0 rounded-full border-2"
+            className="absolute inset-0"
             style={{
               backgroundColor: ambientLight.slabBg,
-              borderColor: ambientLight.slabBorder,
-              boxShadow: ambientLight.slabRimShadow,
-              backgroundImage: ambientLight.isDarkScene
-                ? 'radial-gradient(circle at center, transparent 152px, rgba(34, 211, 238, 0.22) 153px, rgba(34, 211, 238, 0.22) 154px, transparent 155px), radial-gradient(circle at center, transparent 430px, rgba(56, 189, 248, 0.16) 431px, rgba(56, 189, 248, 0.16) 432px, transparent 433px), linear-gradient(to right, rgba(56, 189, 248, 0.1) 1px, transparent 1px), linear-gradient(to bottom, rgba(56, 189, 248, 0.1) 1px, transparent 1px)'
-                : 'radial-gradient(circle at center, transparent 152px, rgba(8, 145, 178, 0.08) 153px, rgba(8, 145, 178, 0.08) 154px, transparent 155px), radial-gradient(circle at center, transparent 430px, rgba(120, 113, 108, 0.14) 431px, rgba(120, 113, 108, 0.14) 432px, transparent 433px), linear-gradient(to right, rgba(120, 113, 108, 0.1) 1px, transparent 1px), linear-gradient(to bottom, rgba(120, 113, 108, 0.1) 1px, transparent 1px)',
-              backgroundSize: '100% 100%, 100% 100%, 42px 42px, 42px 42px',
-              transition:
-                'background-color 650ms ease, border-color 650ms ease, box-shadow 650ms ease',
+              transition: 'background-color 650ms ease',
             }}
             onClick={(e) => {
               e.stopPropagation();
@@ -1495,190 +1615,78 @@ export const IsometricCockpitStage = React.memo(function IsometricCockpitStage({
             }}
           >
             <div
-              className="absolute inset-0 rounded-full pointer-events-none"
+              className="absolute inset-0 pointer-events-none"
               style={{
                 background: ambientLight.slabWash,
                 transition: 'background 650ms ease',
               }}
             />
 
-            {/* Concentric Circular Mining Rings & Sector Arcs */}
-            <svg
-              width={BOARD_W}
-              height={BOARD_H}
-              viewBox={`0 0 ${BOARD_W} ${BOARD_H}`}
-              className="absolute inset-0 pointer-events-none"
-            >
-              <circle
-                cx={TOWER_CENTER.x}
-                cy={TOWER_CENTER.y}
-                r={616}
-                fill="none"
-                stroke="rgba(120, 113, 108, 0.28)"
-                strokeWidth="2"
-                strokeDasharray="10 8"
-              />
-              <circle
-                cx={TOWER_CENTER.x}
-                cy={TOWER_CENTER.y}
-                r={468}
-                fill="none"
-                stroke="rgba(100, 116, 139, 0.22)"
-                strokeWidth="1.5"
-                strokeDasharray="6 6"
-              />
-              <path
-                d={`M ${TOWER_CENTER.x - 230} ${TOWER_CENTER.y + 554} A 600 600 0 0 1 ${TOWER_CENTER.x - 230} ${TOWER_CENTER.y - 554}`}
-                fill="none"
-                stroke="rgba(217, 119, 6, 0.45)"
-                strokeWidth="4"
-                strokeDasharray="10 6"
-              />
-              <path
-                d={`M ${TOWER_CENTER.x - 230} ${TOWER_CENTER.y - 554} A 600 600 0 1 1 ${TOWER_CENTER.x - 230} ${TOWER_CENTER.y + 554}`}
-                fill="none"
-                stroke="rgba(2, 132, 199, 0.42)"
-                strokeWidth="4"
-                strokeDasharray="10 6"
-              />
-              <path
-                d="M 192 848 A 488 488 0 0 0 462 1106 L 538 964 A 302 302 0 0 1 356 778 Z"
-                fill="rgba(245, 158, 11, 0.06)"
-                stroke="rgba(180, 83, 9, 0.35)"
-                strokeWidth="1.5"
-                strokeDasharray="6 5"
-              />
-              <circle
-                cx={TOWER_CENTER.x}
-                cy={TOWER_CENTER.y}
-                r={154}
-                fill="rgba(207, 250, 254, 0.28)"
-                stroke="rgba(8, 145, 178, 0.48)"
-                strokeWidth="2"
-                strokeDasharray="7 5"
-              />
-            </svg>
-
-            {/* 7 Per-Miner Personal Mining Zones (boxShadow instead of filter: blur) */}
-            {memberMetrics.map((mm) => {
-              const { member, tasks: mTasks } = mm;
-              const isZoneFocused =
-                hoveredMemberId === member.id ||
-                hoveredResourceMemberId === member.id ||
-                (selected?.type === 'member' && selected.id === member.id);
-              const isBp = member.teamGroup === '业务 BP 组';
-              let zoneHasCritical = false;
-              let zoneHasWarning = false;
-              for (const t of mTasks) {
-                const p = projectById.get(t.projectId);
-                if (p?.status === 'critical') zoneHasCritical = true;
-                else if (p?.status === 'warning') zoneHasWarning = true;
-              }
-              const zoneShadowVec = castVec(isZoneFocused ? 18 : 10);
-              const zoneShadowColor = zoneHasCritical
-                ? 'rgba(127, 29, 29, 0.2)'
-                : ambientLight.umbraColor;
-
-              return (
-                <React.Fragment key={`personal-zone-${member.id}`}>
-                  <div
-                    className="absolute rounded-3xl pointer-events-none"
-                    style={{
-                      left: `${member.zoneBox.x}px`,
-                      top: `${member.zoneBox.y}px`,
-                      width: `${member.zoneBox.width}px`,
-                      height: `${member.zoneBox.height}px`,
-                      backgroundColor: zoneShadowColor,
-                      boxShadow: `0 0 ${zoneShadowVec.blur * 2}px ${Math.round(zoneShadowVec.blur * 0.35)}px ${zoneShadowColor}`,
-                      transform: `translate3d(${zoneShadowVec.dx}px, ${zoneShadowVec.dy}px, 0px)`,
-                      opacity: isZoneFocused ? 0.95 : 0.7,
-                      transition:
-                        'transform 360ms cubic-bezier(0.16, 1, 0.3, 1), opacity 250ms ease',
-                    }}
-                  />
-
-                  <div
-                    className={`absolute rounded-3xl border transition-colors pointer-events-none ${
-                      ambientLight.isDarkScene
-                        ? isZoneFocused
-                          ? 'border-cyan-400 bg-cyan-950/55 shadow-sm'
-                          : zoneHasCritical
-                          ? 'border-red-500/75 bg-red-950/35'
-                          : zoneHasWarning
-                          ? 'border-amber-500/65 bg-amber-950/30'
-                          : isBp
-                          ? 'border-amber-500/40 bg-slate-900/60'
-                          : 'border-cyan-500/40 bg-slate-900/60'
-                        : isZoneFocused
-                        ? 'border-blue-500/85 bg-blue-50/48 shadow-sm'
-                        : zoneHasCritical
-                        ? 'border-red-400/55 bg-red-50/45'
-                        : zoneHasWarning
-                        ? 'border-amber-500/45 bg-amber-50/45'
-                        : isBp
-                        ? 'border-amber-600/35 bg-white/55'
-                        : 'border-sky-600/30 bg-white/55'
-                    }`}
-                    style={{
-                      left: `${member.zoneBox.x}px`,
-                      top: `${member.zoneBox.y}px`,
-                      width: `${member.zoneBox.width}px`,
-                      height: `${member.zoneBox.height}px`,
-                      borderStyle: isZoneFocused ? 'solid' : 'dashed',
-                      boxShadow: zoneHasCritical
-                        ? 'inset 0 0 26px rgba(220, 38, 38, 0.18)'
-                        : zoneHasWarning
-                        ? 'inset 0 0 20px rgba(217, 119, 6, 0.12)'
-                        : ambientLight.isDarkScene
-                        ? 'inset 0 0 18px rgba(34, 211, 238, 0.08)'
-                        : undefined,
-                    }}
-                  >
-                    <div
-                      className={`absolute left-3.5 bottom-1.5 text-[10px] font-semibold ${
-                        ambientLight.isDarkScene
-                          ? isZoneFocused
-                            ? 'text-cyan-200'
-                            : zoneHasCritical
-                            ? 'text-red-300'
-                            : isBp
-                            ? 'text-amber-300'
-                            : 'text-cyan-300/90'
-                          : isZoneFocused
-                          ? 'text-blue-800'
-                          : zoneHasCritical
-                          ? 'text-red-900'
-                          : isBp
-                          ? 'text-amber-900/85'
-                          : 'text-sky-900/85'
-                      }`}
-                    >
-                      {member.name}矿区
-                    </div>
-                  </div>
-                </React.Fragment>
-              );
-            })}
+            <CityUrbanLayer
+              memberMetrics={resolvedMemberMetrics}
+              projectById={projectById}
+              selected={selected}
+              hoveredMemberId={hoveredMemberId}
+              hoveredResourceMemberId={hoveredResourceMemberId}
+              ambientLight={ambientLight}
+              castVec={castVec}
+            />
           </div>
 
-          {/* 7 Individual 2.5D BP Dormant Mine Pits */}
+          {/* 4 Civic Plaza Corner Beacons around Central Knowledge Skyscraper */}
+          {[
+            { dx: -124, dy: -82 },
+            { dx: 124, dy: -82 },
+            { dx: 124, dy: 82 },
+            { dx: -124, dy: 82 },
+          ].map((off, idx) => (
+            <div
+              key={`plaza-beacon-${idx}`}
+              className="pointer-events-none"
+              style={{
+                position: 'absolute',
+                left: `${TOWER_CENTER.x + off.dx - 7}px`,
+                top: `${TOWER_CENTER.y + off.dy - 7}px`,
+                width: '14px',
+                height: '14px',
+                transformStyle: 'preserve-3d',
+              }}
+            >
+              <ExtrudedBox
+                width={14}
+                depth={14}
+                height={20}
+                baseZ={0}
+                topColor={ambientLight.isDarkScene ? '#67E8F9' : '#A5F3FC'}
+                southColor={ambientLight.isDarkScene ? '#0891B2' : '#06B6D4'}
+                eastColor={ambientLight.isDarkScene ? '#164E63' : '#0E7490'}
+                borderColor="rgba(255,255,255,0.45)"
+              />
+            </div>
+          ))}
+
+          {/* 7 Spacious 2.5D SW City BP Expansion Plots (114x76) */}
           {vacantBpSlots.map((slot) => {
             const pos = BP_DORMANT_PIT_LAYOUT[slot.id] ?? {
-              x: 340,
-              y: 920,
+              x: 920,
+              y: 1345,
               shortLabel: slot.department,
-              ringLink: { x: 374, y: 948 },
+              tier: 'outer' as const,
+              ringLink: { x: 920, y: 1300 },
             };
-            const pitW = 68;
-            const pitD = 58;
-            const pitH = 10;
+            const pitW = 114;
+            const pitD = 76;
+            const pitH = 11;
             const isCovered = Boolean(slot.coveredByMemberId);
+            const coveringMember = slot.coveredByMemberId
+              ? memberById.get(slot.coveredByMemberId)?.member
+              : undefined;
             const isSlotSelected =
               selected?.type === 'vacant-bp' &&
               (!selected.slotId || selected.slotId === slot.id);
             const isExactSlotSelected =
               selected?.type === 'vacant-bp' && selected.slotId === slot.id;
-            const pitShadow = castVec(pitH + 3, isExactSlotSelected ? 5 : 0);
+            const pitShadow = castVec(pitH + 5, isExactSlotSelected ? 6 : 0);
 
             return (
               <div
@@ -1693,30 +1701,31 @@ export const IsometricCockpitStage = React.memo(function IsometricCockpitStage({
                   top: `${pos.y - pitD / 2}px`,
                   width: `${pitW}px`,
                   height: `${pitD}px`,
-                  zIndex: isExactSlotSelected ? 52 : isSlotSelected ? 40 : 12,
-                  opacity: highlightBottlenecksOnly ? 0.45 : isCovered ? 0.96 : 0.86,
-                  transform: isExactSlotSelected ? 'translateZ(4px)' : 'translateZ(0px)',
+                  zIndex: isExactSlotSelected ? 52 : isSlotSelected ? 40 : 14,
+                  opacity: highlightBottlenecksOnly ? 0.42 : isCovered ? 0.98 : 0.92,
+                  transform: isExactSlotSelected ? 'translateZ(5px)' : 'translateZ(0px)',
                 }}
               >
                 {isExactSlotSelected && (
                   <div
-                    className="absolute -inset-2 rounded-xl border-2 border-amber-600 pointer-events-none"
+                    className="absolute -inset-2.5 rounded-xl border-2 border-amber-600 pointer-events-none"
                     style={{
                       transform: 'translateZ(2px)',
-                      boxShadow: '0 0 0 4px rgba(217, 119, 6, 0.18)',
+                      boxShadow: '0 0 0 5px rgba(217, 119, 6, 0.2)',
                     }}
                   />
                 )}
 
                 <div
-                  className="absolute inset-0 rounded-lg pointer-events-none"
+                  className="absolute inset-0 rounded-xl pointer-events-none"
                   style={{
                     backgroundColor: ambientLight.umbraColor,
-                    boxShadow: `0 0 ${pitShadow.blur * 2}px ${Math.round(pitShadow.blur * 0.3)}px ${ambientLight.umbraColor}`,
+                    boxShadow: `0 0 ${pitShadow.blur * 2}px ${Math.round(pitShadow.blur * 0.35)}px ${ambientLight.umbraColor}`,
                     transform: `translate3d(${pitShadow.dx}px, ${pitShadow.dy}px, 1px)`,
                   }}
                 />
 
+                {/* Outer Dock Base */}
                 <ExtrudedBox
                   width={pitW}
                   depth={pitD}
@@ -1728,8 +1737,8 @@ export const IsometricCockpitStage = React.memo(function IsometricCockpitStage({
                         ? '#065F46'
                         : '#1E293B'
                       : isCovered
-                      ? '#ECFDF5'
-                      : '#E2E0DB'
+                      ? '#D1FAE5'
+                      : '#E5E0D5'
                   }
                   southColor={
                     ambientLight.isDarkScene
@@ -1737,8 +1746,8 @@ export const IsometricCockpitStage = React.memo(function IsometricCockpitStage({
                         ? '#047857'
                         : '#334155'
                       : isCovered
-                      ? '#6EE7B7'
-                      : '#A8A29E'
+                      ? '#34D399'
+                      : '#B4ABA0'
                   }
                   eastColor={
                     ambientLight.isDarkScene
@@ -1746,66 +1755,109 @@ export const IsometricCockpitStage = React.memo(function IsometricCockpitStage({
                         ? '#064E3B'
                         : '#0F172A'
                       : isCovered
-                      ? '#10B981'
-                      : '#78716C'
+                      ? '#059669'
+                      : '#8A8176'
                   }
                   borderColor={
                     isExactSlotSelected
-                      ? 'rgba(217, 119, 6, 0.85)'
+                      ? 'rgba(217, 119, 6, 0.9)'
                       : isCovered
-                      ? 'rgba(16, 185, 129, 0.65)'
+                      ? 'rgba(16, 185, 129, 0.72)'
                       : ambientLight.isDarkScene
-                      ? 'rgba(71, 85, 105, 0.65)'
-                      : 'rgba(120, 113, 108, 0.5)'
+                      ? 'rgba(245, 158, 11, 0.45)'
+                      : 'rgba(180, 83, 9, 0.42)'
                   }
                 />
 
+                {/* Upper Dock Apron */}
                 <div
                   style={{
                     position: 'absolute',
-                    left: '11px',
-                    top: '10px',
-                    width: `${pitW - 22}px`,
-                    height: `${pitD - 20}px`,
+                    left: '8px',
+                    top: '7px',
+                    width: `${pitW - 16}px`,
+                    height: `${pitD - 14}px`,
                     transformStyle: 'preserve-3d',
                   }}
                 >
                   <ExtrudedBox
-                    width={pitW - 22}
-                    depth={pitD - 20}
-                    height={3}
+                    width={pitW - 16}
+                    depth={pitD - 14}
+                    height={6}
                     baseZ={pitH}
-                    topColor={isCovered ? '#064E3B' : '#1E293B'}
+                    topColor={
+                      ambientLight.isDarkScene
+                        ? isCovered
+                          ? '#064E3B'
+                          : '#273549'
+                        : isCovered
+                        ? '#ECFDF5'
+                        : '#F7F4EC'
+                    }
+                    southColor={ambientLight.isDarkScene ? '#475569' : '#D6CFC2'}
+                    eastColor={ambientLight.isDarkScene ? '#1E293B' : '#B8B0A2'}
+                    borderColor={
+                      isCovered
+                        ? 'rgba(16, 185, 129, 0.5)'
+                        : 'rgba(180, 83, 9, 0.3)'
+                    }
+                  />
+                </div>
+
+                {/* Inner Mineral Pit / Active Console */}
+                <div
+                  style={{
+                    position: 'absolute',
+                    left: '16px',
+                    top: '16px',
+                    width: '62px',
+                    height: '44px',
+                    transformStyle: 'preserve-3d',
+                  }}
+                >
+                  <ExtrudedBox
+                    width={62}
+                    depth={44}
+                    height={4}
+                    baseZ={pitH + 6}
+                    topColor={isCovered ? '#047857' : '#1E293B'}
                     southColor="#334155"
                     eastColor="#0F172A"
                     borderColor={
                       isCovered
-                        ? 'rgba(52, 211, 153, 0.5)'
-                        : 'rgba(148, 163, 184, 0.45)'
+                        ? 'rgba(52, 211, 153, 0.6)'
+                        : 'rgba(245, 158, 11, 0.45)'
                     }
                   >
                     <div className="w-full h-full relative flex items-center justify-center">
-                      <div className="w-full h-[2px] bg-stone-500/55 rotate-12" />
-                      <div className="absolute w-full h-[2px] bg-stone-500/55 -rotate-12" />
+                      {isCovered ? (
+                        <div className="w-7 h-3 rounded-xs bg-emerald-400/75" />
+                      ) : (
+                        <>
+                          <div className="w-full h-[2px] bg-amber-400/55 rotate-12" />
+                          <div className="absolute w-full h-[2px] bg-amber-400/55 -rotate-12" />
+                        </>
+                      )}
                     </div>
                   </ExtrudedBox>
                 </div>
 
+                {/* Corner Status Beacon Pylon */}
                 <div
                   style={{
                     position: 'absolute',
-                    left: `${pitW - 18}px`,
-                    top: '8px',
-                    width: '10px',
-                    height: '12px',
+                    left: `${pitW - 24}px`,
+                    top: '14px',
+                    width: '13px',
+                    height: '13px',
                     transformStyle: 'preserve-3d',
                   }}
                 >
                   <ExtrudedBox
-                    width={10}
-                    depth={12}
-                    height={isCovered ? 16 : 9}
-                    baseZ={pitH}
+                    width={13}
+                    depth={13}
+                    height={isCovered ? 24 : 13}
+                    baseZ={pitH + 6}
                     topColor={isCovered ? '#6EE7B7' : '#FDE68A'}
                     southColor={isCovered ? '#10B981' : '#D97706'}
                     eastColor={isCovered ? '#047857' : '#92400E'}
@@ -1822,7 +1874,7 @@ export const IsometricCockpitStage = React.memo(function IsometricCockpitStage({
                   }}
                   aria-label={`${slot.department} · ${isCovered ? '兼管中' : '停工中'}`}
                   className="absolute inset-0 cursor-pointer bg-transparent"
-                  style={{ transform: `translateZ(${pitH + 14}px)` }}
+                  style={{ transform: `translateZ(${pitH + 26}px)` }}
                 />
 
                 <div
@@ -1832,7 +1884,7 @@ export const IsometricCockpitStage = React.memo(function IsometricCockpitStage({
                       position: 'absolute',
                       left: `${pitW / 2}px`,
                       top: `${pitD / 2}px`,
-                      '--bb-z': `${pitH + 26}px`,
+                      '--bb-z': `${pitH + 34}px`,
                     } as React.CSSProperties
                   }
                 >
@@ -1843,27 +1895,30 @@ export const IsometricCockpitStage = React.memo(function IsometricCockpitStage({
                       e.stopPropagation();
                       onSelect({ type: 'vacant-bp', slotId: slot.id });
                     }}
-                    className={`pointer-events-auto cursor-pointer px-1.5 py-0.5 rounded border shadow-2xs text-[9.5px] whitespace-nowrap transition-colors ${
+                    className={`pointer-events-auto cursor-pointer text-left px-2.5 py-1 rounded-lg border shadow-sm text-[10.5px] whitespace-nowrap transition-colors ${
                       isExactSlotSelected
-                        ? 'bg-amber-900 text-white border-amber-950'
+                        ? 'bg-amber-900 text-white border-amber-950 shadow-md'
                         : isCovered
                         ? 'bg-emerald-50/95 text-emerald-950 border-emerald-400'
-                        : 'bg-stone-100/95 text-stone-700 border-stone-300 hover:border-amber-500'
+                        : 'bg-white/95 text-slate-800 border-amber-300 hover:border-amber-500'
                     }`}
                   >
-                    <span className="font-semibold">{pos.shortLabel}</span>
-                    <span className="mx-1 text-stone-400">·</span>
-                    <span
-                      className={
+                    <div className="font-semibold leading-tight">{pos.shortLabel}</div>
+                    <div
+                      className={`text-[9.5px] font-mono-tabular mt-0.5 ${
                         isExactSlotSelected
                           ? 'text-amber-200'
                           : isCovered
                           ? 'text-emerald-700 font-medium'
                           : 'text-amber-700'
-                      }
+                      }`}
                     >
-                      {isCovered ? '兼管中' : '停工中'}
-                    </span>
+                      {isCovered
+                        ? coveringMember
+                          ? `${coveringMember.name}兼管中`
+                          : '兼管中'
+                        : '停工中 · 待补位'}
+                    </div>
                   </button>
                 </div>
               </div>
@@ -1872,9 +1927,9 @@ export const IsometricCockpitStage = React.memo(function IsometricCockpitStage({
 
           {/* Ground-Plane Cross-Zone Minecart Tracks */}
           <GroundTracksSvg
-            projects={projects}
-            memberMetrics={memberMetrics}
-            aiAgents={aiAgents}
+            projects={resolvedProjects}
+            memberMetrics={resolvedMemberMetrics}
+            aiAgents={resolvedAgents}
             tasks={tasks}
             vacantBpSlots={vacantBpSlots}
             uniqueMemberProjectPairs={uniqueMemberProjectPairs}
@@ -1927,7 +1982,7 @@ export const IsometricCockpitStage = React.memo(function IsometricCockpitStage({
           />
 
           {/* 2.5D Per-Miner Dedicated Resource Mines */}
-          {memberMetrics.map((mm) => {
+          {resolvedMemberMetrics.map((mm) => {
             const { member } = mm;
             const resW = 114;
             const resD = 62;
@@ -2145,7 +2200,7 @@ export const IsometricCockpitStage = React.memo(function IsometricCockpitStage({
           })}
 
           {/* 2.5D Project Mines */}
-          {projects.map((project) => {
+          {resolvedProjects.map((project) => {
             const pTasks = tasksByProjectId.get(project.id) ?? [];
             let dimmed = false;
             if (highlightBottlenecksOnly) {
@@ -2503,7 +2558,7 @@ export const IsometricCockpitStage = React.memo(function IsometricCockpitStage({
                     onPointerDown={(e) => e.stopPropagation()}
                   >
                     <div className="flex items-center justify-between gap-2.5 text-[11px] leading-tight">
-                      <span className="font-semibold truncate max-w-[126px]">
+                      <span className="font-semibold truncate max-w-[164px]">
                         {project.name}
                       </span>
                       <span
@@ -2520,6 +2575,26 @@ export const IsometricCockpitStage = React.memo(function IsometricCockpitStage({
                         {project.progress}%
                       </span>
                     </div>
+                    {!isLinkedToHoveredMember && (
+                      <div
+                        className={`mt-0.5 flex items-center justify-between gap-2 text-[9.5px] font-mono-tabular ${
+                          isSelected
+                            ? 'text-slate-300'
+                            : project.status === 'critical'
+                            ? 'text-red-600 font-medium'
+                            : 'text-slate-500'
+                        }`}
+                      >
+                        <span>
+                          {perspective === 'projects'
+                            ? `月标 ${project.monthlyGoalPct}%/${project.monthlyGoalTarget}%`
+                            : `目标 ${project.targetProgress}% · ${project.knowledgeDocsCount}文档`}
+                        </span>
+                        {project.status === 'critical' && (
+                          <span>阻塞 · {project.slaDaysLeft}d</span>
+                        )}
+                      </div>
+                    )}
                     {isLinkedToHoveredMember && (
                       <div className="mt-1 space-y-0.5">
                         <div className="h-1.5 w-full bg-blue-100 rounded-xs overflow-hidden">
@@ -2540,26 +2615,6 @@ export const IsometricCockpitStage = React.memo(function IsometricCockpitStage({
                         </div>
                       </div>
                     )}
-                    {perspective === 'projects' && !isLinkedToHoveredMember && (
-                      <div
-                        className={`mt-0.5 text-[10px] font-mono-tabular ${
-                          isSelected ? 'text-slate-300' : 'text-slate-500'
-                        }`}
-                      >
-                        月标 {project.monthlyGoalPct}% / {project.monthlyGoalTarget}%
-                      </div>
-                    )}
-                    {perspective === 'blueprint' &&
-                      !isLinkedToHoveredMember &&
-                      project.status === 'critical' && (
-                        <div
-                          className={`mt-0.5 text-[10px] font-medium ${
-                            isSelected ? 'text-red-300' : 'text-red-600'
-                          }`}
-                        >
-                          {STATUS_META[project.status].label}
-                        </div>
-                      )}
                   </button>
 
                   {projectEvents.map((ev) => (
@@ -2582,7 +2637,7 @@ export const IsometricCockpitStage = React.memo(function IsometricCockpitStage({
           })}
 
           {/* 2.5D Mining Mole Worker Stations */}
-          {memberMetrics.map((mm) => {
+          {resolvedMemberMetrics.map((mm) => {
             const { member, loadPct, status, tasks: mTasks } = mm;
             let dimmed = false;
             if (highlightBottlenecksOnly) {
@@ -2920,13 +2975,13 @@ export const IsometricCockpitStage = React.memo(function IsometricCockpitStage({
                           </span>
                         )}
                       </div>
-                      {perspective === 'workload' && !isHovered && (
+                      {!isHovered && (
                         <div
-                          className={`text-[10px] font-mono-tabular ${
+                          className={`text-[9.5px] font-mono-tabular ${
                             isSelected ? 'text-slate-300' : 'text-slate-500'
                           }`}
                         >
-                          {mm.assignedHours}/{member.capacityHours}h
+                          {mm.assignedHours}/{member.capacityHours}h · {mTasks.length}任务
                         </div>
                       )}
                     </button>
@@ -2961,7 +3016,7 @@ export const IsometricCockpitStage = React.memo(function IsometricCockpitStage({
           })}
 
           {/* 2.5D AI Agent Bee Worker Stations (Inner Perimeter Ring) */}
-          {aiAgents.map((agent) => {
+          {resolvedAgents.map((agent) => {
             const isSelected = selected?.type === 'agent' && selected.id === agent.id;
             const isHovered =
               hoveredEntity?.type === 'agent' && hoveredEntity.id === agent.id;

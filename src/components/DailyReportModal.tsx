@@ -145,7 +145,7 @@ export function DailyReportModal({
       >
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
           <h2 id="daily-report-modal-title" className="text-base font-semibold text-slate-900">
-            录入日报（支持人类 FDE 与 AI 员工）
+            录入日报
           </h2>
           <button
             type="button"
@@ -293,7 +293,7 @@ export function DailyReportModal({
               type="submit"
               className="px-4 py-2 text-xs font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors cursor-pointer"
             >
-              提交并同步热力图
+              提交日报
             </button>
           </div>
         </form>

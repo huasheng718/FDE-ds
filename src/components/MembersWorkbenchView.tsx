@@ -16,11 +16,15 @@ import {
   Play,
   Plus,
   RefreshCw,
+  RotateCcw,
   Square,
   Target,
   TrendingUp,
   UserCheck,
+  UserPlus,
+  UserX,
   Users,
+  X,
 } from 'lucide-react';
 import {
   AiAgentWorker,
@@ -28,15 +32,19 @@ import {
   CrystalSourceType,
   DispatchRecord,
   DossierEvaluationItem,
+  EmploymentStatus,
+  FdeGroup,
   FdeProject,
   KnowledgeCategory,
   KnowledgeLayerId,
   KnowledgeTowerLayer,
   MemberDossier,
+  MoleVariant,
   OpenGlobalContextMenuFn,
   PerspectiveMode,
   SelectedEntity,
   WorkGoal,
+  WorkMode,
 } from '../types/fde';
 import { FDE_RANK_SYSTEM, TRAINING_SYSTEM_TRACKS } from '../data/initialFdeState';
 import { AI_AGENT_STATUS_META, MemberMetrics } from '../utils/fdeMetrics';
@@ -46,6 +54,32 @@ import { DispatchLogsView } from './SecondaryWorkbenchViews';
 
 export type MembersSubTab = 'profiles' | 'training' | 'dossier' | 'logs';
 
+export interface RegisterMemberPayload {
+  name: string;
+  teamGroup: FdeGroup;
+  role: string;
+  specialty: string;
+  mode: WorkMode;
+  capacityHours: number;
+  employmentStatus: EmploymentStatus;
+  joinedDate: string;
+  resignedDate?: string;
+  currentRank: string;
+  mentorName: string;
+  moleVariant: MoleVariant;
+  enableProbation: boolean;
+}
+
+const MOLE_VARIANT_OPTIONS: Array<{ value: MoleVariant; label: string }> = [
+  { value: 'sapper', label: '护目工兵鼹' },
+  { value: 'foreman', label: '探灯工头鼹' },
+  { value: 'scholar', label: '蓝图学者鼹' },
+  { value: 'driller', label: '重装钻机鼹' },
+  { value: 'sonar', label: '声呐勘探鼹' },
+  { value: 'laser', label: '激光精炼鼹' },
+  { value: 'cart', label: '机动矿车鼹' },
+];
+
 interface MembersWorkbenchViewProps {
   memberMetrics: MemberMetrics[];
   aiAgents: AiAgentWorker[];
@@ -54,6 +88,12 @@ interface MembersWorkbenchViewProps {
   dossiers: MemberDossier[];
   knowledgeLayers: KnowledgeTowerLayer[];
   dispatchLogs: DispatchRecord[];
+  onRegisterMember: (payload: RegisterMemberPayload) => void;
+  onUpdateMemberStatus: (
+    memberId: string,
+    status: EmploymentStatus,
+    resignedDate?: string,
+  ) => void;
   onToggleStudyItem: (memberId: string, itemId: string) => void;
   onAddStudyItem: (
     memberId: string,
@@ -111,6 +151,8 @@ export function MembersWorkbenchView({
   dossiers,
   knowledgeLayers,
   dispatchLogs,
+  onRegisterMember,
+  onUpdateMemberStatus,
   onToggleStudyItem,
   onAddStudyItem,
   onTogglePracticalItem,
@@ -130,9 +172,29 @@ export function MembersWorkbenchView({
   const [groupFilter, setGroupFilter] = useState<
     'ALL' | '业务 BP 组' | 'AI 项目组' | 'AI Agent'
   >('ALL');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | EmploymentStatus>('ALL');
   const [selectedDossierMemberId, setSelectedDossierMemberId] = useState<string>(
     dossiers[0]?.memberId ?? memberMetrics[0]?.member.id ?? 'fde-cunzhong',
   );
+
+  // Register new member modal state
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const [registerModalOpen, setRegisterModalOpen] = useState(false);
+  const [regName, setRegName] = useState('');
+  const [regGroup, setRegGroup] = useState<FdeGroup>('业务 BP 组');
+  const [regRole, setRegRole] = useState('');
+  const [regSpecialty, setRegSpecialty] = useState('');
+  const [regMode, setRegMode] = useState<WorkMode>('现场驻场');
+  const [regCapacityHours, setRegCapacityHours] = useState(40);
+  const [regStatus, setRegStatus] = useState<EmploymentStatus>('active');
+  const [regJoinedDate, setRegJoinedDate] = useState(todayStr);
+  const [regResignedDate, setRegResignedDate] = useState(todayStr);
+  const [regRank, setRegRank] = useState(
+    `${FDE_RANK_SYSTEM[0].code} · ${FDE_RANK_SYSTEM[0].name}`,
+  );
+  const [regMentor, setRegMentor] = useState('明安');
+  const [regMoleVariant, setRegMoleVariant] = useState<MoleVariant>('sapper');
+  const [regEnableProbation, setRegEnableProbation] = useState(true);
 
   // Inline forms for 一人一档
   const [showStudyForm, setShowStudyForm] = useState(false);
@@ -228,14 +290,37 @@ export function MembersWorkbenchView({
     setShowCrystalForm(false);
   };
 
-  const filteredHumans =
-    groupFilter === 'ALL'
-      ? memberMetrics
-      : groupFilter === 'AI Agent'
-      ? []
-      : memberMetrics.filter((m) => m.member.teamGroup === groupFilter);
+  const activeHumanMetrics = useMemo(
+    () => memberMetrics.filter((m) => m.member.employmentStatus !== 'resigned'),
+    [memberMetrics],
+  );
+  const activeBpCount = useMemo(
+    () => activeHumanMetrics.filter((m) => m.member.teamGroup === '业务 BP 组').length,
+    [activeHumanMetrics],
+  );
+  const activeAiCount = useMemo(
+    () => activeHumanMetrics.filter((m) => m.member.teamGroup === 'AI 项目组').length,
+    [activeHumanMetrics],
+  );
+  const resignedCount = memberMetrics.length - activeHumanMetrics.length;
 
-  const showAgents = groupFilter === 'ALL' || groupFilter === 'AI Agent';
+  const filteredHumans = useMemo(() => {
+    if (groupFilter === 'AI Agent') return [];
+    return memberMetrics.filter((m) => {
+      if (groupFilter !== 'ALL' && m.member.teamGroup !== groupFilter) {
+        return false;
+      }
+      const empStatus: EmploymentStatus = m.member.employmentStatus ?? 'active';
+      if (statusFilter !== 'ALL' && empStatus !== statusFilter) {
+        return false;
+      }
+      return true;
+    });
+  }, [memberMetrics, groupFilter, statusFilter]);
+
+  const showAgents =
+    (groupFilter === 'ALL' || groupFilter === 'AI Agent') &&
+    statusFilter !== 'resigned';
   const showHumans = groupFilter !== 'AI Agent';
 
   return (
@@ -253,7 +338,7 @@ export function MembersWorkbenchView({
                 id: 'profiles',
                 label: '成员画像',
                 icon: Users,
-                count: `${memberMetrics.length}+${aiAgents.length}`,
+                count: `${activeHumanMetrics.length}+${aiAgents.length}`,
               },
               {
                 id: 'training',
@@ -301,8 +386,23 @@ export function MembersWorkbenchView({
           })}
         </div>
 
-        <div className="flex items-center gap-2 text-xs text-slate-500 font-mono-tabular">
-          <span>业务 BP 2 人 · AI 项目组 5 人 · AI Agent {aiAgents.length} 蜂</span>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="text-xs text-slate-500 font-mono-tabular">
+            <span>
+              在职 BP {activeBpCount} 人 · AI 项目组 {activeAiCount} 人
+              {resignedCount > 0 ? ` · 离职 ${resignedCount} 人` : ''} · AI Agent{' '}
+              {aiAgents.length} 蜂
+            </span>
+          </div>
+          <button
+            type="button"
+            data-testid="open-register-member-btn"
+            onClick={() => setRegisterModalOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <UserPlus className="w-3.5 h-3.5" />
+            <span>登记新成员</span>
+          </button>
         </div>
       </div>
 
@@ -310,7 +410,32 @@ export function MembersWorkbenchView({
       {activeTab === 'profiles' && (
         <div className="space-y-4">
           <div className="bg-white border border-slate-200 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
-            <div className="text-xs font-semibold text-slate-900">团队成员</div>
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="text-xs font-semibold text-slate-900">团队成员</div>
+              <div className="flex items-center gap-1 p-0.5 bg-slate-100 rounded-lg">
+                {(
+                  [
+                    { id: 'ALL', label: `全部 (${memberMetrics.length})` },
+                    { id: 'active', label: `在职 (${activeHumanMetrics.length})` },
+                    { id: 'resigned', label: `离职 (${resignedCount})` },
+                  ] as const
+                ).map((st) => (
+                  <button
+                    key={st.id}
+                    type="button"
+                    data-status-filter={st.id}
+                    onClick={() => setStatusFilter(st.id)}
+                    className={`px-2.5 py-1 text-[11px] font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                      statusFilter === st.id
+                        ? 'bg-white text-slate-900 shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    {st.label}
+                  </button>
+                ))}
+              </div>
+            </div>
 
             <div className="flex flex-wrap gap-1.5">
               {(['ALL', '业务 BP 组', 'AI 项目组', 'AI Agent'] as const).map((g) => (
@@ -324,7 +449,7 @@ export function MembersWorkbenchView({
                       : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
                   }`}
                 >
-                  {g === 'ALL' ? '全部成员' : g}
+                  {g === 'ALL' ? '全部分组' : g}
                 </button>
               ))}
             </div>
@@ -498,189 +623,282 @@ export function MembersWorkbenchView({
                 </h3>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                {filteredHumans.map((mm) => {
-                  const { member, assignedHours, loadPct, freeHours, tasks, status } = mm;
-                  const dossier = dossierMap.get(member.id);
-                  const isOver = loadPct > 100;
-                  return (
-                    <div
-                      key={member.id}
-                      data-entity-type="member"
-                      data-entity-id={member.id}
-                      data-status={status}
-                      data-load-pct={loadPct}
-                      onContextMenu={(e) => {
-                        onOpenContextMenu(e, {
-                          subtitle: `${member.teamGroup} · 负荷 ${loadPct}%`,
-                          title: member.name,
-                          actions: [
-                            {
-                              id: 'member-open-dossier',
-                              label: '打开一人一档详情',
-                              tone: 'primary',
-                              onSelect: () => openMemberDossier(member.id),
-                            },
-                            {
-                              id: 'member-locate',
-                              label: '在 2.5D 驾驶舱定位',
-                              onSelect: () =>
-                                onLocateInCockpit(
-                                  { type: 'member', id: member.id },
-                                  'workload',
-                                ),
-                            },
-                            ...(tasks[0]
-                              ? [
-                                  {
-                                    id: 'member-dispatch',
-                                    label: '发起跨区任务调度',
-                                    onSelect: () =>
-                                      onOpenDispatch({
-                                        taskId: tasks[0].id,
-                                        reason: `跨区调整 ${member.name} 负荷 (${loadPct}%)`,
-                                      }),
-                                  },
-                                ]
-                              : []),
-                            {
-                              id: 'member-go-goals',
-                              label: '查看团队目标表',
-                              onSelect: () => onNavigateView('goals'),
-                            },
-                          ],
-                        });
-                      }}
-                      className={`bg-white border rounded-xl p-4 flex flex-col justify-between ${
-                        isOver ? 'border-red-300' : 'border-slate-200'
-                      }`}
-                    >
-                      <div>
-                        <div className="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
-                          <div className="flex items-center gap-3 min-w-0">
-                            <div className="bg-stone-100 rounded-lg p-1 border border-stone-200 shrink-0">
-                              <MoleCharacterSvg
-                                variant={member.moleVariant}
-                                status={status}
-                                size={42}
-                              />
-                            </div>
-                            <div className="min-w-0">
-                              <div className="text-sm font-semibold text-slate-900 flex items-center gap-2">
-                                <span>{member.name}</span>
-                                <span className="text-[11px] font-mono-tabular font-normal text-slate-500">
-                                  {dossier?.currentRank.split(' · ')[0] ?? 'FDE'}
-                                </span>
-                              </div>
-                              <div className="text-xs text-slate-500 mt-0.5 truncate">
-                                {member.role} · {member.knowledgeContributed} 篇知识
-                              </div>
-                            </div>
-                          </div>
-                          <div className="text-right font-mono-tabular shrink-0">
-                            <div
-                              className={`text-sm font-bold ${
-                                isOver
-                                  ? 'text-red-600'
-                                  : loadPct >= 88
-                                  ? 'text-amber-600'
-                                  : 'text-emerald-700'
-                              }`}
-                            >
-                              {loadPct}%
-                            </div>
-                            <div className="text-[11px] text-slate-500">
-                              {assignedHours}h / {member.capacityHours}h
-                            </div>
-                          </div>
-                        </div>
-
-                        {dossier && (
-                          <div className="mt-2.5 text-[11px] text-slate-600 flex items-center justify-between gap-2">
-                            <span className="truncate">
-                              方向：{dossier.specialtyDirection}
-                            </span>
-                            <span className="font-mono-tabular text-slate-500 shrink-0">
-                              导师：{dossier.mentorName.split('（')[0]}
-                            </span>
-                          </div>
-                        )}
-
-                        <div className="mt-3 space-y-2">
-                          {tasks.map((task) => {
-                            const proj = projects.find((p) => p.id === task.projectId);
-                            return (
+              {filteredHumans.length === 0 ? (
+                <div className="bg-white border border-slate-200 rounded-xl p-8 text-center text-xs text-slate-500">
+                  当前筛选条件下暂无 FDE 成员
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                  {filteredHumans.map((mm) => {
+                    const { member, assignedHours, loadPct, freeHours, tasks, status } = mm;
+                    const dossier = dossierMap.get(member.id);
+                    const isResigned = member.employmentStatus === 'resigned';
+                    const isOver = !isResigned && loadPct > 100;
+                    const defaultToday = new Date().toISOString().slice(0, 10);
+                    return (
+                      <div
+                        key={member.id}
+                        data-entity-type="member"
+                        data-entity-id={member.id}
+                        data-employment-status={member.employmentStatus ?? 'active'}
+                        data-status={status}
+                        data-load-pct={loadPct}
+                        onContextMenu={(e) => {
+                          onOpenContextMenu(e, {
+                            subtitle: `${member.teamGroup} · ${isResigned ? '已离职' : `负荷 ${loadPct}%`}`,
+                            title: member.name,
+                            actions: [
+                              {
+                                id: 'member-open-dossier',
+                                label: '打开一人一档详情',
+                                tone: 'primary',
+                                onSelect: () => openMemberDossier(member.id),
+                              },
+                              ...(!isResigned
+                                ? [
+                                    {
+                                      id: 'member-locate',
+                                      label: '在 2.5D 驾驶舱定位',
+                                      onSelect: () =>
+                                        onLocateInCockpit(
+                                          { type: 'member', id: member.id },
+                                          'workload',
+                                        ),
+                                    },
+                                  ]
+                                : []),
+                              ...(tasks[0]
+                                ? [
+                                    {
+                                      id: 'member-dispatch',
+                                      label: isResigned
+                                        ? '转派名下遗留任务'
+                                        : '发起跨区任务调度',
+                                      onSelect: () =>
+                                        onOpenDispatch({
+                                          taskId: tasks[0].id,
+                                          reason: isResigned
+                                            ? `交接 ${member.name} 遗留任务`
+                                            : `跨区调整 ${member.name} 负荷 (${loadPct}%)`,
+                                        }),
+                                    },
+                                  ]
+                                : []),
+                              {
+                                id: 'member-toggle-employment',
+                                label: isResigned ? '恢复为在职状态' : '标记为已离职',
+                                tone: isResigned ? 'default' : 'danger',
+                                dividerBefore: true,
+                                onSelect: () =>
+                                  onUpdateMemberStatus(
+                                    member.id,
+                                    isResigned ? 'active' : 'resigned',
+                                    isResigned ? undefined : defaultToday,
+                                  ),
+                              },
+                              {
+                                id: 'member-go-goals',
+                                label: '查看团队目标表',
+                                onSelect: () => onNavigateView('goals'),
+                              },
+                            ],
+                          });
+                        }}
+                        className={`border rounded-xl p-4 flex flex-col justify-between transition-colors ${
+                          isResigned
+                            ? 'bg-slate-50/80 border-slate-200 opacity-85'
+                            : isOver
+                            ? 'bg-white border-red-300'
+                            : 'bg-white border-slate-200'
+                        }`}
+                      >
+                        <div>
+                          <div className="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
+                            <div className="flex items-center gap-3 min-w-0">
                               <div
-                                key={task.id}
-                                className="flex items-center justify-between gap-2 text-xs py-1.5 px-2.5 rounded-lg bg-slate-50"
+                                className={`bg-stone-100 rounded-lg p-1 border border-stone-200 shrink-0 ${
+                                  isResigned ? 'grayscale opacity-70' : ''
+                                }`}
                               >
-                                <div className="min-w-0">
-                                  <div className="font-medium text-slate-800 truncate">
-                                    {task.title}
+                                <MoleCharacterSvg
+                                  variant={member.moleVariant}
+                                  status={isResigned ? 'nominal' : status}
+                                  size={42}
+                                />
+                              </div>
+                              <div className="min-w-0">
+                                <div className="text-sm font-semibold text-slate-900 flex flex-wrap items-center gap-1.5">
+                                  <span>{member.name}</span>
+                                  <span
+                                    className={`px-1.5 py-0.5 text-[10px] font-medium rounded border ${
+                                      isResigned
+                                        ? 'bg-slate-200/80 text-slate-600 border-slate-300'
+                                        : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                    }`}
+                                  >
+                                    {isResigned ? '离职' : '在职'}
+                                  </span>
+                                  <span className="text-[11px] font-mono-tabular font-normal text-slate-500">
+                                    {dossier?.currentRank.split(' · ')[0] ?? 'FDE'}
+                                  </span>
+                                </div>
+                                <div className="text-xs text-slate-500 mt-0.5 truncate">
+                                  {member.role} · {member.knowledgeContributed} 篇知识
+                                </div>
+                              </div>
+                            </div>
+                            <div className="text-right font-mono-tabular shrink-0">
+                              {isResigned ? (
+                                <>
+                                  <div className="text-xs font-semibold text-slate-500">
+                                    已离职
+                                  </div>
+                                  <div className="text-[11px] text-slate-400">
+                                    {member.resignedDate ?? '未填日期'}
+                                  </div>
+                                </>
+                              ) : (
+                                <>
+                                  <div
+                                    className={`text-sm font-bold ${
+                                      isOver
+                                        ? 'text-red-600'
+                                        : loadPct >= 88
+                                        ? 'text-amber-600'
+                                        : 'text-emerald-700'
+                                    }`}
+                                  >
+                                    {loadPct}%
                                   </div>
                                   <div className="text-[11px] text-slate-500">
-                                    {proj?.zoneName} · {proj?.name}
+                                    {assignedHours}h / {member.capacityHours}h
+                                  </div>
+                                </>
+                              )}
+                            </div>
+                          </div>
+
+                          {dossier && (
+                            <div className="mt-2.5 text-[11px] text-slate-600 flex items-center justify-between gap-2">
+                              <span className="truncate">
+                                方向：{dossier.specialtyDirection}
+                              </span>
+                              <span className="font-mono-tabular text-slate-500 shrink-0">
+                                导师：{dossier.mentorName.split('（')[0]}
+                              </span>
+                            </div>
+                          )}
+
+                          <div className="mt-3 space-y-2">
+                            {tasks.map((task) => {
+                              const proj = projects.find((p) => p.id === task.projectId);
+                              return (
+                                <div
+                                  key={task.id}
+                                  className="flex items-center justify-between gap-2 text-xs py-1.5 px-2.5 rounded-lg bg-slate-50"
+                                >
+                                  <div className="min-w-0">
+                                    <div className="font-medium text-slate-800 truncate">
+                                      {task.title}
+                                    </div>
+                                    <div className="text-[11px] text-slate-500">
+                                      {proj?.zoneName} · {proj?.name}
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center gap-2 shrink-0">
+                                    <span className="font-mono-tabular text-slate-700 font-medium">
+                                      {task.hours}h
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        onOpenDispatch({
+                                          taskId: task.id,
+                                          reason: isResigned
+                                            ? `交接离职成员 ${member.name} 任务`
+                                            : `跨区调整 ${member.name} 负荷 (${loadPct}%)`,
+                                        })
+                                      }
+                                      aria-label={`调度任务 ${task.title}`}
+                                      className="p-1 text-blue-600 hover:bg-blue-100/70 rounded cursor-pointer"
+                                      title="跨区转派此任务"
+                                    >
+                                      <ArrowRightLeft className="w-3.5 h-3.5" />
+                                    </button>
                                   </div>
                                 </div>
-                                <div className="flex items-center gap-2 shrink-0">
-                                  <span className="font-mono-tabular text-slate-700 font-medium">
-                                    {task.hours}h
-                                  </span>
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      onOpenDispatch({
-                                        taskId: task.id,
-                                        reason: `跨区调整 ${member.name} 负荷 (${loadPct}%)`,
-                                      })
-                                    }
-                                    aria-label={`调度任务 ${task.title}`}
-                                    className="p-1 text-blue-600 hover:bg-blue-100/70 rounded cursor-pointer"
-                                    title="跨区转派此任务"
-                                  >
-                                    <ArrowRightLeft className="w-3.5 h-3.5" />
-                                  </button>
-                                </div>
-                              </div>
-                            );
-                          })}
+                              );
+                            })}
+                          </div>
                         </div>
-                      </div>
 
-                      <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
-                        <span className="font-mono-tabular text-slate-500">
-                          {isOver
-                            ? `超载 +${assignedHours - member.capacityHours}h`
-                            : `机动余量 ${freeHours}h`}
-                        </span>
-                        <div className="flex items-center gap-3">
-                          <button
-                            type="button"
-                            onClick={() => openMemberDossier(member.id)}
-                            className="inline-flex items-center gap-1 font-medium text-slate-700 hover:text-slate-950 cursor-pointer whitespace-nowrap"
-                          >
-                            <UserCheck className="w-3.5 h-3.5 text-slate-500" />
-                            <span>一人一档</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              onLocateInCockpit(
-                                { type: 'member', id: member.id },
-                                'workload',
-                              )
-                            }
-                            className="inline-flex items-center gap-1 font-medium text-blue-600 hover:text-blue-700 cursor-pointer whitespace-nowrap"
-                          >
-                            <Compass className="w-3.5 h-3.5" />
-                            <span>驾驶舱定位</span>
-                          </button>
+                        <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+                          <span className="font-mono-tabular text-slate-500">
+                            {isResigned
+                              ? `离职交接${tasks.length > 0 ? ` · 待交接 ${tasks.length} 项` : '已完成'}`
+                              : isOver
+                              ? `超载 +${assignedHours - member.capacityHours}h`
+                              : `机动余量 ${freeHours}h`}
+                          </span>
+                          <div className="flex items-center gap-2.5">
+                            <button
+                              type="button"
+                              data-testid={`toggle-employment-${member.id}`}
+                              onClick={() =>
+                                onUpdateMemberStatus(
+                                  member.id,
+                                  isResigned ? 'active' : 'resigned',
+                                  isResigned ? undefined : defaultToday,
+                                )
+                              }
+                              className={`inline-flex items-center gap-1 font-medium cursor-pointer whitespace-nowrap ${
+                                isResigned
+                                  ? 'text-emerald-700 hover:text-emerald-800'
+                                  : 'text-slate-500 hover:text-red-600'
+                              }`}
+                            >
+                              {isResigned ? (
+                                <>
+                                  <RotateCcw className="w-3.5 h-3.5" />
+                                  <span>恢复在职</span>
+                                </>
+                              ) : (
+                                <>
+                                  <UserX className="w-3.5 h-3.5" />
+                                  <span>标记离职</span>
+                                </>
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openMemberDossier(member.id)}
+                              className="inline-flex items-center gap-1 font-medium text-slate-700 hover:text-slate-950 cursor-pointer whitespace-nowrap"
+                            >
+                              <UserCheck className="w-3.5 h-3.5 text-slate-500" />
+                              <span>一人一档</span>
+                            </button>
+                            {!isResigned && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onLocateInCockpit(
+                                    { type: 'member', id: member.id },
+                                    'workload',
+                                  )
+                                }
+                                className="inline-flex items-center gap-1 font-medium text-blue-600 hover:text-blue-700 cursor-pointer whitespace-nowrap"
+                              >
+                                <Compass className="w-3.5 h-3.5" />
+                                <span>驾驶舱定位</span>
+                              </button>
+                            )}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
+                    );
+                  })}
+                </div>
+              )}
             </section>
           )}
         </div>
@@ -872,10 +1090,24 @@ export function MembersWorkbenchView({
                     if (!d) return null;
                     const studyDone = d.studyPlan.filter((s) => s.done).length;
                     const practicalDone = d.practicalPlan.filter((p) => p.done).length;
+                    const isResigned = mm.member.employmentStatus === 'resigned';
                     return (
                       <tr key={mm.member.id} className="hover:bg-slate-50/80">
                         <td className="py-3 px-4 whitespace-nowrap">
-                          <div className="font-semibold text-slate-900">{mm.member.name}</div>
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-semibold text-slate-900">
+                              {mm.member.name}
+                            </span>
+                            <span
+                              className={`px-1.5 py-0.5 text-[10px] font-medium rounded border ${
+                                isResigned
+                                  ? 'bg-slate-100 text-slate-500 border-slate-200'
+                                  : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              }`}
+                            >
+                              {isResigned ? '离职' : '在职'}
+                            </span>
+                          </div>
                           <div className="text-[11px] text-slate-500">{mm.member.teamGroup}</div>
                         </td>
                         <td className="py-3 px-4 whitespace-nowrap font-medium text-slate-800">
@@ -926,6 +1158,7 @@ export function MembersWorkbenchView({
               {memberMetrics.map((mm) => {
                 const isSelected = mm.member.id === activeMetric.member.id;
                 const d = dossierMap.get(mm.member.id);
+                const isResigned = mm.member.employmentStatus === 'resigned';
                 return (
                   <button
                     key={mm.member.id}
@@ -935,35 +1168,43 @@ export function MembersWorkbenchView({
                     className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                       isSelected
                         ? 'bg-slate-900 text-white border-slate-900'
+                        : isResigned
+                        ? 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100'
                         : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                     }`}
                   >
-                    <span className="font-semibold">{mm.member.name}</span>
+                    <span className="font-semibold">
+                      {mm.member.name}
+                      {isResigned ? ' (离职)' : ''}
+                    </span>
                     <span
                       className={`font-mono-tabular text-[11px] ${
                         isSelected ? 'text-slate-300' : 'text-slate-400'
                       }`}
                     >
-                      {d?.currentRank.split(' · ')[0] ?? 'FDE'} · {mm.loadPct}%
+                      {d?.currentRank.split(' · ')[0] ?? 'FDE'} ·{' '}
+                      {isResigned ? '离职' : `${mm.loadPct}%`}
                     </span>
                   </button>
                 );
               })}
             </div>
 
-            <button
-              type="button"
-              onClick={() =>
-                onLocateInCockpit(
-                  { type: 'member', id: activeMetric.member.id },
-                  'workload',
-                )
-              }
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
-            >
-              <Compass className="w-3.5 h-3.5" />
-              <span>2.5D 工位定位</span>
-            </button>
+            {activeMetric.member.employmentStatus !== 'resigned' && (
+              <button
+                type="button"
+                onClick={() =>
+                  onLocateInCockpit(
+                    { type: 'member', id: activeMetric.member.id },
+                    'workload',
+                  )
+                }
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <Compass className="w-3.5 h-3.5" />
+                <span>2.5D 工位定位</span>
+              </button>
+            )}
           </div>
 
           {/* Member Identity Banner + Sections 1, 2, 3 */}
@@ -973,39 +1214,100 @@ export function MembersWorkbenchView({
               className="xl:col-span-6 bg-white border border-slate-200 rounded-xl p-5"
               data-dossier-section="initial-profile"
             >
-              <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-100">
-                <div className="flex items-center gap-3">
-                  <div className="bg-stone-100 rounded-lg p-1.5 border border-stone-200 shrink-0">
-                    <MoleCharacterSvg
-                      variant={activeMetric.member.moleVariant}
-                      status={activeMetric.status}
-                      size={48}
-                    />
-                  </div>
-                  <div>
-                    <div className="text-xs font-semibold text-slate-500">
-                      01 · 初始画像
+              {(() => {
+                const isActiveResigned =
+                  activeMetric.member.employmentStatus === 'resigned';
+                const defaultToday = new Date().toISOString().slice(0, 10);
+                return (
+                  <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-100">
+                    <div className="flex items-center gap-3">
+                      <div
+                        className={`bg-stone-100 rounded-lg p-1.5 border border-stone-200 shrink-0 ${
+                          isActiveResigned ? 'grayscale opacity-70' : ''
+                        }`}
+                      >
+                        <MoleCharacterSvg
+                          variant={activeMetric.member.moleVariant}
+                          status={isActiveResigned ? 'nominal' : activeMetric.status}
+                          size={48}
+                        />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-semibold text-slate-500">
+                            01 · 初始画像
+                          </span>
+                          <span
+                            className={`px-1.5 py-0.5 text-[10px] font-medium rounded border ${
+                              isActiveResigned
+                                ? 'bg-slate-200/80 text-slate-600 border-slate-300'
+                                : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            }`}
+                          >
+                            {isActiveResigned ? '已离职' : '在职'}
+                          </span>
+                        </div>
+                        <h2 className="text-base font-bold text-slate-900 mt-0.5">
+                          {activeMetric.member.name} · {activeMetric.member.teamGroup}
+                        </h2>
+                        <div className="text-xs text-slate-500 mt-0.5">
+                          {activeMetric.member.role} · {activeMetric.member.mode} · 入组{' '}
+                          <span className="font-mono-tabular">
+                            {activeMetric.member.joinedDate ??
+                              activeDossier.initialProfile.joinedDate}
+                          </span>
+                          {isActiveResigned && (
+                            <>
+                              {' '}
+                              · 离职{' '}
+                              <span className="font-mono-tabular">
+                                {activeMetric.member.resignedDate ?? defaultToday}
+                              </span>
+                            </>
+                          )}
+                        </div>
+                      </div>
                     </div>
-                    <h2 className="text-base font-bold text-slate-900 mt-0.5">
-                      {activeMetric.member.name} · {activeMetric.member.teamGroup}
-                    </h2>
-                    <div className="text-xs text-slate-500 mt-0.5">
-                      {activeMetric.member.role} · {activeMetric.member.mode} · 入组{' '}
-                      <span className="font-mono-tabular">
-                        {activeDossier.initialProfile.joinedDate}
-                      </span>
+                    <div className="text-right font-mono-tabular text-xs flex flex-col items-end gap-1.5">
+                      <div>
+                        <div className="font-semibold text-slate-900">
+                          {isActiveResigned ? '已离职' : `负荷 ${activeMetric.loadPct}%`}
+                        </div>
+                        <div className="text-[11px] text-slate-500">
+                          {activeMetric.assignedHours}h / {activeMetric.member.capacityHours}h
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onUpdateMemberStatus(
+                            activeMetric.member.id,
+                            isActiveResigned ? 'active' : 'resigned',
+                            isActiveResigned ? undefined : defaultToday,
+                          )
+                        }
+                        className={`inline-flex items-center gap-1 px-2 py-1 text-[11px] font-sans font-medium rounded border cursor-pointer ${
+                          isActiveResigned
+                            ? 'text-emerald-700 bg-emerald-50 border-emerald-200 hover:bg-emerald-100'
+                            : 'text-slate-600 bg-slate-50 border-slate-200 hover:text-red-600 hover:border-red-200 hover:bg-red-50'
+                        }`}
+                      >
+                        {isActiveResigned ? (
+                          <>
+                            <RotateCcw className="w-3 h-3" />
+                            <span>恢复在职</span>
+                          </>
+                        ) : (
+                          <>
+                            <UserX className="w-3 h-3" />
+                            <span>标记离职</span>
+                          </>
+                        )}
+                      </button>
                     </div>
                   </div>
-                </div>
-                <div className="text-right font-mono-tabular text-xs">
-                  <div className="font-semibold text-slate-900">
-                    负荷 {activeMetric.loadPct}%
-                  </div>
-                  <div className="text-[11px] text-slate-500">
-                    {activeMetric.assignedHours}h / {activeMetric.member.capacityHours}h
-                  </div>
-                </div>
-              </div>
+                );
+              })()}
 
               <div className="mt-3 space-y-2.5 text-xs">
                 <div>
@@ -1882,6 +2184,277 @@ export function MembersWorkbenchView({
       {/* TAB 4: 调度记录 */}
       {activeTab === 'logs' && (
         <DispatchLogsView logs={dispatchLogs} onRevertDispatch={onRevertDispatch} />
+      )}
+
+      {/* Register Member Modal */}
+      {registerModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-xs p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="register-member-modal-title"
+        >
+          <div
+            data-testid="register-member-modal"
+            className="w-full max-w-2xl bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden max-h-[90vh] flex flex-col"
+          >
+            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 shrink-0">
+              <h2
+                id="register-member-modal-title"
+                className="text-base font-semibold text-slate-900"
+              >
+                登记新 FDE 成员
+              </h2>
+              <button
+                type="button"
+                onClick={() => setRegisterModalOpen(false)}
+                aria-label="关闭弹窗"
+                className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-md cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!regName.trim() || !regRole.trim()) return;
+                onRegisterMember({
+                  name: regName.trim(),
+                  teamGroup: regGroup,
+                  role: regRole.trim(),
+                  specialty: regSpecialty.trim() || '端到端交付 · 业务架构协同',
+                  mode: regMode,
+                  capacityHours: Math.max(8, Math.min(60, Number(regCapacityHours) || 40)),
+                  employmentStatus: regStatus,
+                  joinedDate: regJoinedDate || todayStr,
+                  resignedDate:
+                    regStatus === 'resigned' ? regResignedDate || todayStr : undefined,
+                  currentRank: regRank,
+                  mentorName: regMentor.trim() || '明安',
+                  moleVariant: regMoleVariant,
+                  enableProbation: regStatus === 'active' && regEnableProbation,
+                });
+                setRegName('');
+                setRegRole('');
+                setRegSpecialty('');
+                setRegStatus('active');
+                setRegisterModalOpen(false);
+                setActiveTab('profiles');
+                setGroupFilter('ALL');
+                setStatusFilter('ALL');
+              }}
+              className="p-5 space-y-4 overflow-y-auto text-xs"
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    成员姓名 <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={regName}
+                    onChange={(e) => setRegName(e.target.value)}
+                    placeholder="如：子墨 / 景明"
+                    className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    所属分组
+                  </label>
+                  <select
+                    value={regGroup}
+                    onChange={(e) => setRegGroup(e.target.value as FdeGroup)}
+                    className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                  >
+                    <option value="业务 BP 组">业务 BP 组</option>
+                    <option value="AI 项目组">AI 项目组</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    岗位角色 <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={regRole}
+                    onChange={(e) => setRegRole(e.target.value)}
+                    placeholder="如：法务风控 BP / 端到端交付工程师"
+                    className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    专业方向
+                  </label>
+                  <input
+                    type="text"
+                    value={regSpecialty}
+                    onChange={(e) => setRegSpecialty(e.target.value)}
+                    placeholder="如：RAG 评测 · 流程合规治理"
+                    className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    工作模式
+                  </label>
+                  <select
+                    value={regMode}
+                    onChange={(e) => setRegMode(e.target.value as WorkMode)}
+                    className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                  >
+                    <option value="现场驻场">现场驻场</option>
+                    <option value="远程联调">远程联调</option>
+                    <option value="机动支持">机动支持</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    周标准工时 (h)
+                  </label>
+                  <input
+                    type="number"
+                    min={8}
+                    max={60}
+                    value={regCapacityHours}
+                    onChange={(e) => setRegCapacityHours(Number(e.target.value))}
+                    className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg font-mono-tabular focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    在职状态
+                  </label>
+                  <select
+                    value={regStatus}
+                    onChange={(e) => setRegStatus(e.target.value as EmploymentStatus)}
+                    className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                  >
+                    <option value="active">在职</option>
+                    <option value="resigned">离职</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    入职日期
+                  </label>
+                  <input
+                    type="date"
+                    value={regJoinedDate}
+                    onChange={(e) => setRegJoinedDate(e.target.value)}
+                    className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg font-mono-tabular focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                  />
+                </div>
+
+                {regStatus === 'resigned' && (
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">
+                      离职日期
+                    </label>
+                    <input
+                      type="date"
+                      value={regResignedDate}
+                      onChange={(e) => setRegResignedDate(e.target.value)}
+                      className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg font-mono-tabular focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                    />
+                  </div>
+                )}
+
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    初始职级
+                  </label>
+                  <select
+                    value={regRank}
+                    onChange={(e) => setRegRank(e.target.value)}
+                    className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                  >
+                    {FDE_RANK_SYSTEM.map((r) => {
+                      const label = `${r.code} · ${r.name}`;
+                      return (
+                        <option key={r.code} value={label}>
+                          {label}
+                        </option>
+                      );
+                    })}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    直属导师
+                  </label>
+                  <input
+                    type="text"
+                    value={regMentor}
+                    onChange={(e) => setRegMentor(e.target.value)}
+                    placeholder="如：明安 / 楚客"
+                    className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    矿区形象
+                  </label>
+                  <select
+                    value={regMoleVariant}
+                    onChange={(e) => setRegMoleVariant(e.target.value as MoleVariant)}
+                    className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                  >
+                    {MOLE_VARIANT_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {regStatus === 'active' && (
+                <label className="flex items-center gap-2 p-3 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={regEnableProbation}
+                    onChange={(e) => setRegEnableProbation(e.target.checked)}
+                    className="rounded border-slate-300 text-blue-600 focus:ring-blue-600"
+                  />
+                  <span className="text-slate-700 font-medium">
+                    同步开启试用期考核计划（纳入目标看板试用期追踪）
+                  </span>
+                </label>
+              )}
+
+              <div className="pt-3 flex items-center justify-end gap-2.5 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setRegisterModalOpen(false)}
+                  className="px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer"
+                >
+                  取消
+                </button>
+                <button
+                  type="submit"
+                  data-testid="submit-register-member-btn"
+                  className="px-4 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors cursor-pointer"
+                >
+                  确认登记
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
     </div>
   );

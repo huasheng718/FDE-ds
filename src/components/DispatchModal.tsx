@@ -50,7 +50,11 @@ export function DispatchModal({
     setSelectedTaskId(task?.id ?? '');
 
     const sortedAvailable = [...memberMetrics]
-      .filter((m) => m.member.id !== task?.assigneeId)
+      .filter(
+        (m) =>
+          m.member.employmentStatus !== 'resigned' &&
+          m.member.id !== task?.assigneeId,
+      )
       .sort((a, b) => a.loadPct - b.loadPct);
 
     setTargetMemberId(
@@ -130,7 +134,11 @@ export function DispatchModal({
                 const nextTask = tasks.find((t) => t.id === nextId);
                 if (nextTask && nextTask.assigneeId === targetMemberId) {
                   const alt = [...memberMetrics]
-                    .filter((m) => m.member.id !== nextTask.assigneeId)
+                    .filter(
+                      (m) =>
+                        m.member.employmentStatus !== 'resigned' &&
+                        m.member.id !== nextTask.assigneeId,
+                    )
                     .sort((a, b) => a.loadPct - b.loadPct)[0];
                   if (alt) setTargetMemberId(alt.member.id);
                 }
@@ -160,7 +168,11 @@ export function DispatchModal({
               className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
             >
               {[...memberMetrics]
-                .filter((m) => m.member.id !== activeTask?.assigneeId)
+                .filter(
+                  (m) =>
+                    m.member.employmentStatus !== 'resigned' &&
+                    m.member.id !== activeTask?.assigneeId,
+                )
                 .sort((a, b) => a.loadPct - b.loadPct)
                 .map((mm) => (
                   <option key={mm.member.id} value={mm.member.id}>

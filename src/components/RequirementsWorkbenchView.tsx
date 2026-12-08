@@ -6,6 +6,7 @@ import {
   FilePlus2,
   Inbox,
   Link2,
+  ListPlus,
   Plus,
   Search,
   Sparkles,
@@ -17,6 +18,7 @@ import {
   AiAgentWorker,
   FdeMember,
   FdeProject,
+  FdeTask,
   GoalCadence,
   GoalOwnerType,
   OpenGlobalContextMenuFn,
@@ -31,6 +33,14 @@ import {
   GOAL_PROBATION_OPTIONS,
   GOAL_WEEK_OPTIONS,
 } from '../data/initialFdeState';
+import {
+  NewTaskPayload,
+  TASK_STATUS_META,
+  TASK_TYPE_META,
+  inferTaskStatus,
+  inferTaskType,
+} from '../utils/taskHelpers';
+import { ConvertRequirementToTasksModal } from './ConvertRequirementToTasksModal';
 import { MoleCharacterSvg } from './MoleCharacterSvg';
 
 export interface NewRequirementPayload {
@@ -65,6 +75,7 @@ export interface PlanNewGoalPayload {
 interface RequirementsWorkbenchViewProps {
   requirements: RawRequirement[];
   goals: WorkGoal[];
+  tasks: FdeTask[];
   members: FdeMember[];
   aiAgents: AiAgentWorker[];
   projects: FdeProject[];
@@ -73,7 +84,13 @@ interface RequirementsWorkbenchViewProps {
   onDeleteRequirement: (reqId: string) => void;
   onPlanToNewGoal: (reqId: string, goalPayload: PlanNewGoalPayload) => void;
   onLinkToExistingGoal: (reqId: string, goalId: string, appendKrTitle?: string) => void;
+  onConvertRequirementToTasks: (
+    reqId: string,
+    tasks: NewTaskPayload[],
+    markRequirementPlanned: boolean,
+  ) => void;
   onGoToGoals: () => void;
+  onGoToTasks: () => void;
   onOpenContextMenu: OpenGlobalContextMenuFn;
 }
 
@@ -156,6 +173,7 @@ function getDefaultDueDate(cadence: GoalCadence) {
 export function RequirementsWorkbenchView({
   requirements,
   goals,
+  tasks,
   members,
   aiAgents,
   projects,
@@ -164,7 +182,9 @@ export function RequirementsWorkbenchView({
   onDeleteRequirement,
   onPlanToNewGoal,
   onLinkToExistingGoal,
+  onConvertRequirementToTasks,
   onGoToGoals,
+  onGoToTasks,
   onOpenContextMenu,
 }: RequirementsWorkbenchViewProps) {
   const [statusFilter, setStatusFilter] = useState<'all' | RequirementStatus>('all');
@@ -192,6 +212,7 @@ export function RequirementsWorkbenchView({
 
   // Plan to Goal Modal State
   const [planningReqId, setPlanningReqId] = useState<string | null>(null);
+  const [convertingReqId, setConvertingReqId] = useState<string | null>(null);
   const [planMode, setPlanMode] = useState<'new' | 'existing'>('new');
 
   // New goal fields inside Plan modal
@@ -216,6 +237,29 @@ export function RequirementsWorkbenchView({
   const memberMap = useMemo(() => new Map(members.map((m) => [m.id, m])), [members]);
   const projectMap = useMemo(() => new Map(projects.map((p) => [p.id, p])), [projects]);
   const goalMap = useMemo(() => new Map(goals.map((g) => [g.id, g])), [goals]);
+  const tasksByReqId = useMemo(() => {
+    const map = new Map<string, FdeTask[]>();
+    const taskMap = new Map(tasks.map((t) => [t.id, t]));
+    for (const req of requirements) {
+      const seen = new Set<string>();
+      const list: FdeTask[] = [];
+      for (const tid of req.plannedTaskIds ?? []) {
+        const t = taskMap.get(tid);
+        if (t && !seen.has(t.id)) {
+          seen.add(t.id);
+          list.push(t);
+        }
+      }
+      for (const t of tasks) {
+        if (t.sourceRequirementId === req.id && !seen.has(t.id)) {
+          seen.add(t.id);
+          list.push(t);
+        }
+      }
+      map.set(req.id, list);
+    }
+    return map;
+  }, [requirements, tasks]);
   const monthlyGoals = useMemo(
     () => goals.filter((g) => g.cadence === 'monthly'),
     [goals],
@@ -633,6 +677,7 @@ export function RequirementsWorkbenchView({
                     const linkedGoals = req.plannedGoalIds
                       .map((gid) => goalMap.get(gid))
                       .filter((g): g is WorkGoal => Boolean(g));
+                    const linkedTasks = tasksByReqId.get(req.id) ?? [];
                     const isSelected = detailReq?.id === req.id;
 
                     return (
@@ -678,6 +723,20 @@ export function RequirementsWorkbenchView({
                                     : '规划到团队目标',
                                 tone: 'primary',
                                 onSelect: () => openPlanModalForReq(req),
+                              },
+                              {
+                                id: 'req-convert-tasks',
+                                label:
+                                  linkedTasks.length > 0
+                                    ? `追加拆解任务 (已转 ${linkedTasks.length})`
+                                    : '拆解转为执行任务 (1:N)',
+                                tone: 'primary',
+                                onSelect: () => setConvertingReqId(req.id),
+                              },
+                              {
+                                id: 'req-go-tasks',
+                                label: '前往任务工作台',
+                                onSelect: onGoToTasks,
                               },
                               {
                                 id: 'req-go-goals',
@@ -812,7 +871,7 @@ export function RequirementsWorkbenchView({
                           className="py-3 px-3 align-top"
                           onClick={(e) => e.stopPropagation()}
                         >
-                          {linkedGoals.length > 0 ? (
+                          {linkedGoals.length > 0 || linkedTasks.length > 0 ? (
                             <div className="space-y-1">
                               {linkedGoals.slice(0, 2).map((g) => (
                                 <button
@@ -830,6 +889,15 @@ export function RequirementsWorkbenchView({
                                   +{linkedGoals.length - 2} 个关联目标
                                 </span>
                               )}
+                              {linkedTasks.length > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={onGoToTasks}
+                                  className="block text-left text-[11px] font-mono-tabular text-emerald-700 hover:text-emerald-900 hover:underline cursor-pointer"
+                                >
+                                  已转 {linkedTasks.length} 项任务 →
+                                </button>
+                              )}
                             </div>
                           ) : (
                             <span className="text-[11px] text-slate-400">
@@ -843,6 +911,24 @@ export function RequirementsWorkbenchView({
                           onClick={(e) => e.stopPropagation()}
                         >
                           <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              data-testid={`convert-req-tasks-${req.id}`}
+                              onClick={() => setConvertingReqId(req.id)}
+                              className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium rounded-md transition-colors cursor-pointer ${
+                                linkedTasks.length > 0
+                                  ? 'text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200'
+                                  : 'text-slate-700 bg-slate-100 hover:bg-slate-200'
+                              }`}
+                            >
+                              <ListPlus className="w-3 h-3" />
+                              <span>
+                                {linkedTasks.length > 0
+                                  ? `任务(${linkedTasks.length})`
+                                  : '转为任务'}
+                              </span>
+                            </button>
+
                             <button
                               type="button"
                               data-testid={`plan-req-${req.id}`}
@@ -1026,6 +1112,85 @@ export function RequirementsWorkbenchView({
                 </div>
               )}
             </div>
+
+            {/* Linked Tasks Section (1:N) */}
+            {(() => {
+              const drawerTasks = tasksByReqId.get(detailReq.id) ?? [];
+              return (
+                <div className="pt-3 border-t border-slate-100 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-slate-900">
+                      已转化执行任务 ({drawerTasks.length})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setConvertingReqId(detailReq.id)}
+                      className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 cursor-pointer"
+                    >
+                      <ListPlus className="w-3.5 h-3.5" />
+                      <span>拆解转为任务 (1:N)</span>
+                    </button>
+                  </div>
+
+                  {drawerTasks.length === 0 ? (
+                    <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-500 flex items-center justify-between gap-2">
+                      <span>可将该需求拆解为调研、产品、coding 等多项任务</span>
+                      <button
+                        type="button"
+                        onClick={() => setConvertingReqId(detailReq.id)}
+                        className="px-2.5 py-1 text-[11px] font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-md cursor-pointer shrink-0"
+                      >
+                        转为任务
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      {drawerTasks.map((t) => {
+                        const tType = inferTaskType(t);
+                        const tStatus = inferTaskStatus(t);
+                        const assigneeName =
+                          memberMap.get(t.assigneeId)?.name ?? '未指派';
+                        return (
+                          <div
+                            key={t.id}
+                            className="p-2.5 border border-slate-200 rounded-lg space-y-1"
+                          >
+                            <div className="flex items-center justify-between gap-2 text-[11px]">
+                              <span
+                                className={`font-medium ${TASK_TYPE_META[tType].textColor}`}
+                              >
+                                {TASK_TYPE_META[tType].label}
+                              </span>
+                              <span
+                                className={`font-medium ${TASK_STATUS_META[tStatus].textColor}`}
+                              >
+                                {TASK_STATUS_META[tStatus].label}
+                              </span>
+                            </div>
+                            <div className="text-xs font-medium text-slate-900 leading-snug">
+                              {t.title}
+                            </div>
+                            <div className="flex items-center justify-between text-[11px] text-slate-500">
+                              <span className="font-mono-tabular">
+                                {assigneeName} · {t.hours}h · {t.progress}%
+                              </span>
+                              <button
+                                type="button"
+                                onClick={onGoToTasks}
+                                className="inline-flex items-center gap-0.5 text-blue-600 hover:underline cursor-pointer"
+                              >
+                                <span>任务台</span>
+                                <ArrowUpRight className="w-3 h-3" />
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </aside>
         )}
       </div>
@@ -1040,14 +1205,9 @@ export function RequirementsWorkbenchView({
         >
           <div className="bg-white border border-slate-200 rounded-xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-xl">
             <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
-              <div>
-                <h3 id="add-req-modal-title" className="text-base font-semibold text-slate-900">
-                  登记原始需求
-                </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  原汁原味记录业务方、企微群或项目现场收到的需求，后续可一键规划至团队目标
-                </p>
-              </div>
+              <h3 id="add-req-modal-title" className="text-base font-semibold text-slate-900">
+                登记原始需求
+              </h3>
               <button
                 type="button"
                 onClick={() => setIsAddModalOpen(false)}
@@ -1658,6 +1818,20 @@ export function RequirementsWorkbenchView({
           </div>
         </div>
       )}
+
+      <ConvertRequirementToTasksModal
+        isOpen={Boolean(convertingReqId)}
+        onClose={() => setConvertingReqId(null)}
+        requirements={requirements}
+        initialRequirementId={convertingReqId}
+        members={members}
+        projects={projects}
+        goals={goals}
+        onConvert={(reqId, newTasks, markPlanned) => {
+          onConvertRequirementToTasks(reqId, newTasks, markPlanned);
+          setConvertingReqId(null);
+        }}
+      />
     </div>
   );
 }

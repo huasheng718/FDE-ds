@@ -1,88 +1,123 @@
+'use client';
+
 import React, { useState } from 'react';
 import {
   ArrowRight,
   Lock,
   Mail,
-  QrCode,
+  ShieldCheck,
   UserPlus,
 } from 'lucide-react';
-import { AuthUser, UserRole } from '../types/fde';
-import { MOCK_AUTH_ACCOUNTS } from '../data/initialFdeState';
+import { AuthUser, UserSettings } from '../types/fde';
+import { apiClient, DirectoryAccountItem } from '../utils/apiClient';
 
 interface AuthScreenProps {
-  onLogin: (user: AuthUser) => void;
+  needsBootstrap: boolean;
+  directory: DirectoryAccountItem[];
+  onAuthenticated: (payload: {
+    user: AuthUser;
+    settings: UserSettings;
+  }) => void;
 }
 
-type AuthTab = 'login' | 'register' | 'wecom';
+type AuthTab = 'login' | 'register' | 'bootstrap';
 
-const ROLE_LABELS: Record<UserRole, string> = {
-  lead: '团队负责人 / BP',
-  admin: '系统管理员',
-  member: 'FDE 工程师',
-  bp_viewer: '业务方 / 需求提出人',
-};
+export function AuthScreen({
+  needsBootstrap,
+  directory,
+  onAuthenticated,
+}: AuthScreenProps) {
+  const [activeTab, setActiveTab] = useState<AuthTab>(
+    needsBootstrap ? 'bootstrap' : 'login',
+  );
+  const [email, setEmail] = useState(directory[0]?.email ?? 'chuke718@gmail.com');
+  const [password, setPassword] = useState('');
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-const ROLE_ACCESS_SUMMARY: Record<UserRole, string> = {
-  lead: '全模块读写 · 跨区调度',
-  admin: '系统管理 · 全部权限',
-  member: '需求 / 目标 / 日报 / 知识',
-  bp_viewer: '只读查看 · 需求检索',
-};
-
-export function AuthScreen({ onLogin }: AuthScreenProps) {
-  const [activeTab, setActiveTab] = useState<AuthTab>('login');
-  const [email, setEmail] = useState(MOCK_AUTH_ACCOUNTS[0].email);
-  const [password, setPassword] = useState('fde-demo-2026');
-  const [loginError, setLoginError] = useState<string | null>(null);
+  const [bootName, setBootName] = useState(directory[0]?.name ?? '楚客');
+  const [bootEmail, setBootEmail] = useState(directory[0]?.email ?? 'chuke718@gmail.com');
+  const [bootPassword, setBootPassword] = useState('');
+  const [bootConfirm, setBootConfirm] = useState('');
 
   const [regName, setRegName] = useState('');
   const [regEmail, setRegEmail] = useState('');
+  const [regPassword, setRegPassword] = useState('');
   const [regDept, setRegDept] = useState('');
-  const [regRole, setRegRole] = useState<UserRole>('member');
+  const [regRole, setRegRole] = useState<'member' | 'bp_viewer'>('member');
   const [regWorkspace, setRegWorkspace] = useState('FDE 核心交付工作区');
 
-  const handleLoginSubmit = (e: React.FormEvent) => {
+  const handleBootstrapSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const trimmedEmail = email.trim().toLowerCase();
-    if (!trimmedEmail || !password.trim()) {
-      setLoginError('请输入工作邮箱与密码');
+    setAuthError(null);
+    if (!bootEmail.trim() || bootPassword.length < 6) {
+      setAuthError('请输入有效邮箱并设置至少 6 位管理员密码');
       return;
     }
-    const matched = MOCK_AUTH_ACCOUNTS.find(
-      (acc) => acc.email.toLowerCase() === trimmedEmail,
-    );
-    if (matched) {
-      setLoginError(null);
-      onLogin(matched);
+    if (bootPassword !== bootConfirm) {
+      setAuthError('两次输入的管理员密码不一致');
       return;
     }
-    setLoginError(null);
-    const localName = trimmedEmail.split('@')[0] || 'FDE 成员';
-    onLogin({
-      id: `user-${Date.now()}`,
-      name: localName,
-      email: trimmedEmail,
-      role: 'member',
-      roleLabel: 'FDE 工程师',
-      department: 'AI 项目组',
-      workspaceName: 'FDE 核心交付工作区',
-      wecomBound: false,
-    });
+    setSubmitting(true);
+    try {
+      const res = await apiClient.bootstrapAdmin({
+        email: bootEmail.trim(),
+        name: bootName.trim(),
+        password: bootPassword,
+      });
+      onAuthenticated({ user: res.user, settings: res.settings });
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : '初始化失败');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  const handleRegisterSubmit = (e: React.FormEvent) => {
+  const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!regName.trim() || !regEmail.trim()) return;
-    onLogin({
-      id: `user-${Date.now()}`,
-      name: regName.trim(),
-      email: regEmail.trim(),
-      role: regRole,
-      roleLabel: ROLE_LABELS[regRole],
-      department: regDept.trim() || '业务协同部',
-      workspaceName: regWorkspace.trim() || 'FDE 核心交付工作区',
-      wecomBound: false,
-    });
+    setAuthError(null);
+    const trimmedEmail = email.trim().toLowerCase();
+    if (!trimmedEmail || !password) {
+      setAuthError('请输入工作邮箱与密码');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await apiClient.login({
+        email: trimmedEmail,
+        password,
+      });
+      onAuthenticated({ user: res.user, settings: res.settings });
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : '登录失败');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleRegisterSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError(null);
+    if (!regName.trim() || !regEmail.trim() || regPassword.length < 6) {
+      setAuthError('请填写姓名、邮箱并设置至少 6 位密码');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await apiClient.register({
+        name: regName.trim(),
+        email: regEmail.trim(),
+        password: regPassword,
+        department: regDept.trim() || 'AI 项目组',
+        role: regRole,
+        workspaceName: regWorkspace.trim() || 'FDE 核心交付工作区',
+      });
+      onAuthenticated({ user: res.user, settings: res.settings });
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : '注册失败');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -92,21 +127,24 @@ export function AuthScreen({ onLogin }: AuthScreenProps) {
       data-auth-tab={activeTab}
     >
       <div className="w-full max-w-4xl bg-white border border-slate-200 rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12">
-        {/* Left: Workspace Title & Direct Role Accounts */}
+        {/* Left: Workspace Directory */}
         <div className="lg:col-span-5 bg-slate-900 text-white p-7 flex flex-col justify-between gap-6">
           <div>
             <h1 className="text-xl font-bold tracking-tight">FDE 工作台</h1>
           </div>
 
-          <div className="space-y-2.5" role="group" aria-label="快捷角色登录">
-            <div className="text-xs font-medium text-slate-400">快捷登录</div>
-            {MOCK_AUTH_ACCOUNTS.map((acc) => (
+          <div className="space-y-2.5" role="group" aria-label="团队成员目录">
+            <div className="text-xs font-medium text-slate-400">团队账号目录</div>
+            {directory.map((acc) => (
               <button
-                key={acc.id}
+                key={acc.email}
                 type="button"
-                data-testid={`quick-login-${acc.role}`}
-                data-role={acc.role}
-                onClick={() => onLogin(acc)}
+                data-testid={`directory-fill-${acc.role}`}
+                onClick={() => {
+                  setEmail(acc.email);
+                  setAuthError(null);
+                  if (activeTab === 'register') setActiveTab('login');
+                }}
                 className="w-full text-left p-3 bg-slate-800/70 hover:bg-slate-800 border border-slate-700/80 hover:border-blue-500/70 rounded-xl transition-colors cursor-pointer space-y-1"
               >
                 <div className="flex items-center justify-between gap-2 text-xs">
@@ -116,47 +154,151 @@ export function AuthScreen({ onLogin }: AuthScreenProps) {
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-2 text-[11px] text-slate-400">
-                  <span className="truncate">{acc.department}</span>
-                  <span className="shrink-0">{ROLE_ACCESS_SUMMARY[acc.role]}</span>
+                  <span className="truncate">{acc.email}</span>
+                  <span className="shrink-0">{acc.department}</span>
                 </div>
               </button>
             ))}
           </div>
         </div>
 
-        {/* Right: Standard Authentication Form */}
+        {/* Right: Authentication Form */}
         <div className="lg:col-span-7 p-6 sm:p-10 flex flex-col justify-center space-y-6">
           <div
             className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg w-fit"
             role="tablist"
             aria-label="登录方式"
           >
-            {(
-              [
-                { id: 'login', label: '账号登录' },
-                { id: 'register', label: '注册' },
-                { id: 'wecom', label: '企微扫码' },
-              ] as const
-            ).map((t) => (
+            {needsBootstrap && (
               <button
-                key={t.id}
                 type="button"
                 role="tab"
-                aria-selected={activeTab === t.id}
+                aria-selected={activeTab === 'bootstrap'}
                 onClick={() => {
-                  setActiveTab(t.id);
-                  setLoginError(null);
+                  setActiveTab('bootstrap');
+                  setAuthError(null);
                 }}
                 className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
-                  activeTab === t.id
+                  activeTab === 'bootstrap'
                     ? 'bg-white text-slate-900 shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                {t.label}
+                管理员初始化
               </button>
-            ))}
+            )}
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'login'}
+              onClick={() => {
+                setActiveTab('login');
+                setAuthError(null);
+              }}
+              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                activeTab === 'login'
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              账号登录
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'register'}
+              onClick={() => {
+                setActiveTab('register');
+                setAuthError(null);
+              }}
+              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                activeTab === 'register'
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              注册
+            </button>
           </div>
+
+          {activeTab === 'bootstrap' && needsBootstrap && (
+            <form onSubmit={handleBootstrapSubmit} className="space-y-4 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="boot-name" className="block font-medium text-slate-700 mb-1">
+                    管理员姓名
+                  </label>
+                  <input
+                    id="boot-name"
+                    type="text"
+                    value={bootName}
+                    onChange={(e) => setBootName(e.target.value)}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="boot-email" className="block font-medium text-slate-700 mb-1">
+                    管理员邮箱
+                  </label>
+                  <input
+                    id="boot-email"
+                    type="email"
+                    required
+                    value={bootEmail}
+                    onChange={(e) => setBootEmail(e.target.value)}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="boot-pw" className="block font-medium text-slate-700 mb-1">
+                    设置初始密码（≥ 6 位）
+                  </label>
+                  <input
+                    id="boot-pw"
+                    type="password"
+                    required
+                    minLength={6}
+                    value={bootPassword}
+                    onChange={(e) => setBootPassword(e.target.value)}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="boot-pw2" className="block font-medium text-slate-700 mb-1">
+                    确认初始密码
+                  </label>
+                  <input
+                    id="boot-pw2"
+                    type="password"
+                    required
+                    minLength={6}
+                    value={bootConfirm}
+                    onChange={(e) => setBootConfirm(e.target.value)}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
+                  />
+                </div>
+              </div>
+
+              {authError && (
+                <div role="alert" className="text-red-600 text-[11px]">
+                  {authError}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={submitting}
+                data-testid="auth-bootstrap-submit"
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>{submitting ? '初始化中...' : '激活管理员并进入工作台'}</span>
+              </button>
+            </form>
+          )}
 
           {activeTab === 'login' && (
             <form onSubmit={handleLoginSubmit} className="space-y-4 text-xs">
@@ -196,18 +338,19 @@ export function AuthScreen({ onLogin }: AuthScreenProps) {
                 </div>
               </div>
 
-              {loginError && (
+              {authError && (
                 <div role="alert" className="text-red-600 text-[11px]">
-                  {loginError}
+                  {authError}
                 </div>
               )}
 
               <button
                 type="submit"
+                disabled={submitting}
                 data-testid="auth-login-submit"
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors cursor-pointer"
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
               >
-                <span>登录</span>
+                <span>{submitting ? '验证中...' : '登录'}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </form>
@@ -246,6 +389,22 @@ export function AuthScreen({ onLogin }: AuthScreenProps) {
                 </div>
               </div>
 
+              <div>
+                <label htmlFor="reg-password" className="block font-medium text-slate-700 mb-1">
+                  登录密码（≥ 6 位）
+                </label>
+                <input
+                  id="reg-password"
+                  type="password"
+                  required
+                  minLength={6}
+                  value={regPassword}
+                  onChange={(e) => setRegPassword(e.target.value)}
+                  placeholder="设置密码"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
+                />
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label htmlFor="reg-dept" className="block font-medium text-slate-700 mb-1">
@@ -267,13 +426,11 @@ export function AuthScreen({ onLogin }: AuthScreenProps) {
                   <select
                     id="reg-role"
                     value={regRole}
-                    onChange={(e) => setRegRole(e.target.value as UserRole)}
+                    onChange={(e) => setRegRole(e.target.value as 'member' | 'bp_viewer')}
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600 cursor-pointer"
                   >
                     <option value="member">FDE 工程师</option>
-                    <option value="lead">团队负责人 / BP</option>
                     <option value="bp_viewer">业务方 / 需求提出人</option>
-                    <option value="admin">系统管理员</option>
                   </select>
                 </div>
               </div>
@@ -291,29 +448,21 @@ export function AuthScreen({ onLogin }: AuthScreenProps) {
                 />
               </div>
 
+              {authError && (
+                <div role="alert" className="text-red-600 text-[11px]">
+                  {authError}
+                </div>
+              )}
+
               <button
                 type="submit"
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
+                disabled={submitting}
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
               >
                 <UserPlus className="w-3.5 h-3.5" />
-                <span>注册并登录</span>
+                <span>{submitting ? '注册中...' : '注册并登录'}</span>
               </button>
             </form>
-          )}
-
-          {activeTab === 'wecom' && (
-            <div className="p-6 bg-slate-50 border border-slate-200 rounded-xl flex flex-col items-center text-center space-y-4">
-              <div className="w-32 h-32 bg-white border border-slate-200 rounded-xl flex items-center justify-center">
-                <QrCode className="w-20 h-20 text-slate-800" />
-              </div>
-              <button
-                type="button"
-                onClick={() => onLogin(MOCK_AUTH_ACCOUNTS[0])}
-                className="px-4 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg cursor-pointer"
-              >
-                企微授权登录（楚客）
-              </button>
-            </div>
           )}
         </div>
       </div>

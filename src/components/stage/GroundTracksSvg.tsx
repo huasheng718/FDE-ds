@@ -90,6 +90,14 @@ export const GroundTracksSvg = React.memo(function GroundTracksSvg({
   const showInteractivePulses =
     activeFocus !== null || hoveredResourceMemberId !== null || highlightBottlenecksOnly;
 
+  const cityLoops = useMemo(
+    () => [
+      { key: 'beltway', x: 835, y: 720, w: 1125, h: 745, rx: 28 },
+      { key: 'civic-metro', x: 1230, y: 990, w: 340, h: 200, rx: 18 },
+    ],
+    [],
+  );
+
   return (
     <svg
       width={BOARD_W}
@@ -98,52 +106,62 @@ export const GroundTracksSvg = React.memo(function GroundTracksSvg({
       className="absolute inset-0 pointer-events-none"
       style={{ transform: 'translateZ(2px)' }}
     >
-      {/* Concentric Circular Mine Rail Loops (dual-stroke neon glow in low-light without feGaussianBlur) */}
-      {[408, 176].map((ringR) => (
-        <g key={`ring-rail-${ringR}`}>
+      {/* Orthogonal Urban Metro & District Beltway Loops */}
+      {cityLoops.map((loop) => (
+        <g key={loop.key}>
           {ambientLight.trackGlowOpacity > 0 && (
-            <circle
-              cx={TOWER_CENTER.x}
-              cy={TOWER_CENTER.y}
-              r={ringR}
+            <rect
+              x={loop.x}
+              y={loop.y}
+              width={loop.w}
+              height={loop.h}
+              rx={loop.rx}
               fill="none"
               stroke={ambientLight.trackGlowColor}
-              strokeWidth="20"
-              opacity={ambientLight.trackGlowOpacity * 0.24}
+              strokeWidth="18"
+              opacity={ambientLight.trackGlowOpacity * 0.22}
             />
           )}
-          <circle
-            cx={TOWER_CENTER.x}
-            cy={TOWER_CENTER.y}
-            r={ringR}
+          <rect
+            x={loop.x}
+            y={loop.y}
+            width={loop.w}
+            height={loop.h}
+            rx={loop.rx}
             fill="none"
             stroke={ambientLight.trackSleeperColor}
-            strokeWidth="15"
+            strokeWidth="13"
             strokeDasharray="2.4 7.2"
-            opacity={ambientLight.isLowLight ? 0.72 : 0.46}
+            opacity={ambientLight.isLowLight ? 0.68 : 0.42}
           />
-          <circle
-            cx={TOWER_CENTER.x}
-            cy={TOWER_CENTER.y}
-            r={ringR}
+          <rect
+            x={loop.x}
+            y={loop.y}
+            width={loop.w}
+            height={loop.h}
+            rx={loop.rx}
             fill="none"
             stroke={ambientLight.trackBedColor}
-            strokeWidth="9.4"
-            opacity={ambientLight.isLowLight ? 0.78 : 0.48}
+            strokeWidth="8"
+            opacity={ambientLight.isLowLight ? 0.75 : 0.45}
           />
-          <circle
-            cx={TOWER_CENTER.x}
-            cy={TOWER_CENTER.y}
-            r={ringR}
+          <rect
+            x={loop.x}
+            y={loop.y}
+            width={loop.w}
+            height={loop.h}
+            rx={loop.rx}
             fill="none"
             stroke={ambientLight.trackCoreColor}
-            strokeWidth="5.2"
-            opacity={0.96}
+            strokeWidth="4.4"
+            opacity={0.94}
           />
-          <circle
-            cx={TOWER_CENTER.x}
-            cy={TOWER_CENTER.y}
-            r={ringR}
+          <rect
+            x={loop.x}
+            y={loop.y}
+            width={loop.w}
+            height={loop.h}
+            rx={loop.rx}
             fill="none"
             stroke={ambientLight.trackRailColor}
             strokeWidth="1.2"
@@ -152,18 +170,45 @@ export const GroundTracksSvg = React.memo(function GroundTracksSvg({
         </g>
       ))}
 
-      {/* AI Agent Inner Perimeter Orbital Ring */}
-      <circle
-        cx={TOWER_CENTER.x}
-        cy={TOWER_CENTER.y}
-        r={228}
+      {/* AI Agent Civic Plaza Dispatch Loop */}
+      <rect
+        x={1255}
+        y={995}
+        width={290}
+        height={210}
+        rx={12}
         fill="none"
-        stroke={ambientLight.isLowLight ? 'rgba(56, 189, 248, 0.42)' : 'rgba(79, 70, 229, 0.24)'}
-        strokeWidth="1.6"
-        strokeDasharray="4 6"
+        stroke={ambientLight.isLowLight ? 'rgba(56, 189, 248, 0.45)' : 'rgba(79, 70, 229, 0.28)'}
+        strokeWidth="1.8"
+        strokeDasharray="5 6"
       />
 
-      {/* BP Dormant Mine Spur Tracks */}
+      {/* SW BP Expansion Street Tram Corridors */}
+      <g>
+        <path
+          d="M 880 1235 L 1320 1235"
+          fill="none"
+          stroke={ambientLight.isDarkScene ? 'rgba(245, 158, 11, 0.36)' : 'rgba(180, 83, 9, 0.26)'}
+          strokeWidth="2.8"
+          strokeDasharray="7 5"
+        />
+        <path
+          d="M 880 1365 L 1380 1365"
+          fill="none"
+          stroke={ambientLight.isDarkScene ? 'rgba(245, 158, 11, 0.34)' : 'rgba(180, 83, 9, 0.24)'}
+          strokeWidth="2.8"
+          strokeDasharray="7 5"
+        />
+        <path
+          d="M 1210 1190 L 1210 1365"
+          fill="none"
+          stroke={ambientLight.isDarkScene ? 'rgba(245, 158, 11, 0.42)' : 'rgba(217, 119, 6, 0.34)'}
+          strokeWidth="2.4"
+          strokeDasharray="5 5"
+        />
+      </g>
+
+      {/* BP Plot Street Feeder Spurs */}
       {vacantBpSlots.map((slot) => {
         const pos = BP_DORMANT_PIT_LAYOUT[slot.id];
         if (!pos) return null;
@@ -178,12 +223,12 @@ export const GroundTracksSvg = React.memo(function GroundTracksSvg({
               isCovered
                 ? '#10B981'
                 : ambientLight.isDarkScene
-                ? '#64748B'
-                : '#94A3B8'
+                ? '#F59E0B'
+                : '#B45309'
             }
-            strokeWidth={isCovered ? 2.6 : 1.8}
-            strokeDasharray={isCovered ? '5 4' : '3 5'}
-            opacity={isCovered ? 0.92 : ambientLight.isDarkScene ? 0.55 : 0.48}
+            strokeWidth={isCovered ? 2.8 : 2}
+            strokeDasharray={isCovered ? '5 4' : '4 5'}
+            opacity={isCovered ? 0.94 : ambientLight.isDarkScene ? 0.58 : 0.48}
           />
         );
       })}

@@ -276,7 +276,7 @@ export const CockpitCommandMatrix = React.memo(function CockpitCommandMatrix({
           idx === 0 ? 'text-red-600' : idx === 1 ? 'text-amber-700' : 'text-slate-500'
         }`}
       >
-        #{idx + 1} 优先
+        #{idx + 1}
       </span>
     );
   };
@@ -285,17 +285,7 @@ export const CockpitCommandMatrix = React.memo(function CockpitCommandMatrix({
     <div className="space-y-2.5" data-testid="cockpit-command-matrix-wrapper">
       {onToggleAutoOrganize && (
         <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-          <div className="flex items-center gap-2 text-xs text-slate-600">
-            <span className="font-semibold text-slate-900">全域协同矩阵</span>
-            <span className="text-slate-300" aria-hidden="true">
-              ·
-            </span>
-            <span className="font-mono-tabular text-slate-500">
-              {autoOrganized
-                ? '已按阻塞优先级重排（紧急项置顶）'
-                : `阻塞任务 ${bottleneckTasks.length} · 待评估需求 ${reqStats.newCount} · 待合入 Issue ${issues.filter((i) => i.status !== 'merged' && i.status !== 'closed').length}`}
-            </span>
-          </div>
+          <span className="text-xs font-semibold text-slate-900">全域协同矩阵</span>
           <button
             type="button"
             data-testid="matrix-auto-organize-btn"
@@ -308,7 +298,7 @@ export const CockpitCommandMatrix = React.memo(function CockpitCommandMatrix({
             }`}
           >
             <ArrowDownWideNarrow className="w-3.5 h-3.5" />
-            <span>{autoOrganized ? '已按阻塞整理 · 还原' : '自动整理'}</span>
+            <span>{autoOrganized ? '还原排序' : '自动整理'}</span>
           </button>
         </div>
       )}

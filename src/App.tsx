@@ -1,3 +1,5 @@
+'use client';
+
 import React, {
   Suspense,
   lazy,
@@ -23,6 +25,7 @@ import {
   GitPullRequest,
   HelpCircle,
   Inbox,
+  ListTodo,
   LogOut,
   Menu,
   Pause,
@@ -51,7 +54,6 @@ import {
   INITIAL_TASKS,
   INITIAL_VACANT_BP_SLOTS,
   INITIAL_WORK_GOALS,
-  MOCK_AUTH_ACCOUNTS,
 } from './data/initialFdeState';
 import {
   AiAgentWorker,
@@ -62,6 +64,7 @@ import {
   DailyReportEntry,
   DispatchRecord,
   DossierEvaluationItem,
+  EmploymentStatus,
   FdeMember,
   FdeProject,
   FdeTask,
@@ -72,6 +75,7 @@ import {
   KnowledgeTowerLayer,
   MemberDossier,
   MemberProbationPlan,
+  MoleVariant,
   MonthlyPerformanceRecord,
   NotificationCategory,
   OkrCanvasNode,
@@ -93,12 +97,14 @@ import type {
   PlanNewGoalPayload,
 } from './components/RequirementsWorkbenchView';
 import type { NewIssuePayload } from './components/IssueWorkbenchView';
+import type { RegisterMemberPayload } from './components/MembersWorkbenchView';
 import type { SaveProfilePatch } from './components/PersonalSettingsModal';
+import { apiClient, DirectoryAccountItem } from './utils/apiClient';
+import type { WorkspaceCollections } from './server/db';
 import {
-  clearAllPersistedState,
-  loadPersistedState,
-  savePersistedState,
-} from './utils/storage';
+  NewTaskPayload,
+  mapTaskTypeToCategory,
+} from './utils/taskHelpers';
 import {
   CockpitKpiKey,
   computeBottlenecks,
@@ -149,6 +155,11 @@ const RequirementsWorkbenchView = lazy(() =>
     default: m.RequirementsWorkbenchView,
   })),
 );
+const TasksWorkbenchView = lazy(() =>
+  import('./components/TasksWorkbenchView').then((m) => ({
+    default: m.TasksWorkbenchView,
+  })),
+);
 const AuthScreen = lazy(() =>
   import('./components/AuthScreen').then((m) => ({
     default: m.AuthScreen,
@@ -181,90 +192,53 @@ const PerformanceWorkbenchView = lazy(() =>
 );
 
 export default function App() {
-  const [currentUser, setCurrentUser] = useState<AuthUser | null>(() =>
-    loadPersistedState<AuthUser | null>('currentUser', MOCK_AUTH_ACCOUNTS[0]),
-  );
-  const [userSettings, setUserSettings] = useState<UserSettings>(() => ({
-    ...DEFAULT_USER_SETTINGS,
-    ...loadPersistedState<Partial<UserSettings>>('userSettings', DEFAULT_USER_SETTINGS),
-  }));
-  const [notifications, setNotifications] = useState<AppNotification[]>(() =>
-    loadPersistedState<AppNotification[]>('notifications', INITIAL_NOTIFICATIONS),
-  );
+  const [authLoading, setAuthLoading] = useState(true);
+  const [needsBootstrap, setNeedsBootstrap] = useState(false);
+  const [authDirectory, setAuthDirectory] = useState<DirectoryAccountItem[]>([]);
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
+  const [userSettings, setUserSettings] = useState<UserSettings>(DEFAULT_USER_SETTINGS);
+  const [notifications, setNotifications] = useState<AppNotification[]>(INITIAL_NOTIFICATIONS);
 
-  const [activeView, setActiveView] = useState<WorkbenchView>(() => ({
-    ...DEFAULT_USER_SETTINGS,
-    ...loadPersistedState<Partial<UserSettings>>('userSettings', DEFAULT_USER_SETTINGS),
-  }).defaultView);
+  const [activeView, setActiveView] = useState<WorkbenchView>(DEFAULT_USER_SETTINGS.defaultView);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
 
-  const [projects, setProjects] = useState<FdeProject[]>(() =>
-    loadPersistedState('projects', INITIAL_PROJECTS),
-  );
-  const [members, setMembers] = useState<FdeMember[]>(() =>
-    loadPersistedState('members', INITIAL_MEMBERS),
-  );
+  const [projects, setProjects] = useState<FdeProject[]>(INITIAL_PROJECTS);
+  const [members, setMembers] = useState<FdeMember[]>(INITIAL_MEMBERS);
   const [aiAgents, setAiAgents] = useState<AiAgentWorker[]>(INITIAL_AI_AGENTS);
-  const [tasks, setTasks] = useState<FdeTask[]>(() =>
-    loadPersistedState('tasks', INITIAL_TASKS),
+  const [tasks, setTasks] = useState<FdeTask[]>(INITIAL_TASKS);
+  const [dailyReports, setDailyReports] = useState<DailyReportEntry[]>(INITIAL_DAILY_REPORTS);
+  const [vacantBpSlots, setVacantBpSlots] = useState<VacantBpSlot[]>(INITIAL_VACANT_BP_SLOTS);
+  const [knowledgeLayers, setKnowledgeLayers] = useState<KnowledgeTowerLayer[]>(
+    INITIAL_KNOWLEDGE_TOWER_LAYERS,
   );
-  const [dailyReports, setDailyReports] = useState<DailyReportEntry[]>(() =>
-    loadPersistedState('dailyReports', INITIAL_DAILY_REPORTS),
+  const [dispatchLogs, setDispatchLogs] = useState<DispatchRecord[]>(INITIAL_DISPATCH_LOGS);
+  const [workGoals, setWorkGoals] = useState<WorkGoal[]>(INITIAL_WORK_GOALS);
+  const [okrNodes, setOkrNodes] = useState<OkrCanvasNode[]>(INITIAL_OKR_NODES);
+  const [probationPlans, setProbationPlans] = useState<MemberProbationPlan[]>(
+    INITIAL_PROBATION_PLANS,
   );
-  const [vacantBpSlots, setVacantBpSlots] = useState<VacantBpSlot[]>(() =>
-    loadPersistedState('vacantBpSlots', INITIAL_VACANT_BP_SLOTS),
+  const [requirements, setRequirements] = useState<RawRequirement[]>(INITIAL_REQUIREMENTS);
+  const [issues, setIssues] = useState<ProjectIssue[]>(INITIAL_ISSUES);
+  const [performanceRecords, setPerformanceRecords] = useState<MonthlyPerformanceRecord[]>(
+    INITIAL_MONTHLY_PERFORMANCE_RECORDS,
   );
-  const [knowledgeLayers, setKnowledgeLayers] = useState<KnowledgeTowerLayer[]>(() =>
-    loadPersistedState('knowledgeLayers', INITIAL_KNOWLEDGE_TOWER_LAYERS),
-  );
-  const [dispatchLogs, setDispatchLogs] = useState<DispatchRecord[]>(() =>
-    loadPersistedState('dispatchLogs', INITIAL_DISPATCH_LOGS),
-  );
-  const [workGoals, setWorkGoals] = useState<WorkGoal[]>(() =>
-    loadPersistedState('workGoals', INITIAL_WORK_GOALS),
-  );
-  const [okrNodes, setOkrNodes] = useState<OkrCanvasNode[]>(() =>
-    loadPersistedState('okrNodes', INITIAL_OKR_NODES),
-  );
-  const [probationPlans, setProbationPlans] = useState<MemberProbationPlan[]>(() =>
-    loadPersistedState('probationPlans', INITIAL_PROBATION_PLANS),
-  );
-  const [requirements, setRequirements] = useState<RawRequirement[]>(() =>
-    loadPersistedState('requirements', INITIAL_REQUIREMENTS),
-  );
-  const [issues, setIssues] = useState<ProjectIssue[]>(() =>
-    loadPersistedState('issues', INITIAL_ISSUES),
-  );
-  const [performanceRecords, setPerformanceRecords] = useState<MonthlyPerformanceRecord[]>(() =>
-    loadPersistedState('performanceRecords', INITIAL_MONTHLY_PERFORMANCE_RECORDS),
-  );
-  const [memberDossiers, setMemberDossiers] = useState<MemberDossier[]>(() => {
-    const loaded = loadPersistedState('memberDossiers', INITIAL_MEMBER_DOSSIERS);
-    const fallbackMap = new Map(INITIAL_MEMBER_DOSSIERS.map((d) => [d.memberId, d]));
-    return loaded.map((d) => ({
-      ...d,
-      crystalRecords:
-        d.crystalRecords ?? fallbackMap.get(d.memberId)?.crystalRecords ?? [],
-    }));
-  });
+  const [memberDossiers, setMemberDossiers] = useState<MemberDossier[]>(INITIAL_MEMBER_DOSSIERS);
 
-  const [perspective, setPerspective] = useState<PerspectiveMode>(() => ({
-    ...DEFAULT_USER_SETTINGS,
-    ...loadPersistedState<Partial<UserSettings>>('userSettings', DEFAULT_USER_SETTINGS),
-  }).defaultPerspective);
+  const [perspective, setPerspective] = useState<PerspectiveMode>(
+    DEFAULT_USER_SETTINGS.defaultPerspective,
+  );
   const [selected, setSelected] = useState<SelectedEntity>(null);
   const [highlightBottlenecksOnly, setHighlightBottlenecksOnly] = useState(false);
   const [cockpitAutoOrganized, setCockpitAutoOrganized] = useState(false);
   const [isStageFullscreen, setIsStageFullscreen] = useState(false);
   const [inspectorOpen, setInspectorOpen] = useState(false);
 
-  const [isLiveStreaming, setIsLiveStreaming] = useState<boolean>(() => ({
-    ...DEFAULT_USER_SETTINGS,
-    ...loadPersistedState<Partial<UserSettings>>('userSettings', DEFAULT_USER_SETTINGS),
-  }).autoLiveStreaming);
+  const [isLiveStreaming, setIsLiveStreaming] = useState<boolean>(
+    DEFAULT_USER_SETTINGS.autoLiveStreaming,
+  );
   const [throughputSeries, setThroughputSeries] = useState<number[]>([
     72, 75, 74, 79, 82, 80, 84, 86, 85, 88,
   ]);
@@ -421,9 +395,19 @@ export default function App() {
     [members, tasks],
   );
 
+  const activeMembers = useMemo(
+    () => members.filter((m) => m.employmentStatus !== 'resigned'),
+    [members],
+  );
+
+  const activeMemberMetrics = useMemo(
+    () => memberMetrics.filter((m) => m.member.employmentStatus !== 'resigned'),
+    [memberMetrics],
+  );
+
   const bottlenecks = useMemo(
-    () => computeBottlenecks(projects, memberMetrics, tasks),
-    [projects, memberMetrics, tasks],
+    () => computeBottlenecks(projects, activeMemberMetrics, tasks),
+    [projects, activeMemberMetrics, tasks],
   );
 
   const criticalPenaltyRef = useRef(0);
@@ -442,29 +426,130 @@ export default function App() {
   memberMetricsRef.current = memberMetrics;
   const requirementsRef = useRef(requirements);
   requirementsRef.current = requirements;
+  const tasksRef = useRef(tasks);
+  tasksRef.current = tasks;
   const currentUserRef = useRef(currentUser);
   currentUserRef.current = currentUser;
   const userSettingsRef = useRef(userSettings);
   userSettingsRef.current = userSettings;
 
-  // Persist domain and user states cleanly to localStorage
-  useEffect(() => savePersistedState('currentUser', currentUser), [currentUser]);
-  useEffect(() => savePersistedState('userSettings', userSettings), [userSettings]);
-  useEffect(() => savePersistedState('notifications', notifications), [notifications]);
-  useEffect(() => savePersistedState('projects', projects), [projects]);
-  useEffect(() => savePersistedState('members', members), [members]);
-  useEffect(() => savePersistedState('tasks', tasks), [tasks]);
-  useEffect(() => savePersistedState('dailyReports', dailyReports), [dailyReports]);
-  useEffect(() => savePersistedState('vacantBpSlots', vacantBpSlots), [vacantBpSlots]);
-  useEffect(() => savePersistedState('knowledgeLayers', knowledgeLayers), [knowledgeLayers]);
-  useEffect(() => savePersistedState('dispatchLogs', dispatchLogs), [dispatchLogs]);
-  useEffect(() => savePersistedState('workGoals', workGoals), [workGoals]);
-  useEffect(() => savePersistedState('okrNodes', okrNodes), [okrNodes]);
-  useEffect(() => savePersistedState('probationPlans', probationPlans), [probationPlans]);
-  useEffect(() => savePersistedState('requirements', requirements), [requirements]);
-  useEffect(() => savePersistedState('issues', issues), [issues]);
-  useEffect(() => savePersistedState('performanceRecords', performanceRecords), [performanceRecords]);
-  useEffect(() => savePersistedState('memberDossiers', memberDossiers), [memberDossiers]);
+  const workspaceHydratedRef = useRef(false);
+  const lastSyncedRefs = useRef<Partial<WorkspaceCollections>>({});
+
+  const applyWorkspaceSnapshot = useCallback((ws: WorkspaceCollections) => {
+    lastSyncedRefs.current = { ...ws };
+    workspaceHydratedRef.current = true;
+    setProjects(ws.projects);
+    setMembers(ws.members);
+    setAiAgents(ws.aiAgents);
+    setTasks(ws.tasks);
+    setDailyReports(ws.dailyReports);
+    setVacantBpSlots(ws.vacantBpSlots);
+    setKnowledgeLayers(ws.knowledgeLayers);
+    setDispatchLogs(ws.dispatchLogs);
+    setWorkGoals(ws.workGoals);
+    setOkrNodes(ws.okrNodes);
+    setProbationPlans(ws.probationPlans);
+    setRequirements(ws.requirements);
+    setIssues(ws.issues);
+    setPerformanceRecords(ws.performanceRecords);
+    setMemberDossiers(ws.memberDossiers);
+    setNotifications(ws.notifications);
+  }, []);
+
+  const hydrateAuthenticatedSession = useCallback(async () => {
+    const res = await apiClient.getWorkspace();
+    setCurrentUser(res.user);
+    setUserSettings(res.settings);
+    setActiveView(res.settings.defaultView);
+    setPerspective(res.settings.defaultPerspective);
+    setIsLiveStreaming(res.settings.autoLiveStreaming);
+    applyWorkspaceSnapshot(res.workspace);
+  }, [applyWorkspaceSnapshot]);
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      try {
+        const sess = await apiClient.getSession();
+        if (!active) return;
+        setNeedsBootstrap(sess.needsBootstrap);
+        setAuthDirectory(sess.directory ?? []);
+        if (sess.authenticated) {
+          await hydrateAuthenticatedSession();
+        }
+      } catch {
+        // Fallback to auth screen cleanly on transient startup error
+      } finally {
+        if (active) setAuthLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [hydrateAuthenticatedSession]);
+
+  // Atomically commit changed domain collections to SQLite in batched transactions
+  useEffect(() => {
+    if (!workspaceHydratedRef.current || !currentUser) return;
+
+    const currentSnapshot: WorkspaceCollections = {
+      projects,
+      members,
+      aiAgents,
+      tasks,
+      dailyReports,
+      vacantBpSlots,
+      knowledgeLayers,
+      dispatchLogs,
+      workGoals,
+      okrNodes,
+      probationPlans,
+      requirements,
+      issues,
+      performanceRecords,
+      memberDossiers,
+      notifications,
+    };
+
+    const delta: Partial<WorkspaceCollections> = {};
+    (Object.keys(currentSnapshot) as Array<keyof WorkspaceCollections>).forEach((key) => {
+      if (currentUser.role === 'bp_viewer' && key !== 'notifications') return;
+      if (currentSnapshot[key] !== lastSyncedRefs.current[key]) {
+        (delta as Record<string, unknown>)[key] = currentSnapshot[key];
+      }
+    });
+
+    const changedKeys = Object.keys(delta) as Array<keyof WorkspaceCollections>;
+    if (changedKeys.length === 0) return;
+
+    const timer = window.setTimeout(() => {
+      changedKeys.forEach((k) => {
+        (lastSyncedRefs.current as Record<string, unknown>)[k] = delta[k];
+      });
+      void apiClient.commitWorkspace(delta).catch(() => {});
+    }, 120);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    currentUser,
+    projects,
+    members,
+    aiAgents,
+    tasks,
+    dailyReports,
+    vacantBpSlots,
+    knowledgeLayers,
+    dispatchLogs,
+    workGoals,
+    okrNodes,
+    probationPlans,
+    requirements,
+    issues,
+    performanceRecords,
+    memberDossiers,
+    notifications,
+  ]);
 
   const pushNotification = useCallback(
     (payload: {
@@ -503,6 +588,11 @@ export default function App() {
       return [...prev.slice(1), nextVal];
     });
 
+    const activeIdSet = new Set(
+      membersRef.current
+        .filter((m) => m.employmentStatus !== 'resigned')
+        .map((m) => m.id),
+    );
     const candidatePool = [
       { type: 'project' as const, id: 'proj-ai-fengge', text: '“峰哥”知识召回 +1% · 晶石入库', tone: 'success' as const },
       { type: 'project' as const, id: 'proj-bp-rnd', text: '产研数三端联调口径排队告警', tone: 'alert' as const },
@@ -511,9 +601,11 @@ export default function App() {
       { type: 'member' as const, id: 'fde-mingan', text: '挖出知识晶石 · 正运往巨塔', tone: 'info' as const },
       { type: 'member' as const, id: 'fde-lifu', text: '机动矿车运送工具晶石入塔', tone: 'success' as const },
       { type: 'member' as const, id: 'fde-tianheng', text: '报修矿坑沉淀 SOP 晶石 +1', tone: 'success' as const },
-    ];
+    ].filter((c) => c.type !== 'member' || activeIdSet.has(c.id));
     const picked = candidatePool[Math.floor(Math.random() * candidatePool.length)];
-    pushSpatialEvent(picked.type, picked.id, picked.text, picked.tone);
+    if (picked) {
+      pushSpatialEvent(picked.type, picked.id, picked.text, picked.tone);
+    }
 
     const activeAgents = aiAgentsRef.current.filter((a) => a.status !== 'paused');
     if (activeAgents.length > 0 && Math.random() > 0.45) {
@@ -545,7 +637,9 @@ export default function App() {
       pushSpatialEvent('agent', pickedAgent.id, pulseNote, 'info');
     }
 
-    const curMembers = membersRef.current;
+    const curMembers = membersRef.current.filter(
+      (m) => m.employmentStatus !== 'resigned',
+    );
     const curLayers = knowledgeLayersRef.current;
     const randomMember = curMembers[Math.floor(Math.random() * curMembers.length)];
     const randomLayer = curLayers[Math.floor(Math.random() * curLayers.length)];
@@ -640,7 +734,9 @@ export default function App() {
         const alerts = projs.filter((p) => p.status !== 'nominal').length;
         outputLine = `${nowTime} 跟进 ${projs.length} 个矿区 · 预警阻塞 ${alerts} 处`;
       } else {
-        const mmList = memberMetricsRef.current;
+        const mmList = memberMetricsRef.current.filter(
+          (m) => m.member.employmentStatus !== 'resigned',
+        );
         const over = mmList.filter((m) => m.loadPct > 100).length;
         const freeSum = mmList.reduce((s, m) => s + m.freeHours, 0);
         outputLine = `${nowTime} 测算负荷：超载 ${over} 人 · 可调度余量 ${freeSum}h`;
@@ -734,11 +830,11 @@ export default function App() {
 
   // Summary KPIs
   const avgLoadPct = useMemo(() => {
-    const total = memberMetrics.reduce((s, m) => s + m.loadPct, 0);
-    return Math.round(total / Math.max(1, memberMetrics.length));
-  }, [memberMetrics]);
+    const total = activeMemberMetrics.reduce((s, m) => s + m.loadPct, 0);
+    return Math.round(total / Math.max(1, activeMemberMetrics.length));
+  }, [activeMemberMetrics]);
 
-  const overloadedCount = memberMetrics.filter(
+  const overloadedCount = activeMemberMetrics.filter(
     (m) => m.loadPct > userSettings.overloadThresholdPct,
   ).length;
   const avgMonthlyGoal = Math.round(
@@ -825,7 +921,7 @@ export default function App() {
       computeCockpitUrgencyScores({
         projects,
         tasks,
-        memberMetrics,
+        memberMetrics: activeMemberMetrics,
         dailyReports,
         requirements,
         okrNodes,
@@ -1826,6 +1922,162 @@ export default function App() {
     [handleAddKeyResult, pushNotification],
   );
 
+  const handleAddTask = useCallback(
+    (payload: NewTaskPayload) => {
+      const sourceReq = payload.sourceRequirementId
+        ? requirementsRef.current.find((r) => r.id === payload.sourceRequirementId)
+        : undefined;
+      const newTaskId = `task-${Date.now()}`;
+      const isBlocked = payload.status === 'blocked' || Boolean(payload.isBottleneck);
+      const newTask: FdeTask = {
+        id: newTaskId,
+        title: payload.title,
+        projectId: payload.projectId ?? '',
+        goalId: payload.goalId || undefined,
+        sourceRequirementId: payload.sourceRequirementId || undefined,
+        sourceRequirementCode:
+          payload.sourceRequirementCode || sourceReq?.code || undefined,
+        assigneeId: payload.assigneeId,
+        hours: payload.hours,
+        priority: payload.priority,
+        category: mapTaskTypeToCategory(payload.taskType, isBlocked),
+        taskType: payload.taskType,
+        status: payload.status,
+        progress: payload.status === 'done' ? 100 : payload.progress,
+        dueDate: payload.dueDate || undefined,
+        description: payload.description || undefined,
+        isBottleneck: isBlocked,
+        blockerNote: isBlocked ? payload.blockerNote || '待定位阻塞原因' : undefined,
+      };
+      setTasks((prev) => [newTask, ...prev]);
+      if (sourceReq) {
+        setRequirements((prev) =>
+          prev.map((r) =>
+            r.id === sourceReq.id
+              ? {
+                  ...r,
+                  plannedTaskIds: r.plannedTaskIds?.includes(newTaskId)
+                    ? r.plannedTaskIds
+                    : [...(r.plannedTaskIds ?? []), newTaskId],
+                }
+              : r,
+          ),
+        );
+      }
+      setToastMessage({
+        text: `已新增「${payload.taskType}」任务：${payload.title}`,
+      });
+      pushNotification({
+        title: `新增${payload.taskType}任务：${payload.title}`,
+        description: `已指派工时 ${payload.hours}h${
+          sourceReq ? `，关联需求 ${sourceReq.code}` : ''
+        }。`,
+        category: 'task',
+        targetView: 'tasks',
+      });
+    },
+    [pushNotification],
+  );
+
+  const handleUpdateTask = useCallback(
+    (taskId: string, patch: Partial<FdeTask>) => {
+      setTasks((prev) =>
+        prev.map((t) => {
+          if (t.id !== taskId) return t;
+          const merged: FdeTask = { ...t, ...patch };
+          const nextType = merged.taskType ?? t.taskType;
+          const nextBlocked =
+            merged.status === 'blocked' || Boolean(merged.isBottleneck);
+          if (nextType) {
+            merged.category = mapTaskTypeToCategory(nextType, nextBlocked);
+          }
+          return merged;
+        }),
+      );
+    },
+    [],
+  );
+
+  const handleDeleteTask = useCallback((taskId: string) => {
+    const target = tasksRef.current.find((t) => t.id === taskId);
+    setTasks((prev) => prev.filter((t) => t.id !== taskId));
+    setRequirements((prev) =>
+      prev.map((r) =>
+        r.plannedTaskIds?.includes(taskId)
+          ? {
+              ...r,
+              plannedTaskIds: r.plannedTaskIds.filter((id) => id !== taskId),
+            }
+          : r,
+      ),
+    );
+    setToastMessage({
+      text: target ? `已删除任务「${target.title}」` : '已删除任务',
+    });
+  }, []);
+
+  const handleConvertRequirementToTasks = useCallback(
+    (
+      reqId: string,
+      taskPayloads: NewTaskPayload[],
+      markRequirementPlanned: boolean,
+    ) => {
+      if (taskPayloads.length === 0) return;
+      const sourceReq = requirementsRef.current.find((r) => r.id === reqId);
+      const baseTs = Date.now();
+      const created: FdeTask[] = taskPayloads.map((payload, idx) => {
+        const isBlocked = payload.status === 'blocked' || Boolean(payload.isBottleneck);
+        return {
+          id: `task-${baseTs}-${idx}`,
+          title: payload.title,
+          projectId: payload.projectId ?? sourceReq?.projectId ?? '',
+          goalId: payload.goalId || undefined,
+          sourceRequirementId: reqId,
+          sourceRequirementCode: sourceReq?.code || payload.sourceRequirementCode,
+          assigneeId: payload.assigneeId,
+          hours: payload.hours,
+          priority: payload.priority,
+          category: mapTaskTypeToCategory(payload.taskType, isBlocked),
+          taskType: payload.taskType,
+          status: payload.status,
+          progress: payload.status === 'done' ? 100 : payload.progress,
+          dueDate: payload.dueDate || undefined,
+          description: payload.description || undefined,
+          isBottleneck: isBlocked,
+          blockerNote: isBlocked ? payload.blockerNote : undefined,
+        };
+      });
+
+      const createdIds = created.map((c) => c.id);
+      setTasks((prev) => [...created, ...prev]);
+      setRequirements((prev) =>
+        prev.map((r) => {
+          if (r.id !== reqId) return r;
+          const existingIds = r.plannedTaskIds ?? [];
+          const nextIds = Array.from(new Set([...existingIds, ...createdIds]));
+          return {
+            ...r,
+            status: markRequirementPlanned ? 'planned' : r.status,
+            plannedTaskIds: nextIds,
+          };
+        }),
+      );
+      setToastMessage({
+        text: `已将 ${sourceReq?.code ?? '需求'} 拆解转化为 ${created.length} 项任务`,
+      });
+      pushNotification({
+        title: `需求已拆解为 ${created.length} 项任务：${sourceReq?.code ?? ''}`,
+        description: created
+          .map((c) => `${c.taskType ?? '任务'}·${c.title}`)
+          .slice(0, 3)
+          .join('；'),
+        category: 'task',
+        targetView: 'tasks',
+      });
+    },
+    [pushNotification],
+  );
+
   const handleToggleStudyItem = useCallback((memberId: string, itemId: string) => {
     setMemberDossiers((prev) =>
       prev.map((d) =>
@@ -1940,6 +2192,195 @@ export default function App() {
       setToastMessage({ text: '已更新成员职级档案信息' });
     },
     [],
+  );
+
+  const handleRegisterMember = useCallback(
+    (payload: RegisterMemberPayload) => {
+      const id = `fde-${Date.now().toString(36)}`;
+      const MOLE_TITLES: Record<MoleVariant, string> = {
+        sapper: '护目工兵鼹',
+        foreman: '探灯工头鼹',
+        scholar: '蓝图学者鼹',
+        driller: '重装钻机鼹',
+        sonar: '声呐勘探鼹',
+        laser: '激光精炼鼹',
+        cart: '机动矿车鼹',
+      };
+      const extraIndex = Math.max(0, membersRef.current.length - 7);
+      const col = extraIndex % 3;
+      const row = Math.floor(extraIndex / 3);
+      const gx = 1020 + col * 240;
+      const gy = 630 - row * 180;
+      const rmx = gx + 80;
+      const rmy = gy + 70;
+      const defaultLayerId: KnowledgeLayerId =
+        payload.teamGroup === '业务 BP 组' ? 'norms' : 'tech-docs';
+
+      const newMember: FdeMember = {
+        id,
+        name: payload.name,
+        initials: payload.name.slice(0, 1),
+        teamGroup: payload.teamGroup,
+        role: payload.role,
+        specialty: payload.specialty,
+        mode: payload.mode,
+        employmentStatus: payload.employmentStatus,
+        joinedDate: payload.joinedDate,
+        resignedDate: payload.resignedDate,
+        moleTitle: MOLE_TITLES[payload.moleVariant] ?? '护目工兵鼹',
+        moleVariant: payload.moleVariant,
+        homeZone: `${payload.name}街区 · ${payload.role}`,
+        knowledgeContributed: 0,
+        capacityHours: payload.capacityHours,
+        gridPos: { x: gx, y: gy },
+        zoneBox: { x: gx - 90, y: gy - 60, width: 220, height: 170 },
+        resourceMinePos: { x: rmx, y: rmy },
+        resourceMineName: `${payload.name}资料站`,
+        primaryKnowledgeLayerId: defaultLayerId,
+        throughputHistory: [0, 0, 0, 0, 0, 0],
+      };
+
+      const newDossier: MemberDossier = {
+        memberId: id,
+        initialProfile: {
+          joinedDate: payload.joinedDate,
+          background: `${payload.role}，专注${payload.specialty}。`,
+          entryStrengths: [payload.specialty.split('·')[0]?.trim() || payload.role, payload.mode],
+          initialModeSummary: `新登记加入 ${payload.teamGroup}，当前工作模式为${payload.mode}。`,
+        },
+        currentRank: payload.currentRank,
+        targetRank: 'FDE-L2 · 独立交付工程师',
+        targetPromotionWindow: '2027 Q2',
+        specialtyDirection: payload.specialty,
+        capabilityGaps: [
+          {
+            dimension: '业务流程抽象',
+            currentScore: 70,
+            targetScore: 85,
+            note: '入组后通过真实项目跟跑完善跨部门诊断模板',
+          },
+          {
+            dimension: 'AI 工具与工程落地',
+            currentScore: 68,
+            targetScore: 85,
+            note: '结合知识库与企微协同工具链完成标准化交付',
+          },
+          {
+            dimension: '知识晶石沉淀',
+            currentScore: 65,
+            targetScore: 85,
+            note: '定期将客户实战复盘与 SOP 沉淀入知识塔',
+          },
+        ],
+        mentorName: payload.mentorName,
+        mentorRole: '直属导师 / 组内带教协同',
+        mentoringCadence: '每周双周例会 + 月度阶段复盘',
+        studyPlan: [
+          {
+            id: `st-${Date.now()}`,
+            title: '《FDE 现场驻场与跨部门需求诊断标准手册》',
+            sourceCategory: '方法论',
+            dueLabel: '12-28',
+            done: false,
+          },
+        ],
+        practicalPlan: [
+          {
+            id: `pr-${Date.now()}`,
+            title: `完成 ${payload.role} 首个交付节点跟跑与复盘`,
+            acceptanceCriteria: '经导师验收通过并沉淀 1 篇知识文档',
+            dueLabel: '12-30',
+            done: false,
+          },
+        ],
+        achievements: [],
+        evaluations: [],
+        crystalRecords: [],
+      };
+
+      setMembers((prev) => [...prev, newMember]);
+      setMemberDossiers((prev) => [...prev, newDossier]);
+
+      if (payload.enableProbation && payload.employmentStatus !== 'resigned') {
+        setProbationPlans((prev) => [
+          ...prev,
+          {
+            memberId: id,
+            enabled: true,
+            startDate: payload.joinedDate,
+            endDate: '2027-03-31',
+            stageLabel: '试用期 M1',
+            targetRank: 'FDE-L2 · 独立交付工程师',
+            mentorMemberId: 'fde-mingan',
+            assessmentGate: '按期完成入职 90 天交付与知识沉淀基线',
+          },
+        ]);
+      }
+
+      pushNotification({
+        title: `新成员已登记：${payload.name}`,
+        description: `${payload.teamGroup} · ${payload.role}（${
+          payload.employmentStatus === 'resigned' ? '已离职档案' : '在职'
+        }）`,
+        category: 'dispatch',
+        targetView: 'members',
+      });
+      setToastMessage({
+        text: `已登记成员「${payload.name}」并生成个人成长档案`,
+      });
+    },
+    [pushNotification],
+  );
+
+  const handleUpdateMemberEmploymentStatus = useCallback(
+    (memberId: string, status: EmploymentStatus, resignedDate?: string) => {
+      const target = membersRef.current.find((m) => m.id === memberId);
+      if (!target) return;
+      const effectiveDate =
+        status === 'resigned'
+          ? resignedDate || new Date().toISOString().slice(0, 10)
+          : undefined;
+
+      setMembers((prev) =>
+        prev.map((m) =>
+          m.id === memberId
+            ? {
+                ...m,
+                employmentStatus: status,
+                resignedDate: effectiveDate,
+              }
+            : m,
+        ),
+      );
+
+      if (status === 'resigned') {
+        setProbationPlans((prev) =>
+          prev.map((p) =>
+            p.memberId === memberId ? { ...p, enabled: false } : p,
+          ),
+        );
+        setSelected((prev) =>
+          prev?.type === 'member' && prev.id === memberId ? null : prev,
+        );
+      }
+
+      pushNotification({
+        title: `${target.name} 状态变更：${status === 'resigned' ? '已离职' : '已恢复在职'}`,
+        description:
+          status === 'resigned'
+            ? `离职日期 ${effectiveDate} · 已从在岗负荷统计与调度池移除`
+            : `${target.teamGroup} · 已重新纳入在岗负荷统计与调度池`,
+        category: 'dispatch',
+        targetView: 'members',
+      });
+      setToastMessage({
+        text:
+          status === 'resigned'
+            ? `已将「${target.name}」标记为离职（${effectiveDate}）`
+            : `已恢复「${target.name}」为在职状态`,
+      });
+    },
+    [pushNotification],
   );
 
   const handleAddCrystalRecord = useCallback(
@@ -2079,7 +2520,7 @@ export default function App() {
                 id: `ic-${Date.now()}`,
                 authorName: currentUserRef.current?.name ?? '楚客',
                 createdAt: now,
-                body: `已推送分支 ${payload.featureBranch} (${sha}) 并创建 Mock PR #${prNum} 至 ${payload.targetBranch}。`,
+                body: `已推送分支 ${payload.featureBranch} (${sha}) 并创建 PR #${prNum} 至 ${payload.targetBranch}。`,
               },
             ]
           : [],
@@ -2087,7 +2528,7 @@ export default function App() {
       setIssues((prev) => [created, ...prev]);
       setToastMessage({
         text: payload.pushImmediately
-          ? `已提交 ${code} 并推送 Mock PR #${prNum} 至 ${payload.targetBranch}`
+          ? `已提交 ${code} 并推送 PR #${prNum} 至 ${payload.targetBranch}`
           : `已创建 Issue 草稿 ${code}`,
       });
       pushNotification({
@@ -2137,10 +2578,10 @@ export default function App() {
               : item.status;
           const logMsg =
             targetStage === 'pushed_branch'
-              ? `已推送分支 ${item.featureBranch} (Commit ${sha}) 到 Mock 代码仓。`
+              ? `已推送分支 ${item.featureBranch} (Commit ${sha}) 到代码仓。`
               : targetStage === 'pr_opened'
-              ? `已基于 ${item.featureBranch} 提交 Pull Request #${prNum} 至 ${item.targetBranch}（Mock）。`
-              : `PR #${prNum} 评审通过，已模拟合入 ${item.targetBranch} 分支。`;
+              ? `已基于 ${item.featureBranch} 提交 Pull Request #${prNum} 至 ${item.targetBranch}。`
+              : `PR #${prNum} 评审通过，已合入 ${item.targetBranch} 分支。`;
           summaryText = `${item.code} ${logMsg}`;
           return {
             ...item,
@@ -2206,79 +2647,90 @@ export default function App() {
     [],
   );
 
-  const handleResetSimulation = () => {
-    clearAllPersistedState();
-    setProjects(INITIAL_PROJECTS);
-    setMembers(INITIAL_MEMBERS);
-    setAiAgents(INITIAL_AI_AGENTS);
-    setTasks(INITIAL_TASKS);
-    setDailyReports(INITIAL_DAILY_REPORTS);
-    setVacantBpSlots(INITIAL_VACANT_BP_SLOTS);
-    setKnowledgeLayers(INITIAL_KNOWLEDGE_TOWER_LAYERS);
-    setDispatchLogs(INITIAL_DISPATCH_LOGS);
-    setWorkGoals(INITIAL_WORK_GOALS);
-    setOkrNodes(INITIAL_OKR_NODES);
-    setProbationPlans(INITIAL_PROBATION_PLANS);
-    setRequirements(INITIAL_REQUIREMENTS);
-    setIssues(INITIAL_ISSUES);
-    setPerformanceRecords(INITIAL_MONTHLY_PERFORMANCE_RECORDS);
-    setMemberDossiers(INITIAL_MEMBER_DOSSIERS);
-    setNotifications(INITIAL_NOTIFICATIONS);
-    setUserSettings(DEFAULT_USER_SETTINGS);
-    setCurrentUser(MOCK_AUTH_ACCOUNTS[0]);
-    setSelected(null);
-    setHighlightBottlenecksOnly(false);
-    setPerspective('isometric');
-    setCheerCounts({});
-    setToastMessage({ text: '已清空本地缓存并恢复初始矿场态势、AI Agent 与组织编排数据' });
+  const handleResetSimulation = async () => {
+    if (currentUser?.role !== 'admin' && currentUser?.role !== 'lead') {
+      setToastMessage({ text: '仅管理员或团队负责人可重置工作区数据库' });
+      return;
+    }
+    try {
+      const res = await apiClient.resetWorkspace();
+      applyWorkspaceSnapshot(res.workspace);
+      setSelected(null);
+      setHighlightBottlenecksOnly(false);
+      setPerspective('isometric');
+      setCheerCounts({});
+      setToastMessage({ text: '已重置 SQLite 数据库并恢复初始工作区数据' });
+    } catch (err) {
+      setToastMessage({
+        text: err instanceof Error ? err.message : '重置数据库失败',
+      });
+    }
   };
 
-  const handleLogin = (user: AuthUser) => {
-    setCurrentUser(user);
-    setActiveView(userSettings.defaultView);
+  const handleAuthenticated = async (payload: {
+    user: AuthUser;
+    settings: UserSettings;
+  }) => {
+    setNeedsBootstrap(false);
+    setCurrentUser(payload.user);
+    setUserSettings(payload.settings);
+    setActiveView(payload.settings.defaultView);
+    setPerspective(payload.settings.defaultPerspective);
+    setIsLiveStreaming(payload.settings.autoLiveStreaming);
     setAccountMenuOpen(false);
-    setToastMessage({ text: `欢迎回来，${user.name}（${user.roleLabel}）` });
+    try {
+      const res = await apiClient.getWorkspace();
+      applyWorkspaceSnapshot(res.workspace);
+    } catch (err) {
+      setToastMessage({
+        text: err instanceof Error ? err.message : '加载工作区数据失败',
+      });
+    }
+    setToastMessage({ text: `欢迎回来，${payload.user.name}（${payload.user.roleLabel}）` });
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     closeGlobalContextMenu();
     setAccountMenuOpen(false);
     setSettingsModalOpen(false);
     setNotificationsOpen(false);
+    workspaceHydratedRef.current = false;
+    await apiClient.logout();
     setCurrentUser(null);
+    try {
+      const sess = await apiClient.getSession();
+      setNeedsBootstrap(sess.needsBootstrap);
+      setAuthDirectory(sess.directory ?? []);
+    } catch {
+      // Ignore refresh failure on logout
+    }
   };
 
-  const handleSaveProfile = (patch: SaveProfilePatch) => {
-    setCurrentUser((prev) =>
-      prev
-        ? {
-            ...prev,
-            name: patch.name,
-            email: patch.email,
-            department: patch.department,
-            workspaceName: patch.workspaceName,
-            wecomBound: patch.wecomBound,
-            phone: patch.phone ?? prev.phone,
-            title: patch.title ?? prev.title,
-            bio: patch.bio ?? prev.bio,
-            avatarColor: patch.avatarColor ?? prev.avatarColor,
-          }
-        : prev,
-    );
-    if (currentUser?.memberId && (patch.memberMode || patch.memberCapacityHours)) {
-      setMembers((prev) =>
-        prev.map((m) =>
-          m.id === currentUser.memberId
-            ? {
-                ...m,
-                mode: patch.memberMode ?? m.mode,
-                capacityHours: patch.memberCapacityHours ?? m.capacityHours,
-              }
-            : m,
-        ),
+  const handleSaveProfile = async (patch: SaveProfilePatch) => {
+    try {
+      const res = await apiClient.updateProfile(
+        patch as unknown as Record<string, unknown>,
       );
+      setCurrentUser(res.user);
+      if (res.user.memberId && (patch.memberMode || patch.memberCapacityHours)) {
+        setMembers((prev) =>
+          prev.map((m) =>
+            m.id === res.user.memberId
+              ? {
+                  ...m,
+                  mode: patch.memberMode ?? m.mode,
+                  capacityHours: patch.memberCapacityHours ?? m.capacityHours,
+                }
+              : m,
+          ),
+        );
+      }
+      setToastMessage({ text: '个人档案与工作区设置已保存至数据库' });
+    } catch (err) {
+      setToastMessage({
+        text: err instanceof Error ? err.message : '保存个人档案失败',
+      });
     }
-    setToastMessage({ text: '个人档案与工作区设置已保存并同步至本地缓存' });
   };
 
   const handleMarkNotificationRead = (id: string) => {
@@ -2320,6 +2772,7 @@ export default function App() {
   }> = [
     { id: 'cockpit', label: '驾驶舱', icon: Compass },
     { id: 'requirements', label: '需求', icon: Inbox, count: requirements.length },
+    { id: 'tasks', label: '任务', icon: ListTodo, count: tasks.length },
     { id: 'goals', label: '目标', icon: Target, count: workGoals.length },
     { id: 'reports', label: '日报', icon: FileText, count: dailyReports.length },
     { id: 'projects', label: '项目', icon: FolderKanban, count: projects.length },
@@ -2328,13 +2781,13 @@ export default function App() {
       id: 'members',
       label: '成员',
       icon: Users,
-      count: memberMetrics.length + aiAgents.length,
+      count: activeMembers.length + aiAgents.length,
     },
     {
       id: 'performance',
       label: '绩效',
       icon: Award,
-      count: members.length,
+      count: activeMembers.length,
     },
     {
       id: 'issue',
@@ -2348,6 +2801,7 @@ export default function App() {
   const viewTitleMap: Record<WorkbenchView, string> = {
     cockpit: '驾驶舱',
     requirements: '需求',
+    tasks: '任务',
     goals: '目标',
     reports: '日报',
     projects: '项目',
@@ -2363,10 +2817,22 @@ export default function App() {
     [notifications],
   );
 
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-[#F4F6F9] flex items-center justify-center p-8 text-xs text-slate-500">
+        正在连接服务与工作区数据库...
+      </div>
+    );
+  }
+
   if (!currentUser) {
     return (
       <Suspense fallback={<div className="min-h-screen bg-[#F4F6F9] p-8 text-xs text-slate-500">正在加载登录页...</div>}>
-        <AuthScreen onLogin={handleLogin} />
+        <AuthScreen
+          needsBootstrap={needsBootstrap}
+          directory={authDirectory}
+          onAuthenticated={handleAuthenticated}
+        />
       </Suspense>
     );
   }
@@ -2429,16 +2895,39 @@ export default function App() {
         {/* Bottom Team Snapshot */}
         <div className="p-4 border-t border-slate-200 space-y-3 text-xs">
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-slate-500">
-              <span>业务 BP 组</span>
-              <span className="font-mono-tabular font-semibold text-amber-700">
-                2 / {2 + vacantBpSlots.length}
-              </span>
-            </div>
-            <div className="flex items-center justify-between text-slate-500">
-              <span>AI 项目组</span>
-              <span className="font-mono-tabular font-semibold text-slate-900">5 / 5</span>
-            </div>
+            {(() => {
+              const activeBpCount = activeMembers.filter(
+                (m) => m.teamGroup === '业务 BP 组',
+              ).length;
+              const activeAiCount = activeMembers.filter(
+                (m) => m.teamGroup === 'AI 项目组',
+              ).length;
+              const resignedCount = members.length - activeMembers.length;
+              return (
+                <>
+                  <div className="flex items-center justify-between text-slate-500">
+                    <span>业务 BP 组</span>
+                    <span className="font-mono-tabular font-semibold text-amber-700">
+                      {activeBpCount} / {activeBpCount + vacantBpSlots.length}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-slate-500">
+                    <span>AI 项目组</span>
+                    <span className="font-mono-tabular font-semibold text-slate-900">
+                      {activeAiCount} / {activeAiCount}
+                    </span>
+                  </div>
+                  {resignedCount > 0 && (
+                    <div className="flex items-center justify-between text-slate-400">
+                      <span>已离职归档</span>
+                      <span className="font-mono-tabular font-medium">
+                        {resignedCount} 人
+                      </span>
+                    </div>
+                  )}
+                </>
+              );
+            })()}
             <div className="flex items-center justify-between text-slate-500">
               <span>AI Agent</span>
               <span className="font-mono-tabular font-semibold text-indigo-700">
@@ -2650,39 +3139,6 @@ export default function App() {
                       <div className="text-[11px] text-slate-500 mt-0.5 truncate">
                         {currentUser.roleLabel} · {currentUser.email}
                       </div>
-                    </div>
-
-                    <div className="p-2 border-b border-slate-100">
-                      <div className="px-2 py-1 text-[11px] font-medium text-slate-400">
-                        切换账号
-                      </div>
-                      {MOCK_AUTH_ACCOUNTS.map((acc) => {
-                        const isCur = acc.id === currentUser.id;
-                        return (
-                          <button
-                            key={acc.id}
-                            type="button"
-                            data-switch-role={acc.role}
-                            onClick={() => {
-                              setCurrentUser(acc);
-                              setAccountMenuOpen(false);
-                              setToastMessage({
-                                text: `已切换至「${acc.name}」(${acc.roleLabel})`,
-                              });
-                            }}
-                            className={`w-full text-left px-2.5 py-2 rounded-lg flex items-center justify-between gap-2 transition-colors cursor-pointer ${
-                              isCur
-                                ? 'bg-blue-50 text-blue-800 font-semibold'
-                                : 'text-slate-700 hover:bg-slate-50'
-                            }`}
-                          >
-                            <span>{acc.name}</span>
-                            <span className="text-[11px] text-slate-500 truncate">
-                              {acc.roleLabel}
-                            </span>
-                          </button>
-                        );
-                      })}
                     </div>
 
                     <div className="p-2 space-y-0.5">
@@ -2985,7 +3441,7 @@ export default function App() {
               <div className="w-full min-w-0">
                 <IsometricCockpitStage
                   projects={projects}
-                  memberMetrics={memberMetrics}
+                  memberMetrics={activeMemberMetrics}
                   aiAgents={aiAgents}
                   tasks={tasks}
                   dailyReports={dailyReports}
@@ -3018,7 +3474,7 @@ export default function App() {
                         selected={selected}
                         onSelect={setSelected}
                         projects={projects}
-                        memberMetrics={memberMetrics}
+                        memberMetrics={activeMemberMetrics}
                         aiAgents={aiAgents}
                         onRunAiAgentCycle={handleRunAiAgentCycle}
                         onToggleAiAgentStatus={handleToggleAiAgentStatus}
@@ -3051,24 +3507,15 @@ export default function App() {
                 {/* Compact Cockpit Auto-Organize Toolbar + 6-Column KPI Strip */}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-3 px-0.5">
-                    <div className="flex items-center gap-2.5 text-[11px] text-slate-500 min-w-0 truncate">
-                      <span className="font-semibold text-slate-700 whitespace-nowrap">
-                        全局态势 KPI
-                      </span>
-                      <span className="text-slate-300">|</span>
-                      <span className="font-mono-tabular truncate">
-                        阻塞任务 {cockpitUrgency.summary.bottleneckTaskCount} · 未解风险{' '}
-                        {cockpitUrgency.summary.unresolvedRiskCount} · 超载{' '}
-                        {cockpitUrgency.summary.overloadedMemberCount} 人 · 风险OKR{' '}
-                        {cockpitUrgency.summary.atRiskOkrCount}
-                      </span>
-                    </div>
+                    <span className="text-xs font-semibold text-slate-700 whitespace-nowrap">
+                      全局态势
+                    </span>
                     <button
                       type="button"
                       onClick={handleToggleCockpitAutoOrganize}
                       data-testid="cockpit-auto-organize-btn"
                       aria-pressed={cockpitAutoOrganized}
-                      title="按当前任务与风险的阻塞优先级，自动置顶最紧急的指标卡与指挥矩阵"
+                      aria-label="按紧急度自动整理指标卡"
                       className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                         cockpitAutoOrganized
                           ? 'bg-slate-900 text-white border-slate-900 hover:bg-slate-800'
@@ -3076,7 +3523,7 @@ export default function App() {
                       }`}
                     >
                       <ArrowDownWideNarrow className="w-3.5 h-3.5" />
-                      <span>{cockpitAutoOrganized ? '已按阻塞置顶' : '自动整理'}</span>
+                      <span>{cockpitAutoOrganized ? '还原排序' : '自动整理'}</span>
                       {urgentIssueCount > 0 && !cockpitAutoOrganized && (
                         <span className="font-mono-tabular text-red-600 font-semibold">
                           {urgentIssueCount}
@@ -3157,7 +3604,7 @@ export default function App() {
                 {/* Real-Time Data Visualizations */}
                 <RealtimeChartsPanel
                   projects={projects}
-                  memberMetrics={memberMetrics}
+                  memberMetrics={activeMemberMetrics}
                   tasks={tasks}
                   throughputSeries={throughputSeries}
                   selected={selected}
@@ -3176,6 +3623,7 @@ export default function App() {
                 <RequirementsWorkbenchView
                   requirements={requirements}
                   goals={workGoals}
+                  tasks={tasks}
                   members={members}
                   aiAgents={aiAgents}
                   projects={projects}
@@ -3184,7 +3632,28 @@ export default function App() {
                   onDeleteRequirement={handleDeleteRequirement}
                   onPlanToNewGoal={handlePlanRequirementToNewGoal}
                   onLinkToExistingGoal={handleLinkRequirementToExistingGoal}
+                  onConvertRequirementToTasks={handleConvertRequirementToTasks}
                   onGoToGoals={() => setActiveView('goals')}
+                  onGoToTasks={() => setActiveView('tasks')}
+                  onOpenContextMenu={openGlobalContextMenu}
+                />
+              )}
+
+              {activeView === 'tasks' && (
+                <TasksWorkbenchView
+                  tasks={tasks}
+                  members={members}
+                  projects={projects}
+                  goals={workGoals}
+                  requirements={requirements}
+                  onAddTask={handleAddTask}
+                  onUpdateTask={handleUpdateTask}
+                  onDeleteTask={handleDeleteTask}
+                  onConvertRequirementToTasks={handleConvertRequirementToTasks}
+                  onOpenDispatch={handleOpenDispatch}
+                  onGoToRequirements={() => setActiveView('requirements')}
+                  onGoToGoals={() => setActiveView('goals')}
+                  onGoToProjects={() => setActiveView('projects')}
                   onOpenContextMenu={openGlobalContextMenu}
                 />
               )}
@@ -3267,6 +3736,8 @@ export default function App() {
                   dossiers={memberDossiers}
                   knowledgeLayers={knowledgeLayers}
                   dispatchLogs={dispatchLogs}
+                  onRegisterMember={handleRegisterMember}
+                  onUpdateMemberStatus={handleUpdateMemberEmploymentStatus}
                   onToggleStudyItem={handleToggleStudyItem}
                   onAddStudyItem={handleAddStudyItem}
                   onTogglePracticalItem={handleTogglePracticalItem}
@@ -3378,6 +3849,10 @@ export default function App() {
               setUserSettings(next);
               setPerspective(next.defaultPerspective);
               setIsLiveStreaming(next.autoLiveStreaming);
+              void apiClient
+                .saveSettings(next)
+                .then((res) => setUserSettings(res.settings))
+                .catch(() => {});
             }}
             onTriggerTestNotification={() => {
               pushNotification({

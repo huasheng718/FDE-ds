@@ -14,6 +14,7 @@ interface NotificationCenterPanelProps {
 const CATEGORY_LABELS: Record<NotificationCategory, { label: string; color: string }> = {
   sla: { label: 'SLA 预警', color: 'text-red-600' },
   requirement: { label: '需求协同', color: 'text-blue-600' },
+  task: { label: '任务推进', color: 'text-blue-700' },
   goal: { label: '目标进度', color: 'text-indigo-700' },
   dispatch: { label: '跨区调度', color: 'text-amber-700' },
   knowledge: { label: '知识资产', color: 'text-cyan-700' },

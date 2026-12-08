@@ -27,6 +27,7 @@ import {
   WorkbenchView,
 } from '../types/fde';
 import { DEFAULT_USER_SETTINGS } from '../data/initialFdeState';
+import { ActiveSessionRecord, apiClient } from '../utils/apiClient';
 
 export interface SaveProfilePatch {
   name: string;
@@ -64,36 +65,6 @@ const AVATAR_SWATCHES = [
   { hex: '#047857', label: '翡翠绿' },
   { hex: '#b45309', label: '琥珀金' },
   { hex: '#0e7490', label: '青瓷蓝' },
-];
-
-interface MockSessionItem {
-  id: string;
-  device: string;
-  location: string;
-  lastActive: string;
-  current?: boolean;
-}
-
-const INITIAL_MOCK_SESSIONS: MockSessionItem[] = [
-  {
-    id: 'sess-current',
-    device: 'Chrome 131 · macOS',
-    location: '上海 · 内网办公区',
-    lastActive: '当前在线',
-    current: true,
-  },
-  {
-    id: 'sess-wecom',
-    device: '企业微信移动端 · iOS',
-    location: '上海 · 移动办公',
-    lastActive: '2 小时前',
-  },
-  {
-    id: 'sess-cursor',
-    device: 'Cursor MCP Client',
-    location: '本地开发机 stdio',
-    lastActive: '今天 14:20',
-  },
 ];
 
 export function PersonalSettingsModal({
@@ -139,7 +110,7 @@ export function PersonalSettingsModal({
   const [oldPassword, setOldPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [sessions, setSessions] = useState<MockSessionItem[]>(INITIAL_MOCK_SESSIONS);
+  const [sessions, setSessions] = useState<ActiveSessionRecord[]>([]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -155,6 +126,10 @@ export function PersonalSettingsModal({
     setMemberMode(linkedMember?.mode ?? '现场驻场');
     setCapacityHours(linkedMember?.capacityHours ?? 40);
     setPrefState({ ...DEFAULT_USER_SETTINGS, ...settings });
+    void apiClient
+      .listSessions()
+      .then((res) => setSessions(res.sessions))
+      .catch(() => {});
   }, [isOpen, currentUser, linkedMember, settings]);
 
   if (!isOpen) return null;
@@ -177,13 +152,15 @@ export function PersonalSettingsModal({
     onClose();
   };
 
-  const handleRotateMcpToken = () => {
-    const suffix = `${Math.random().toString(16).slice(2, 8)}${Math.random()
-      .toString(16)
-      .slice(2, 8)}`;
-    const nextToken = `fde_pat_2026_${suffix}`;
-    setPrefState((p) => ({ ...p, mcpPersonalToken: nextToken }));
-    onNotify('已重新签发个人 MCP Access Token，请保存设置后同步至本地客户端');
+  const handleRotateMcpToken = async () => {
+    try {
+      const res = await apiClient.rotateMcpToken();
+      setPrefState(res.settings);
+      onSaveSettings(res.settings);
+      onNotify('已重新签发并保存个人 MCP Token');
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Token 重置失败');
+    }
   };
 
   const handleCopyText = (text: string, key: 'token' | 'mcp', message: string) => {
@@ -213,7 +190,7 @@ export function PersonalSettingsModal({
     2,
   );
 
-  const handleChangePassword = (e: React.FormEvent) => {
+  const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!oldPassword.trim() || newPassword.trim().length < 6) {
       onNotify('请输入当前密码，且新密码长度不少于 6 位');
@@ -223,10 +200,18 @@ export function PersonalSettingsModal({
       onNotify('两次输入的新密码不一致');
       return;
     }
-    setOldPassword('');
-    setNewPassword('');
-    setConfirmPassword('');
-    onNotify('登录密码已更新（Mock 安全校验通过）');
+    try {
+      await apiClient.changePassword({
+        oldPassword,
+        newPassword,
+      });
+      setOldPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      onNotify('登录密码已更新');
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : '密码更新失败');
+    }
   };
 
   const handleExportSettingsJson = () => {
@@ -259,11 +244,11 @@ export function PersonalSettingsModal({
     label: string;
     icon: React.ComponentType<{ className?: string }>;
   }> = [
-    { id: 'profile', label: '个人档案与工位', icon: User },
-    { id: 'workspace', label: '工作台与交互', icon: Sliders },
-    { id: 'notifications', label: '通知与日报提醒', icon: Bell },
-    { id: 'mcp', label: 'MCP 与 AI 协同', icon: Terminal },
-    { id: 'security', label: '安全与数据管理', icon: Lock },
+    { id: 'profile', label: '个人档案', icon: User },
+    { id: 'workspace', label: '工作台', icon: Sliders },
+    { id: 'notifications', label: '通知', icon: Bell },
+    { id: 'mcp', label: 'MCP 协同', icon: Terminal },
+    { id: 'security', label: '安全与数据', icon: Lock },
   ];
 
   return (
@@ -280,22 +265,17 @@ export function PersonalSettingsModal({
         data-testid="personal-settings-modal"
       >
         {/* Header */}
-        <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-3 min-w-0">
+        <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
             <span
-              className="w-9 h-9 rounded-lg text-white text-sm font-bold flex items-center justify-center shrink-0"
+              className="w-8 h-8 rounded-lg text-white text-sm font-bold flex items-center justify-center shrink-0"
               style={{ backgroundColor: avatarColor }}
             >
               {(name || currentUser.name).slice(0, 1)}
             </span>
-            <div className="min-w-0">
-              <h3 id="personal-settings-title" className="text-base font-semibold text-slate-900">
-                个人设置
-              </h3>
-              <div className="text-xs text-slate-500 font-mono-tabular truncate">
-                {name || currentUser.name} · {currentUser.roleLabel} · {email || currentUser.email}
-              </div>
-            </div>
+            <h3 id="personal-settings-title" className="text-base font-semibold text-slate-900">
+              个人设置
+            </h3>
           </div>
           <button
             type="button"
@@ -341,12 +321,7 @@ export function PersonalSettingsModal({
             {activeTab === 'profile' && (
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
-                  <div>
-                    <div className="font-semibold text-slate-800">头像徽章色</div>
-                    <div className="text-[11px] text-slate-500 mt-0.5">
-                      同步更新右上角账号徽章配色
-                    </div>
-                  </div>
+                  <div className="font-semibold text-slate-800">头像配色</div>
                   <div className="flex items-center gap-2">
                     {AVATAR_SWATCHES.map((sw) => (
                       <button
@@ -367,7 +342,7 @@ export function PersonalSettingsModal({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <label className="block space-y-1">
-                    <span className="font-medium text-slate-700">显示姓名 *</span>
+                    <span className="font-medium text-slate-700">姓名 *</span>
                     <input
                       type="text"
                       required
@@ -377,7 +352,7 @@ export function PersonalSettingsModal({
                     />
                   </label>
                   <label className="block space-y-1">
-                    <span className="font-medium text-slate-700">工作邮箱 *</span>
+                    <span className="font-medium text-slate-700">邮箱 *</span>
                     <input
                       type="email"
                       required
@@ -390,7 +365,7 @@ export function PersonalSettingsModal({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <label className="block space-y-1">
-                    <span className="font-medium text-slate-700">岗位头衔</span>
+                    <span className="font-medium text-slate-700">头衔</span>
                     <input
                       type="text"
                       value={title}
@@ -399,7 +374,7 @@ export function PersonalSettingsModal({
                     />
                   </label>
                   <label className="block space-y-1">
-                    <span className="font-medium text-slate-700">联系电话 / 企微手机</span>
+                    <span className="font-medium text-slate-700">手机</span>
                     <input
                       type="text"
                       value={phone}
@@ -411,7 +386,7 @@ export function PersonalSettingsModal({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <label className="block space-y-1">
-                    <span className="font-medium text-slate-700">所属部门</span>
+                    <span className="font-medium text-slate-700">部门</span>
                     <input
                       type="text"
                       value={department}
@@ -420,7 +395,7 @@ export function PersonalSettingsModal({
                     />
                   </label>
                   <label className="block space-y-1">
-                    <span className="font-medium text-slate-700">所属工作空间</span>
+                    <span className="font-medium text-slate-700">工作空间</span>
                     <input
                       type="text"
                       value={workspaceName}
@@ -431,12 +406,11 @@ export function PersonalSettingsModal({
                 </div>
 
                 <label className="block space-y-1">
-                  <span className="font-medium text-slate-700">个人专注方向 / 简介</span>
+                  <span className="font-medium text-slate-700">专注方向</span>
                   <textarea
                     rows={2}
                     value={bio}
                     onChange={(e) => setBio(e.target.value)}
-                    placeholder="填写当前主责方向或协同专长..."
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
                   />
                 </label>
@@ -444,9 +418,7 @@ export function PersonalSettingsModal({
                 {linkedMember && (
                   <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg space-y-3">
                     <div className="flex items-center justify-between gap-2">
-                      <div className="font-semibold text-slate-900">
-                        驾驶舱联动工位（{linkedMember.name} · {linkedMember.moleTitle}）
-                      </div>
+                      <div className="font-semibold text-slate-900">驾驶舱工位</div>
                       {onLocateSelfInCockpit && (
                         <button
                           type="button"
@@ -457,18 +429,14 @@ export function PersonalSettingsModal({
                           className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:underline cursor-pointer"
                         >
                           <Compass className="w-3 h-3" />
-                          <span>定位我的工位</span>
+                          <span>定位工位</span>
                         </button>
                       )}
                     </div>
 
-                    <div className="text-[11px] font-mono-tabular text-slate-500">
-                      矿区：{linkedMember.homeZone} · 专长：{linkedMember.specialty}
-                    </div>
-
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <label className="block space-y-1">
-                        <span className="font-medium text-slate-700">当前工作模式</span>
+                        <span className="font-medium text-slate-700">工作模式</span>
                         <select
                           value={memberMode}
                           onChange={(e) => setMemberMode(e.target.value as WorkMode)}
@@ -480,7 +448,7 @@ export function PersonalSettingsModal({
                         </select>
                       </label>
                       <label className="block space-y-1">
-                        <span className="font-medium text-slate-700">周额定负荷工时 (h)</span>
+                        <span className="font-medium text-slate-700">周工时上限 (h)</span>
                         <input
                           type="number"
                           min={20}
@@ -504,7 +472,7 @@ export function PersonalSettingsModal({
               <div className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <label className="block space-y-1">
-                    <span className="font-medium text-slate-700">登录后默认首页</span>
+                    <span className="font-medium text-slate-700">默认首页</span>
                     <select
                       value={prefState.defaultView}
                       onChange={(e) =>
@@ -517,6 +485,7 @@ export function PersonalSettingsModal({
                     >
                       <option value="cockpit">驾驶舱</option>
                       <option value="requirements">需求</option>
+                      <option value="tasks">任务</option>
                       <option value="goals">目标</option>
                       <option value="reports">日报</option>
                       <option value="projects">项目</option>
@@ -529,7 +498,7 @@ export function PersonalSettingsModal({
                   </label>
 
                   <label className="block space-y-1">
-                    <span className="font-medium text-slate-700">驾驶舱默认视角</span>
+                    <span className="font-medium text-slate-700">默认视角</span>
                     <select
                       value={prefState.defaultPerspective}
                       onChange={(e) =>
@@ -541,16 +510,16 @@ export function PersonalSettingsModal({
                       className="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-lg cursor-pointer"
                     >
                       <option value="isometric">2.5D 等距全景</option>
-                      <option value="projects">项目矩阵视角</option>
-                      <option value="workload">成员负荷视角</option>
-                      <option value="blueprint">工程蓝图视角</option>
+                      <option value="projects">项目视角</option>
+                      <option value="workload">负荷视角</option>
+                      <option value="blueprint">风险与知识</option>
                     </select>
                   </label>
                 </div>
 
                 <div className="p-3.5 border border-slate-200 rounded-lg space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <span className="font-medium text-slate-800">负荷过载预警阈值</span>
+                    <span className="font-medium text-slate-800">过载阈值</span>
                     <span className="font-mono-tabular font-bold text-blue-700">
                       {prefState.overloadThresholdPct}%
                     </span>
@@ -570,21 +539,19 @@ export function PersonalSettingsModal({
                     className="w-full accent-slate-900 cursor-pointer"
                   />
                   <div className="flex justify-between text-[11px] font-mono-tabular text-slate-400">
-                    <span>80% 提前预警</span>
-                    <span>100% 标准满载</span>
-                    <span>130% 极限容忍</span>
+                    <span>80%</span>
+                    <span>100%</span>
+                    <span>130%</span>
                   </div>
                 </div>
 
                 <div className="space-y-1">
-                  <span className="block font-medium text-slate-700">
-                    AI 日报与摘要提取粒度
-                  </span>
+                  <span className="block font-medium text-slate-700">日报摘要</span>
                   <div className="grid grid-cols-3 gap-2">
                     {(
                       [
                         { id: 'concise', label: '精简要点' },
-                        { id: 'detailed', label: '完整结构化' },
+                        { id: 'detailed', label: '结构化' },
                         { id: 'executive', label: '管理层汇报' },
                       ] as Array<{ id: AiReportStyle; label: string }>
                     ).map((opt) => (
@@ -608,7 +575,7 @@ export function PersonalSettingsModal({
 
                 <div className="p-3.5 border border-slate-200 rounded-lg space-y-2.5">
                   <label className="flex items-center justify-between gap-3 cursor-pointer">
-                    <span className="text-slate-700">启动后自动开启实时态势模拟</span>
+                    <span className="text-slate-700">自动开启实时模拟</span>
                     <input
                       type="checkbox"
                       checked={prefState.autoLiveStreaming}
@@ -619,7 +586,7 @@ export function PersonalSettingsModal({
                     />
                   </label>
                   <label className="flex items-center justify-between gap-3 cursor-pointer">
-                    <span className="text-slate-700">高密紧凑工作台排布模式</span>
+                    <span className="text-slate-700">紧凑布局</span>
                     <input
                       type="checkbox"
                       checked={prefState.compactDensity}
@@ -637,7 +604,7 @@ export function PersonalSettingsModal({
               <div className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <label className="block space-y-1">
-                    <span className="font-medium text-slate-700">每日日报提醒时间</span>
+                    <span className="font-medium text-slate-700">日报提醒</span>
                     <input
                       type="time"
                       value={prefState.dailyReportReminderTime}
@@ -659,17 +626,15 @@ export function PersonalSettingsModal({
                       }}
                       className="w-full px-3 py-2 text-xs font-medium text-slate-800 bg-slate-50 hover:bg-slate-100 border border-slate-300 rounded-lg cursor-pointer"
                     >
-                      发送一条测试提醒到通知中心
+                      发送测试提醒
                     </button>
                   </div>
                 </div>
 
                 <div className="p-3.5 border border-slate-200 rounded-lg space-y-3">
-                  <div className="font-semibold text-slate-900">消息触达渠道</div>
+                  <div className="font-semibold text-slate-900">通知渠道</div>
                   <label className="flex items-center justify-between gap-3 cursor-pointer">
-                    <span className="text-slate-700">
-                      站内消息通知中心（需求指派 / 目标变更 / 绩效 / SLA 预警）
-                    </span>
+                    <span className="text-slate-700">站内通知</span>
                     <input
                       type="checkbox"
                       checked={prefState.notifyInApp}
@@ -680,9 +645,7 @@ export function PersonalSettingsModal({
                     />
                   </label>
                   <label className="flex items-center justify-between gap-3 cursor-pointer">
-                    <span className="text-slate-700">
-                      企业微信交互卡片实时推送（联动蜂一 / 蜂三）
-                    </span>
+                    <span className="text-slate-700">企业微信推送</span>
                     <input
                       type="checkbox"
                       checked={prefState.notifyWecom}
@@ -693,9 +656,7 @@ export function PersonalSettingsModal({
                     />
                   </label>
                   <label className="flex items-center justify-between gap-3 cursor-pointer">
-                    <span className="text-slate-700">
-                      每日 19:30 发送团队日报与风险汇总邮件
-                    </span>
+                    <span className="text-slate-700">每日汇总邮件 (19:30)</span>
                     <input
                       type="checkbox"
                       checked={prefState.notifyEmailDigest}
@@ -709,9 +670,7 @@ export function PersonalSettingsModal({
                     />
                   </label>
                   <label className="flex items-center justify-between gap-3 cursor-pointer">
-                    <span className="text-slate-700">
-                      项目进入高危 SLA 倒计时时高亮顶部提醒
-                    </span>
+                    <span className="text-slate-700">SLA 风险提醒</span>
                     <input
                       type="checkbox"
                       checked={prefState.soundAlertOnSla}
@@ -734,10 +693,10 @@ export function PersonalSettingsModal({
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold text-slate-900 inline-flex items-center gap-1.5">
                       <KeyRound className="w-3.5 h-3.5 text-blue-600" />
-                      <span>个人 MCP Access Token (Mock)</span>
+                      <span>MCP Token</span>
                     </span>
                     <span className="font-mono-tabular text-[11px] text-slate-500">
-                      权限等级：{currentUser.roleLabel}
+                      {currentUser.roleLabel}
                     </span>
                   </div>
 
@@ -759,7 +718,7 @@ export function PersonalSettingsModal({
                         handleCopyText(
                           prefState.mcpPersonalToken,
                           'token',
-                          '已复制个人 MCP Token',
+                          '已复制 MCP Token',
                         )
                       }
                       className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white border border-slate-300 hover:bg-slate-100 rounded-md text-[11px] cursor-pointer"
@@ -778,14 +737,12 @@ export function PersonalSettingsModal({
                       className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-slate-900 text-white hover:bg-blue-600 rounded-md text-[11px] cursor-pointer"
                     >
                       <RefreshCw className="w-3 h-3" />
-                      <span>重置令牌</span>
+                      <span>重置</span>
                     </button>
                   </div>
 
                   <label className="flex items-center justify-between gap-3 pt-1 cursor-pointer">
-                    <span className="text-slate-700">
-                      允许智能体自动执行只读查询类 MCP 工具（免人工弹窗确认）
-                    </span>
+                    <span className="text-slate-700">只读 MCP 工具免确认</span>
                     <input
                       type="checkbox"
                       checked={prefState.mcpAutoApproveRead}
@@ -802,16 +759,14 @@ export function PersonalSettingsModal({
 
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <span className="font-semibold text-slate-800">
-                      专属客户端配置片段 (.cursor/mcp.json)
-                    </span>
+                    <span className="font-semibold text-slate-800">.cursor/mcp.json</span>
                     <button
                       type="button"
                       onClick={() =>
                         handleCopyText(
                           mcpSnippetJson,
                           'mcp',
-                          '已复制专属 MCP 配置 JSON',
+                          '已复制 MCP 配置',
                         )
                       }
                       className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:underline cursor-pointer"
@@ -821,7 +776,7 @@ export function PersonalSettingsModal({
                       ) : (
                         <Copy className="w-3 h-3" />
                       )}
-                      <span>{copiedKey === 'mcp' ? '已复制' : '复制配置'}</span>
+                      <span>{copiedKey === 'mcp' ? '已复制' : '复制'}</span>
                     </button>
                   </div>
                   <pre className="p-3 rounded-lg bg-slate-900 text-slate-100 text-[11px] font-mono overflow-x-auto leading-relaxed">
@@ -835,16 +790,16 @@ export function PersonalSettingsModal({
               <div className="space-y-4">
                 <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg space-y-3">
                   <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-start gap-2.5">
-                      <ShieldCheck className="w-4 h-4 text-blue-600 mt-0.5 shrink-0" />
-                      <div>
-                        <div className="font-semibold text-slate-900">企业微信账号绑定</div>
-                        <div className="text-slate-500 mt-0.5">
-                          {wecomBound
-                            ? '已绑定企业微信工作台，可接收交互式日报提醒与审批卡片'
-                            : '尚未绑定企业微信账号'}
-                        </div>
-                      </div>
+                    <div className="flex items-center gap-2">
+                      <ShieldCheck className="w-4 h-4 text-blue-600 shrink-0" />
+                      <span className="font-semibold text-slate-900">企业微信</span>
+                      <span
+                        className={`text-[11px] font-medium ${
+                          wecomBound ? 'text-emerald-700' : 'text-slate-500'
+                        }`}
+                      >
+                        {wecomBound ? '已绑定' : '未绑定'}
+                      </span>
                     </div>
                     <button
                       type="button"
@@ -855,15 +810,13 @@ export function PersonalSettingsModal({
                           : 'text-white bg-blue-600 border-blue-600 hover:bg-blue-700'
                       }`}
                     >
-                      {wecomBound ? '解除绑定' : '立即绑定'}
+                      {wecomBound ? '解绑' : '绑定'}
                     </button>
                   </div>
 
                   {wecomBound && (
                     <label className="block space-y-1">
-                      <span className="text-[11px] font-medium text-slate-600">
-                        企微卡片路由别名
-                      </span>
+                      <span className="text-[11px] font-medium text-slate-600">路由别名</span>
                       <input
                         type="text"
                         value={prefState.wecomWebhookAlias}
@@ -883,7 +836,7 @@ export function PersonalSettingsModal({
                   onSubmit={handleChangePassword}
                   className="p-3.5 border border-slate-200 rounded-lg space-y-3"
                 >
-                  <div className="font-semibold text-slate-900">修改登录密码（Mock）</div>
+                  <div className="font-semibold text-slate-900">修改密码</div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                     <input
                       type="password"
@@ -924,9 +877,14 @@ export function PersonalSettingsModal({
                     {sessions.length > 1 && (
                       <button
                         type="button"
-                        onClick={() => {
-                          setSessions((prev) => prev.filter((s) => s.current));
-                          onNotify('已注销除当前设备外的所有其他登录会话');
+                        onClick={async () => {
+                          try {
+                            const res = await apiClient.revokeOtherSessions();
+                            setSessions(res.sessions);
+                            onNotify('已注销除当前设备外的所有其他登录会话');
+                          } catch (err) {
+                            onNotify(err instanceof Error ? err.message : '操作失败');
+                          }
                         }}
                         className="text-[11px] font-medium text-red-600 hover:underline cursor-pointer"
                       >
@@ -941,17 +899,23 @@ export function PersonalSettingsModal({
                         className="py-2 flex items-center justify-between gap-2 text-[11px]"
                       >
                         <div>
-                          <div className="font-medium text-slate-800">{s.device}</div>
+                          <div className="font-medium text-slate-800">{s.deviceLabel}</div>
                           <div className="text-slate-500 font-mono-tabular">
-                            {s.location} · {s.lastActive}
+                            {s.current ? '当前在线' : `最近活跃 ${s.lastActiveAt.slice(0, 16).replace('T', ' ')}`}
                           </div>
                         </div>
                         {!s.current && (
                           <button
                             type="button"
-                            onClick={() =>
-                              setSessions((prev) => prev.filter((item) => item.id !== s.id))
-                            }
+                            onClick={async () => {
+                              try {
+                                const res = await apiClient.revokeSession(s.id);
+                                setSessions(res.sessions);
+                                onNotify('已下线该设备会话');
+                              } catch (err) {
+                                onNotify(err instanceof Error ? err.message : '操作失败');
+                              }
+                            }}
                             className="px-2 py-1 text-slate-600 hover:text-red-600 border border-slate-200 rounded cursor-pointer"
                           >
                             下线
@@ -970,18 +934,18 @@ export function PersonalSettingsModal({
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" />
-                    <span>导出个人配置 JSON</span>
+                    <span>导出配置</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => {
                       setPrefState(DEFAULT_USER_SETTINGS);
-                      onNotify('已恢复工作台默认偏好（点击「保存设置」生效）');
+                      onNotify('已恢复默认偏好');
                     }}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-50 border border-slate-200 rounded-lg cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
-                    <span>恢复默认偏好</span>
+                    <span>恢复默认</span>
                   </button>
                 </div>
               </div>

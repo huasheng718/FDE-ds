@@ -3,6 +3,7 @@ export type PerspectiveMode = 'isometric' | 'projects' | 'workload' | 'blueprint
 export type WorkbenchView =
   | 'cockpit'
   | 'requirements'
+  | 'tasks'
   | 'goals'
   | 'reports'
   | 'projects'
@@ -69,6 +70,8 @@ export interface VacantBpSlot {
   priorityNote: string;
 }
 
+export type EmploymentStatus = 'active' | 'resigned';
+
 export interface FdeMember {
   id: string;
   name: string;
@@ -77,6 +80,9 @@ export interface FdeMember {
   role: string;
   specialty: string;
   mode: WorkMode;
+  employmentStatus?: EmploymentStatus;
+  joinedDate?: string;
+  resignedDate?: string;
   moleTitle: string;
   moleVariant: MoleVariant;
   homeZone: string;
@@ -90,14 +96,25 @@ export interface FdeMember {
   throughputHistory: number[];
 }
 
+export type TaskType = '调研' | '产品' | 'coding' | '汇报' | '开会' | '学习';
+
+export type TaskWorkStatus = 'todo' | 'in_progress' | 'blocked' | 'done';
+
 export interface FdeTask {
   id: string;
   title: string;
+  taskType?: TaskType;
+  status?: TaskWorkStatus;
   projectId: string;
+  goalId?: string;
+  sourceRequirementId?: string;
+  sourceRequirementCode?: string;
   assigneeId: string;
   hours: number;
   priority: TaskPriority;
   progress: number;
+  dueDate?: string;
+  description?: string;
   category: '现场部署' | '架构联调' | '故障排障';
   isBottleneck?: boolean;
   blockerNote?: string;
@@ -464,6 +481,7 @@ export interface RawRequirement {
   receivedDate: string;
   expectedDueDate?: string;
   plannedGoalIds: string[];
+  plannedTaskIds?: string[];
   notes?: string;
 }
 
@@ -506,6 +524,7 @@ export interface UserSettings {
 
 export type NotificationCategory =
   | 'requirement'
+  | 'task'
   | 'goal'
   | 'dispatch'
   | 'sla'

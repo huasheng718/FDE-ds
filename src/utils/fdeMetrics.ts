@@ -71,12 +71,16 @@ export function computeBottlenecks(
 ): BottleneckAlert[] {
   const alerts: BottleneckAlert[] = [];
 
-  const availablePool = [...memberMetrics]
+  const activeMemberMetrics = memberMetrics.filter(
+    (m) => m.member.employmentStatus !== 'resigned',
+  );
+
+  const availablePool = [...activeMemberMetrics]
     .filter((m) => m.loadPct < 80)
     .sort((a, b) => a.loadPct - b.loadPct);
 
   // Overloaded members
-  for (const mm of memberMetrics) {
+  for (const mm of activeMemberMetrics) {
     if (mm.loadPct > 100) {
       const candidateTask =
         [...mm.tasks].sort((a, b) => Number(Boolean(b.isBottleneck)) - Number(Boolean(a.isBottleneck)) || b.hours - a.hours)[0];
@@ -382,12 +386,15 @@ export function computeCockpitUrgencyScores(params: {
   const openTodosCount = dailyReports
     .flatMap((r) => r.todos)
     .filter((td) => !td.done).length;
-  const overloadedMemberCount = memberMetrics.filter(
+  const activeMemberMetrics = memberMetrics.filter(
+    (m) => m.member.employmentStatus !== 'resigned',
+  );
+  const overloadedMemberCount = activeMemberMetrics.filter(
     (m) => m.loadPct > overloadThresholdPct,
   ).length;
   const avgLoadPct = Math.round(
-    memberMetrics.reduce((s, m) => s + m.loadPct, 0) /
-      Math.max(1, memberMetrics.length),
+    activeMemberMetrics.reduce((s, m) => s + m.loadPct, 0) /
+      Math.max(1, activeMemberMetrics.length),
   );
 
   const pendingReqCount = requirements.filter(

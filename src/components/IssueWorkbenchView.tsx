@@ -285,8 +285,8 @@ export function IssueWorkbenchView({
       issue.targetFilePath ? `- 关联文件：\`${issue.targetFilePath}\`` : null,
       `- 代码仓：\`${issue.repoUrl}\``,
       `- 分支链路：\`${issue.featureBranch}\` -> \`${issue.targetBranch}\``,
-      issue.mockPrNumber ? `- Mock PR：#${issue.mockPrNumber}` : null,
-      issue.mockCommitSha ? `- Mock Commit：\`${issue.mockCommitSha}\`` : null,
+      issue.mockPrNumber ? `- PR：#${issue.mockPrNumber}` : null,
+      issue.mockCommitSha ? `- Commit：\`${issue.mockCommitSha}\`` : null,
       '',
       '### 问题与优化描述',
       issue.description,
@@ -338,7 +338,7 @@ export function IssueWorkbenchView({
           ? [
               {
                 id: 'push-branch',
-                label: '推送修改分支到代码仓 (Mock)',
+                label: '推送分支到代码仓',
                 onSelect: () => onMockPushIssue(issue.id, 'pushed_branch'),
               },
             ]
@@ -347,7 +347,7 @@ export function IssueWorkbenchView({
           ? [
               {
                 id: 'open-pr',
-                label: '提交 PR 至 main (Mock)',
+                label: '提交 PR 至 main',
                 onSelect: () => onMockPushIssue(issue.id, 'pr_opened'),
               },
             ]
@@ -356,7 +356,7 @@ export function IssueWorkbenchView({
           ? [
               {
                 id: 'merge-pr',
-                label: '模拟评审通过并合入 main',
+                label: '评审通过并合入 main',
                 onSelect: () => onMockPushIssue(issue.id, 'merged'),
               },
             ]
@@ -404,17 +404,15 @@ export function IssueWorkbenchView({
             <span className="text-2xl font-bold font-mono-tabular text-amber-700">
               {stats.openOrReview}
             </span>
-            <span className="text-xs font-mono-tabular text-slate-500">需跟进</span>
           </div>
         </div>
 
         <div className="p-4">
-          <div className="text-xs text-slate-500">Mock 代码仓 PR / 分支</div>
+          <div className="text-xs text-slate-500">PR / 分支</div>
           <div className="mt-1.5 flex items-baseline justify-between gap-2">
             <span className="text-2xl font-bold font-mono-tabular text-blue-600">
               {stats.prOpened}
             </span>
-            <span className="text-xs font-mono-tabular text-slate-500">同步中</span>
           </div>
         </div>
 
@@ -424,7 +422,6 @@ export function IssueWorkbenchView({
             <span className="text-2xl font-bold font-mono-tabular text-emerald-700">
               {stats.merged}
             </span>
-            <span className="text-xs font-mono-tabular text-slate-500">闭环完成</span>
           </div>
         </div>
       </div>
@@ -704,7 +701,7 @@ export function IssueWorkbenchView({
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-semibold text-slate-900 inline-flex items-center gap-1.5">
                     <Code2 className="w-3.5 h-3.5 text-blue-600" />
-                    <span>代码仓修改同步 (Mock)</span>
+                    <span>代码仓同步</span>
                   </span>
                   <span
                     className={`font-mono-tabular text-[11px] font-semibold ${
@@ -780,7 +777,7 @@ export function IssueWorkbenchView({
                       className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-medium bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 rounded-md cursor-pointer"
                     >
                       <UploadCloud className="w-3.5 h-3.5 text-blue-600" />
-                      <span>推送分支 (Mock)</span>
+                      <span>推送分支</span>
                     </button>
                   )}
 
@@ -805,7 +802,7 @@ export function IssueWorkbenchView({
                       className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-medium bg-emerald-700 hover:bg-emerald-800 text-white rounded-md cursor-pointer"
                     >
                       <GitMerge className="w-3.5 h-3.5" />
-                      <span>模拟合入 main</span>
+                      <span>合入 main</span>
                     </button>
                   )}
                 </div>
@@ -1066,7 +1063,7 @@ export function IssueWorkbenchView({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <label className="block space-y-1">
-                    <span className="font-semibold text-slate-700">修改分支 (Mock)</span>
+                    <span className="font-semibold text-slate-700">修改分支</span>
                     <input
                       type="text"
                       value={draftFeatureBranch}
@@ -1141,7 +1138,7 @@ export function IssueWorkbenchView({
                 className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-medium text-white bg-slate-900 hover:bg-blue-600 rounded-lg cursor-pointer disabled:opacity-45"
               >
                 <GitPullRequest className="w-3.5 h-3.5" />
-                <span>提交并推送至代码仓 (Mock)</span>
+                <span>提交并推送</span>
               </button>
             </div>
           </div>
