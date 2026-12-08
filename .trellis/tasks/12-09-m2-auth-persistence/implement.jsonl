@@ -1,0 +1,4 @@
+{"file": ".trellis/spec/backend/error-handling.md", "reason": "统一 401/409 错误返回形状"}
+{"file": ".trellis/spec/backend/database-guidelines.md", "reason": "迁移与 schema 版本管理规范"}
+{"file": ".trellis/spec/frontend/state-management.md", "reason": "persistStatus 状态与重试策略归属"}
+{"file": ".trellis/spec/guides/cross-layer-thinking-guide.md", "reason": "Cookie/env/代理跨层一致性"}

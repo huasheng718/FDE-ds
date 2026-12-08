@@ -1,0 +1,4 @@
+{"file": ".trellis/spec/frontend/directory-structure.md", "reason": "hooks/handlers 目录规范"}
+{"file": ".trellis/spec/frontend/state-management.md", "reason": "状态拆分边界"}
+{"file": ".trellis/spec/backend/directory-structure.md", "reason": "repositories 目录规范"}
+{"file": ".trellis/spec/backend/error-handling.md", "reason": "统一 AppError"}

@@ -1,0 +1,2 @@
+{"file": ".trellis/spec/backend/quality-guidelines.md", "reason": "测试要求与覆盖率门槛"}
+{"file": ".trellis/spec/guides/cross-layer-thinking-guide.md", "reason": "API 测试需覆盖路由到 db 全链路"}

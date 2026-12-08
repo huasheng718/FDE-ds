@@ -1,0 +1,3 @@
+{"file": ".trellis/spec/backend/error-handling.md", "reason": "AI 503/429/504 错误形状"}
+{"file": ".trellis/spec/backend/logging-guidelines.md", "reason": "AI 用量与脱敏日志"}
+{"file": ".trellis/spec/frontend/state-management.md", "reason": "AI 结果与加载/错误状态"}

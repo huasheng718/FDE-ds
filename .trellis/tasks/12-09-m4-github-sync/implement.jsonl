@@ -1,0 +1,4 @@
+{"file": ".trellis/spec/backend/error-handling.md", "reason": "外部 API 错误映射与状态码"}
+{"file": ".trellis/spec/backend/database-guidelines.md", "reason": "事件表与迁移"}
+{"file": ".trellis/spec/frontend/component-guidelines.md", "reason": "同步面板受控组件改造"}
+{"file": ".trellis/spec/guides/cross-layer-thinking-guide.md", "reason": "前端按钮→API→GitHub→DB 全链路"}
