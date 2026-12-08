@@ -1,0 +1,6 @@
+{
+  "name": "FDE 效能工作台 · 团队驾驶舱",
+  "description": "面向前线部署工程师 (FDE) 团队的 2.5D 实时态势驾驶舱，可视化监控项目进度、成员负荷与瓶颈调度。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

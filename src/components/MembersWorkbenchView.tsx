@@ -1,0 +1,1888 @@
+import React, { useMemo, useState } from 'react';
+import {
+  ArrowRightLeft,
+  Award,
+  BookOpen,
+  Bot,
+  Briefcase,
+  CheckSquare,
+  Compass,
+  FileText,
+  Gem,
+  GraduationCap,
+  History,
+  MessageSquarePlus,
+  Pause,
+  Play,
+  Plus,
+  RefreshCw,
+  Square,
+  Target,
+  TrendingUp,
+  UserCheck,
+  Users,
+} from 'lucide-react';
+import {
+  AiAgentWorker,
+  CrystalAcquisitionRecord,
+  CrystalSourceType,
+  DispatchRecord,
+  DossierEvaluationItem,
+  FdeProject,
+  KnowledgeCategory,
+  KnowledgeLayerId,
+  KnowledgeTowerLayer,
+  MemberDossier,
+  OpenGlobalContextMenuFn,
+  PerspectiveMode,
+  SelectedEntity,
+  WorkGoal,
+} from '../types/fde';
+import { FDE_RANK_SYSTEM, TRAINING_SYSTEM_TRACKS } from '../data/initialFdeState';
+import { AI_AGENT_STATUS_META, MemberMetrics } from '../utils/fdeMetrics';
+import { MoleCharacterSvg } from './MoleCharacterSvg';
+import { AgentBeeSvg } from './AgentBeeSvg';
+import { DispatchLogsView } from './SecondaryWorkbenchViews';
+
+export type MembersSubTab = 'profiles' | 'training' | 'dossier' | 'logs';
+
+interface MembersWorkbenchViewProps {
+  memberMetrics: MemberMetrics[];
+  aiAgents: AiAgentWorker[];
+  projects: FdeProject[];
+  goals: WorkGoal[];
+  dossiers: MemberDossier[];
+  knowledgeLayers: KnowledgeTowerLayer[];
+  dispatchLogs: DispatchRecord[];
+  onToggleStudyItem: (memberId: string, itemId: string) => void;
+  onAddStudyItem: (
+    memberId: string,
+    payload: { title: string; sourceCategory: KnowledgeCategory; dueLabel: string },
+  ) => void;
+  onTogglePracticalItem: (memberId: string, itemId: string) => void;
+  onAddPracticalItem: (
+    memberId: string,
+    payload: {
+      title: string;
+      projectId?: string;
+      acceptanceCriteria: string;
+      dueLabel: string;
+    },
+  ) => void;
+  onAddEvaluation: (
+    memberId: string,
+    payload: Omit<DossierEvaluationItem, 'id'>,
+  ) => void;
+  onAddCrystalRecord: (
+    memberId: string,
+    payload: Omit<CrystalAcquisitionRecord, 'id'>,
+  ) => void;
+  onUpdateDossierRank: (
+    memberId: string,
+    patch: Partial<Pick<MemberDossier, 'currentRank' | 'targetRank' | 'targetPromotionWindow' | 'specialtyDirection'>>,
+  ) => void;
+  onLocateInCockpit: (entity: SelectedEntity, perspective: PerspectiveMode) => void;
+  onOpenDispatch: (opts?: { taskId?: string; toMemberId?: string; reason?: string }) => void;
+  onRunAiAgentCycle: (agentId: string) => void;
+  onToggleAiAgentStatus: (agentId: string) => void;
+  onRevertDispatch: (recordId: string) => void;
+  onNavigateView: (view: 'goals' | 'knowledge') => void;
+  onOpenContextMenu: OpenGlobalContextMenuFn;
+}
+
+const RATING_TEXT_COLOR: Record<DossierEvaluationItem['rating'], string> = {
+  超出预期: 'text-emerald-700',
+  符合预期: 'text-blue-700',
+  待加强: 'text-amber-700',
+};
+
+const CRYSTAL_SOURCE_TYPES: CrystalSourceType[] = [
+  '知识入库',
+  '日报沉淀',
+  '项目复盘',
+  '跨区协防',
+];
+
+export function MembersWorkbenchView({
+  memberMetrics,
+  aiAgents,
+  projects,
+  goals,
+  dossiers,
+  knowledgeLayers,
+  dispatchLogs,
+  onToggleStudyItem,
+  onAddStudyItem,
+  onTogglePracticalItem,
+  onAddPracticalItem,
+  onAddEvaluation,
+  onAddCrystalRecord,
+  onUpdateDossierRank,
+  onLocateInCockpit,
+  onOpenDispatch,
+  onRunAiAgentCycle,
+  onToggleAiAgentStatus,
+  onRevertDispatch,
+  onNavigateView,
+  onOpenContextMenu,
+}: MembersWorkbenchViewProps) {
+  const [activeTab, setActiveTab] = useState<MembersSubTab>('profiles');
+  const [groupFilter, setGroupFilter] = useState<
+    'ALL' | '业务 BP 组' | 'AI 项目组' | 'AI Agent'
+  >('ALL');
+  const [selectedDossierMemberId, setSelectedDossierMemberId] = useState<string>(
+    dossiers[0]?.memberId ?? memberMetrics[0]?.member.id ?? 'fde-cunzhong',
+  );
+
+  // Inline forms for 一人一档
+  const [showStudyForm, setShowStudyForm] = useState(false);
+  const [newStudyTitle, setNewStudyTitle] = useState('');
+  const [newStudyCategory, setNewStudyCategory] = useState<KnowledgeCategory>('学习库');
+  const [newStudyDue, setNewStudyDue] = useState('12-20');
+
+  const [showPracticalForm, setShowPracticalForm] = useState(false);
+  const [newPracticalTitle, setNewPracticalTitle] = useState('');
+  const [newPracticalProjectId, setNewPracticalProjectId] = useState<string>(
+    projects[0]?.id ?? '',
+  );
+  const [newPracticalCriteria, setNewPracticalCriteria] = useState('');
+  const [newPracticalDue, setNewPracticalDue] = useState('12-25');
+
+  const [showEvalForm, setShowEvalForm] = useState(false);
+  const [newEvalStage, setNewEvalStage] = useState('12月阶段评估');
+  const [newEvalEvaluator, setNewEvalEvaluator] = useState('导师 / 团队负责人');
+  const [newEvalRating, setNewEvalRating] =
+    useState<DossierEvaluationItem['rating']>('符合预期');
+  const [newEvalComment, setNewEvalComment] = useState('');
+  const [newEvalReflection, setNewEvalReflection] = useState('');
+
+  const [showCrystalForm, setShowCrystalForm] = useState(false);
+  const [newCrystalTitle, setNewCrystalTitle] = useState('');
+  const [newCrystalAmount, setNewCrystalAmount] = useState(1);
+  const [newCrystalSource, setNewCrystalSource] =
+    useState<CrystalSourceType>('知识入库');
+  const [newCrystalLayerId, setNewCrystalLayerId] = useState<KnowledgeLayerId>(
+    knowledgeLayers[0]?.id ?? 'tech-docs',
+  );
+  const [newCrystalProjectId, setNewCrystalProjectId] = useState<string>(
+    projects[0]?.id ?? '',
+  );
+  const [newCrystalNote, setNewCrystalNote] = useState('');
+
+  const dossierMap = useMemo(
+    () => new Map(dossiers.map((d) => [d.memberId, d])),
+    [dossiers],
+  );
+  const projectMap = useMemo(
+    () => new Map(projects.map((p) => [p.id, p])),
+    [projects],
+  );
+  const layerMap = useMemo(
+    () => new Map(knowledgeLayers.map((l) => [l.id, l])),
+    [knowledgeLayers],
+  );
+
+  const activeMetric =
+    memberMetrics.find((m) => m.member.id === selectedDossierMemberId) ??
+    memberMetrics[0];
+  const activeDossier =
+    dossierMap.get(activeMetric?.member.id ?? '') ?? dossiers[0];
+
+  const activeCrystalRecords = useMemo(
+    () => activeDossier?.crystalRecords ?? [],
+    [activeDossier],
+  );
+  const totalCrystalsEarned = useMemo(
+    () => activeCrystalRecords.reduce((sum, rec) => sum + rec.crystals, 0),
+    [activeCrystalRecords],
+  );
+  const topCrystalFloor = useMemo(() => {
+    const counts = new Map<string, number>();
+    activeCrystalRecords.forEach((rec) => {
+      counts.set(rec.layerLabel, (counts.get(rec.layerLabel) ?? 0) + rec.crystals);
+    });
+    let best = '—';
+    let bestVal = 0;
+    counts.forEach((val, label) => {
+      if (val > bestVal) {
+        best = label;
+        bestVal = val;
+      }
+    });
+    return best;
+  }, [activeCrystalRecords]);
+
+  const activeMemberGoals = useMemo(() => {
+    if (!activeMetric) return [];
+    return goals.filter(
+      (g) => g.ownerType === 'member' && g.ownerId === activeMetric.member.id,
+    );
+  }, [goals, activeMetric]);
+
+  const openMemberDossier = (memberId: string) => {
+    setSelectedDossierMemberId(memberId);
+    setActiveTab('dossier');
+    setShowStudyForm(false);
+    setShowPracticalForm(false);
+    setShowEvalForm(false);
+    setShowCrystalForm(false);
+  };
+
+  const filteredHumans =
+    groupFilter === 'ALL'
+      ? memberMetrics
+      : groupFilter === 'AI Agent'
+      ? []
+      : memberMetrics.filter((m) => m.member.teamGroup === groupFilter);
+
+  const showAgents = groupFilter === 'ALL' || groupFilter === 'AI Agent';
+  const showHumans = groupFilter !== 'AI Agent';
+
+  return (
+    <div className="space-y-4" data-testid="members-workbench-view">
+      {/* Top Sub-Tab Bar (成员画像 | 培养体系 | 一人一档 | 调度记录) */}
+      <div className="bg-white border border-slate-200 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div
+          className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-lg"
+          role="tablist"
+          aria-label="成员中心子模块"
+        >
+          {(
+            [
+              {
+                id: 'profiles',
+                label: '成员画像',
+                icon: Users,
+                count: `${memberMetrics.length}+${aiAgents.length}`,
+              },
+              {
+                id: 'training',
+                label: '培养体系',
+                icon: GraduationCap,
+                count: `${FDE_RANK_SYSTEM.length}级`,
+              },
+              {
+                id: 'dossier',
+                label: '一人一档',
+                icon: UserCheck,
+                count: `${dossiers.length}档`,
+              },
+              {
+                id: 'logs',
+                label: '调度记录',
+                icon: History,
+                count: `${dispatchLogs.length}`,
+              },
+            ] as const
+          ).map((tab) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                data-members-tab={tab.id}
+                aria-selected={active}
+                onClick={() => setActiveTab(tab.id)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  active
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5 text-slate-500" />
+                <span>{tab.label}</span>
+                <span className="font-mono-tabular text-[11px] text-slate-400">
+                  {tab.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex items-center gap-2 text-xs text-slate-500 font-mono-tabular">
+          <span>业务 BP 2 人 · AI 项目组 5 人 · AI Agent {aiAgents.length} 蜂</span>
+        </div>
+      </div>
+
+      {/* TAB 1: 成员画像 */}
+      {activeTab === 'profiles' && (
+        <div className="space-y-4">
+          <div className="bg-white border border-slate-200 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+            <div className="text-xs font-semibold text-slate-900">团队成员</div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {(['ALL', '业务 BP 组', 'AI 项目组', 'AI Agent'] as const).map((g) => (
+                <button
+                  key={g}
+                  type="button"
+                  onClick={() => setGroupFilter(g)}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                    groupFilter === g
+                      ? 'bg-slate-900 text-white border-slate-900'
+                      : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                  }`}
+                >
+                  {g === 'ALL' ? '全部成员' : g}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {showAgents && (
+            <section aria-label="AI Agent 员工工作状态" className="space-y-2.5">
+              <div className="flex items-center justify-between px-1">
+                <h3 className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+                  <Bot className="w-4 h-4 text-indigo-600" />
+                  <span>AI Agent 员工（{aiAgents.length}）</span>
+                </h3>
+                <span className="text-[11px] font-mono-tabular text-slate-500">
+                  在线 {aiAgents.filter((a) => a.status !== 'paused').length} / {aiAgents.length}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5">
+                {aiAgents.map((agent) => {
+                  const statusMeta = AI_AGENT_STATUS_META[agent.status];
+                  const isPaused = agent.status === 'paused';
+                  return (
+                    <div
+                      key={agent.id}
+                      data-entity-type="agent"
+                      data-entity-id={agent.id}
+                      onContextMenu={(e) => {
+                        onOpenContextMenu(e, {
+                          subtitle: `${agent.role} · ${agent.code}`,
+                          title: agent.name,
+                          actions: [
+                            {
+                              id: 'agent-run-cycle',
+                              label: '立即执行一次巡检',
+                              tone: 'primary',
+                              onSelect: () => onRunAiAgentCycle(agent.id),
+                            },
+                            {
+                              id: 'agent-toggle-status',
+                              label: isPaused ? '恢复自动运行' : '暂停自动运行',
+                              onSelect: () => onToggleAiAgentStatus(agent.id),
+                            },
+                            {
+                              id: 'agent-locate',
+                              label: '在 2.5D 驾驶舱定位',
+                              onSelect: () =>
+                                onLocateInCockpit(
+                                  { type: 'agent', id: agent.id },
+                                  'workload',
+                                ),
+                            },
+                          ],
+                        });
+                      }}
+                      className={`bg-white border rounded-xl p-4 flex flex-col justify-between ${
+                        isPaused ? 'border-slate-200 opacity-85' : 'border-indigo-200/80'
+                      }`}
+                    >
+                      <div>
+                        <div className="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <div className="bg-slate-100 rounded-lg p-1 border border-slate-200 shrink-0">
+                              <AgentBeeSvg
+                                variant={agent.variant}
+                                status={agent.status}
+                                size={38}
+                                animated={false}
+                              />
+                            </div>
+                            <div className="min-w-0">
+                              <div className="text-sm font-semibold text-slate-900 truncate">
+                                {agent.name}
+                              </div>
+                              <div className="text-[11px] text-slate-500 truncate">
+                                {agent.role} · {agent.code}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="text-right font-mono-tabular shrink-0">
+                            <div className={`text-xs font-semibold ${statusMeta.textColor}`}>
+                              {statusMeta.label}
+                            </div>
+                            <div className="text-[11px] text-slate-500 mt-0.5">
+                              {agent.efficiencyPct}%
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="mt-3 grid grid-cols-3 gap-2 text-center bg-slate-50 rounded-lg py-2 px-1 font-mono-tabular">
+                          <div>
+                            <div className="text-sm font-bold text-slate-900">
+                              {agent.tasksCompletedToday}
+                            </div>
+                            <div className="text-[10px] text-slate-500">今日处理</div>
+                          </div>
+                          <div>
+                            <div className="text-sm font-bold text-slate-900">
+                              {agent.pendingQueue}
+                            </div>
+                            <div className="text-[10px] text-slate-500">队列</div>
+                          </div>
+                          <div>
+                            <div className="text-sm font-bold text-cyan-700">
+                              {agent.avgLatencySec}s
+                            </div>
+                            <div className="text-[10px] text-slate-500">耗时</div>
+                          </div>
+                        </div>
+
+                        <p className="mt-3 text-xs text-slate-700 leading-relaxed">
+                          {agent.currentJob}
+                        </p>
+                        {agent.recentOutputs[0] && (
+                          <p className="mt-1.5 text-[11px] text-slate-500 truncate">
+                            {agent.recentOutputs[0]}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => onRunAiAgentCycle(agent.id)}
+                            className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-slate-800 bg-slate-100 hover:bg-slate-200 rounded transition-colors cursor-pointer"
+                          >
+                            <RefreshCw className="w-3 h-3" />
+                            <span>巡检</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onToggleAiAgentStatus(agent.id)}
+                            className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-100 rounded transition-colors cursor-pointer"
+                          >
+                            {isPaused ? (
+                              <>
+                                <Play className="w-3 h-3 text-emerald-600" />
+                                <span>恢复</span>
+                              </>
+                            ) : (
+                              <>
+                                <Pause className="w-3 h-3" />
+                                <span>暂停</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onLocateInCockpit({ type: 'agent', id: agent.id }, 'workload')
+                          }
+                          className="inline-flex items-center gap-1 font-medium text-blue-600 hover:text-blue-700 cursor-pointer whitespace-nowrap"
+                        >
+                          <Compass className="w-3.5 h-3.5" />
+                          <span>驾驶舱定位</span>
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          {showHumans && (
+            <section aria-label="人类 FDE 成员画像" className="space-y-2.5">
+              <div className="flex items-center justify-between px-1">
+                <h3 className="text-xs font-semibold text-slate-700">
+                  FDE 工程师（{filteredHumans.length}）
+                </h3>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                {filteredHumans.map((mm) => {
+                  const { member, assignedHours, loadPct, freeHours, tasks, status } = mm;
+                  const dossier = dossierMap.get(member.id);
+                  const isOver = loadPct > 100;
+                  return (
+                    <div
+                      key={member.id}
+                      data-entity-type="member"
+                      data-entity-id={member.id}
+                      data-status={status}
+                      data-load-pct={loadPct}
+                      onContextMenu={(e) => {
+                        onOpenContextMenu(e, {
+                          subtitle: `${member.teamGroup} · 负荷 ${loadPct}%`,
+                          title: member.name,
+                          actions: [
+                            {
+                              id: 'member-open-dossier',
+                              label: '打开一人一档详情',
+                              tone: 'primary',
+                              onSelect: () => openMemberDossier(member.id),
+                            },
+                            {
+                              id: 'member-locate',
+                              label: '在 2.5D 驾驶舱定位',
+                              onSelect: () =>
+                                onLocateInCockpit(
+                                  { type: 'member', id: member.id },
+                                  'workload',
+                                ),
+                            },
+                            ...(tasks[0]
+                              ? [
+                                  {
+                                    id: 'member-dispatch',
+                                    label: '发起跨区任务调度',
+                                    onSelect: () =>
+                                      onOpenDispatch({
+                                        taskId: tasks[0].id,
+                                        reason: `跨区调整 ${member.name} 负荷 (${loadPct}%)`,
+                                      }),
+                                  },
+                                ]
+                              : []),
+                            {
+                              id: 'member-go-goals',
+                              label: '查看团队目标表',
+                              onSelect: () => onNavigateView('goals'),
+                            },
+                          ],
+                        });
+                      }}
+                      className={`bg-white border rounded-xl p-4 flex flex-col justify-between ${
+                        isOver ? 'border-red-300' : 'border-slate-200'
+                      }`}
+                    >
+                      <div>
+                        <div className="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="bg-stone-100 rounded-lg p-1 border border-stone-200 shrink-0">
+                              <MoleCharacterSvg
+                                variant={member.moleVariant}
+                                status={status}
+                                size={42}
+                              />
+                            </div>
+                            <div className="min-w-0">
+                              <div className="text-sm font-semibold text-slate-900 flex items-center gap-2">
+                                <span>{member.name}</span>
+                                <span className="text-[11px] font-mono-tabular font-normal text-slate-500">
+                                  {dossier?.currentRank.split(' · ')[0] ?? 'FDE'}
+                                </span>
+                              </div>
+                              <div className="text-xs text-slate-500 mt-0.5 truncate">
+                                {member.role} · {member.knowledgeContributed} 篇知识
+                              </div>
+                            </div>
+                          </div>
+                          <div className="text-right font-mono-tabular shrink-0">
+                            <div
+                              className={`text-sm font-bold ${
+                                isOver
+                                  ? 'text-red-600'
+                                  : loadPct >= 88
+                                  ? 'text-amber-600'
+                                  : 'text-emerald-700'
+                              }`}
+                            >
+                              {loadPct}%
+                            </div>
+                            <div className="text-[11px] text-slate-500">
+                              {assignedHours}h / {member.capacityHours}h
+                            </div>
+                          </div>
+                        </div>
+
+                        {dossier && (
+                          <div className="mt-2.5 text-[11px] text-slate-600 flex items-center justify-between gap-2">
+                            <span className="truncate">
+                              方向：{dossier.specialtyDirection}
+                            </span>
+                            <span className="font-mono-tabular text-slate-500 shrink-0">
+                              导师：{dossier.mentorName.split('（')[0]}
+                            </span>
+                          </div>
+                        )}
+
+                        <div className="mt-3 space-y-2">
+                          {tasks.map((task) => {
+                            const proj = projects.find((p) => p.id === task.projectId);
+                            return (
+                              <div
+                                key={task.id}
+                                className="flex items-center justify-between gap-2 text-xs py-1.5 px-2.5 rounded-lg bg-slate-50"
+                              >
+                                <div className="min-w-0">
+                                  <div className="font-medium text-slate-800 truncate">
+                                    {task.title}
+                                  </div>
+                                  <div className="text-[11px] text-slate-500">
+                                    {proj?.zoneName} · {proj?.name}
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-2 shrink-0">
+                                  <span className="font-mono-tabular text-slate-700 font-medium">
+                                    {task.hours}h
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      onOpenDispatch({
+                                        taskId: task.id,
+                                        reason: `跨区调整 ${member.name} 负荷 (${loadPct}%)`,
+                                      })
+                                    }
+                                    aria-label={`调度任务 ${task.title}`}
+                                    className="p-1 text-blue-600 hover:bg-blue-100/70 rounded cursor-pointer"
+                                    title="跨区转派此任务"
+                                  >
+                                    <ArrowRightLeft className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
+                        <span className="font-mono-tabular text-slate-500">
+                          {isOver
+                            ? `超载 +${assignedHours - member.capacityHours}h`
+                            : `机动余量 ${freeHours}h`}
+                        </span>
+                        <div className="flex items-center gap-3">
+                          <button
+                            type="button"
+                            onClick={() => openMemberDossier(member.id)}
+                            className="inline-flex items-center gap-1 font-medium text-slate-700 hover:text-slate-950 cursor-pointer whitespace-nowrap"
+                          >
+                            <UserCheck className="w-3.5 h-3.5 text-slate-500" />
+                            <span>一人一档</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onLocateInCockpit(
+                                { type: 'member', id: member.id },
+                                'workload',
+                              )
+                            }
+                            className="inline-flex items-center gap-1 font-medium text-blue-600 hover:text-blue-700 cursor-pointer whitespace-nowrap"
+                          >
+                            <Compass className="w-3.5 h-3.5" />
+                            <span>驾驶舱定位</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+        </div>
+      )}
+
+      {/* TAB 2: 培养体系 */}
+      {activeTab === 'training' && (
+        <div className="space-y-4" data-testid="training-system-panel">
+          {/* Rank Progression Matrix */}
+          <section className="bg-white border border-slate-200 rounded-xl p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+              <h2 className="text-sm font-semibold text-slate-900">
+                FDE 职级体系（L1 — L4）
+              </h2>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => onNavigateView('goals')}
+                  className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg cursor-pointer whitespace-nowrap"
+                >
+                  查看试用期目标表
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigateView('knowledge')}
+                  className="px-3 py-1.5 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg cursor-pointer whitespace-nowrap"
+                >
+                  前往知识学习库
+                </button>
+              </div>
+            </div>
+
+            <div className="mt-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5">
+              {FDE_RANK_SYSTEM.map((tier) => (
+                <div
+                  key={tier.code}
+                  onContextMenu={(e) => {
+                    onOpenContextMenu(e, {
+                      subtitle: 'FDE 职级体系',
+                      title: `${tier.code} · ${tier.name}`,
+                      actions: [
+                        {
+                          id: 'rank-go-dossier',
+                          label: '查看成员一人一档',
+                          tone: 'primary',
+                          onSelect: () => setActiveTab('dossier'),
+                        },
+                        {
+                          id: 'rank-go-goals',
+                          label: '查看试用期目标表',
+                          onSelect: () => onNavigateView('goals'),
+                        },
+                      ],
+                    });
+                  }}
+                  className="border border-slate-200 rounded-xl p-4 bg-slate-50/50 flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="font-mono-tabular text-sm font-bold text-blue-700">
+                        {tier.code}
+                      </span>
+                      <span className="font-mono-tabular text-[11px] text-slate-500">
+                        {tier.minMonths === 0 ? '入职 0–3月' : `建议 ≥ ${tier.minMonths}月`}
+                      </span>
+                    </div>
+                    <div className="mt-1 text-sm font-semibold text-slate-900">
+                      {tier.name}
+                    </div>
+                    <p className="mt-1 text-xs text-slate-600 leading-relaxed">
+                      {tier.focus}
+                    </p>
+
+                    <ul className="mt-3 space-y-1.5 text-xs text-slate-700">
+                      {tier.requirements.map((req, idx) => (
+                        <li key={idx} className="flex items-start gap-1.5">
+                          <span className="font-mono-tabular text-slate-400 shrink-0">
+                            {idx + 1}.
+                          </span>
+                          <span>{req}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="mt-3 pt-2.5 border-t border-slate-200/80 text-[11px] text-slate-600">
+                    <span className="font-semibold text-slate-800">验收基线：</span>
+                    {tier.deliverableBenchmark}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Structured Training Tracks */}
+          <section className="bg-white border border-slate-200 rounded-xl p-5">
+            <div className="pb-3 border-b border-slate-100">
+              <h2 className="text-sm font-semibold text-slate-900">
+                分层培养路径与训练营
+              </h2>
+            </div>
+
+            <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+              {TRAINING_SYSTEM_TRACKS.map((track) => (
+                <div
+                  key={track.id}
+                  onContextMenu={(e) => {
+                    onOpenContextMenu(e, {
+                      subtitle: track.stageLabel,
+                      title: track.title,
+                      actions: [
+                        {
+                          id: 'track-go-knowledge',
+                          label: '前往知识学习库',
+                          tone: 'primary',
+                          onSelect: () => onNavigateView('knowledge'),
+                        },
+                        {
+                          id: 'track-go-dossier',
+                          label: '前往一人一档学习计划',
+                          onSelect: () => setActiveTab('dossier'),
+                        },
+                      ],
+                    });
+                  }}
+                  className="border border-slate-200 rounded-xl p-4 flex flex-col justify-between bg-white"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-semibold text-blue-700">
+                        {track.stageLabel}
+                      </span>
+                      <span className="font-mono-tabular text-slate-500">
+                        {track.durationLabel}
+                      </span>
+                    </div>
+                    <h3 className="mt-1 text-sm font-semibold text-slate-900">
+                      {track.title}
+                    </h3>
+                    <div className="mt-1 text-[11px] text-slate-500">
+                      面向人群：{track.targetAudience}
+                    </div>
+
+                    <div className="mt-3 space-y-1.5 text-xs text-slate-700 bg-slate-50 rounded-lg p-3 border border-slate-100">
+                      {track.courses.map((c, idx) => (
+                        <div key={idx} className="leading-relaxed">
+                          {c}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="mt-3 pt-2.5 border-t border-slate-100 text-xs text-slate-700">
+                    <span className="font-semibold text-emerald-700">通关门禁：</span>
+                    {track.assessmentGate}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Team Mentorship & Growth Overview Table */}
+          <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-slate-900">
+                全员职级跃迁与导师带教矩阵
+              </h2>
+              <span className="text-xs font-mono-tabular text-slate-500">
+                {memberMetrics.length} 名成员已建档
+              </span>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-semibold text-slate-500">
+                    <th className="py-2.5 px-4">成员</th>
+                    <th className="py-2.5 px-4">当前职级</th>
+                    <th className="py-2.5 px-4">目标职级与窗口</th>
+                    <th className="py-2.5 px-4">专业培养方向</th>
+                    <th className="py-2.5 px-4">导师</th>
+                    <th className="py-2.5 px-4 text-center">学习 / 实战完成</th>
+                    <th className="py-2.5 px-4 text-right">操作</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-xs">
+                  {memberMetrics.map((mm) => {
+                    const d = dossierMap.get(mm.member.id);
+                    if (!d) return null;
+                    const studyDone = d.studyPlan.filter((s) => s.done).length;
+                    const practicalDone = d.practicalPlan.filter((p) => p.done).length;
+                    return (
+                      <tr key={mm.member.id} className="hover:bg-slate-50/80">
+                        <td className="py-3 px-4 whitespace-nowrap">
+                          <div className="font-semibold text-slate-900">{mm.member.name}</div>
+                          <div className="text-[11px] text-slate-500">{mm.member.teamGroup}</div>
+                        </td>
+                        <td className="py-3 px-4 whitespace-nowrap font-medium text-slate-800">
+                          {d.currentRank}
+                        </td>
+                        <td className="py-3 px-4 whitespace-nowrap">
+                          <div className="font-medium text-blue-700">{d.targetRank}</div>
+                          <div className="text-[11px] font-mono-tabular text-slate-500">
+                            {d.targetPromotionWindow}
+                          </div>
+                        </td>
+                        <td className="py-3 px-4 text-slate-700 max-w-xs">
+                          {d.specialtyDirection}
+                        </td>
+                        <td className="py-3 px-4 whitespace-nowrap text-slate-700">
+                          {d.mentorName}
+                        </td>
+                        <td className="py-3 px-4 text-center font-mono-tabular text-slate-700">
+                          学习 {studyDone}/{d.studyPlan.length} · 实战 {practicalDone}/
+                          {d.practicalPlan.length}
+                        </td>
+                        <td className="py-3 px-4 text-right whitespace-nowrap">
+                          <button
+                            type="button"
+                            onClick={() => openMemberDossier(mm.member.id)}
+                            className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-800 cursor-pointer"
+                          >
+                            <UserCheck className="w-3.5 h-3.5" />
+                            <span>打开档案</span>
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* TAB 3: 一人一档 (8 Complete Sections) */}
+      {activeTab === 'dossier' && activeMetric && activeDossier && (
+        <div className="space-y-4" data-testid="member-dossier-view">
+          {/* Member Selector Strip */}
+          <div className="bg-white border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {memberMetrics.map((mm) => {
+                const isSelected = mm.member.id === activeMetric.member.id;
+                const d = dossierMap.get(mm.member.id);
+                return (
+                  <button
+                    key={mm.member.id}
+                    type="button"
+                    data-dossier-member={mm.member.id}
+                    onClick={() => openMemberDossier(mm.member.id)}
+                    className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                      isSelected
+                        ? 'bg-slate-900 text-white border-slate-900'
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    <span className="font-semibold">{mm.member.name}</span>
+                    <span
+                      className={`font-mono-tabular text-[11px] ${
+                        isSelected ? 'text-slate-300' : 'text-slate-400'
+                      }`}
+                    >
+                      {d?.currentRank.split(' · ')[0] ?? 'FDE'} · {mm.loadPct}%
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={() =>
+                onLocateInCockpit(
+                  { type: 'member', id: activeMetric.member.id },
+                  'workload',
+                )
+              }
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Compass className="w-3.5 h-3.5" />
+              <span>2.5D 工位定位</span>
+            </button>
+          </div>
+
+          {/* Member Identity Banner + Sections 1, 2, 3 */}
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
+            {/* Section 1: 初始画像 */}
+            <section
+              className="xl:col-span-6 bg-white border border-slate-200 rounded-xl p-5"
+              data-dossier-section="initial-profile"
+            >
+              <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-100">
+                <div className="flex items-center gap-3">
+                  <div className="bg-stone-100 rounded-lg p-1.5 border border-stone-200 shrink-0">
+                    <MoleCharacterSvg
+                      variant={activeMetric.member.moleVariant}
+                      status={activeMetric.status}
+                      size={48}
+                    />
+                  </div>
+                  <div>
+                    <div className="text-xs font-semibold text-slate-500">
+                      01 · 初始画像
+                    </div>
+                    <h2 className="text-base font-bold text-slate-900 mt-0.5">
+                      {activeMetric.member.name} · {activeMetric.member.teamGroup}
+                    </h2>
+                    <div className="text-xs text-slate-500 mt-0.5">
+                      {activeMetric.member.role} · {activeMetric.member.mode} · 入组{' '}
+                      <span className="font-mono-tabular">
+                        {activeDossier.initialProfile.joinedDate}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div className="text-right font-mono-tabular text-xs">
+                  <div className="font-semibold text-slate-900">
+                    负荷 {activeMetric.loadPct}%
+                  </div>
+                  <div className="text-[11px] text-slate-500">
+                    {activeMetric.assignedHours}h / {activeMetric.member.capacityHours}h
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-3 space-y-2.5 text-xs">
+                <div>
+                  <span className="font-semibold text-slate-800">入职背景：</span>
+                  <span className="text-slate-600 leading-relaxed">
+                    {activeDossier.initialProfile.background}
+                  </span>
+                </div>
+                <div>
+                  <span className="font-semibold text-slate-800">初始优势特质：</span>
+                  <span className="text-slate-700">
+                    {activeDossier.initialProfile.entryStrengths.join(' · ')}
+                  </span>
+                </div>
+                <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100 text-slate-600 leading-relaxed">
+                  <span className="font-semibold text-slate-800">初始定位演进：</span>
+                  {activeDossier.initialProfile.initialModeSummary}
+                </div>
+              </div>
+            </section>
+
+            {/* Section 2 & Section 3: 当前职级 + 目标职级 */}
+            <section
+              className="xl:col-span-6 bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between"
+              data-dossier-section="rank-progression"
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-4 border-b border-slate-100">
+                <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200/80">
+                  <div className="text-xs font-semibold text-slate-500 flex items-center gap-1.5">
+                    <Briefcase className="w-3.5 h-3.5 text-slate-500" />
+                    <span>02 · 当前职级</span>
+                  </div>
+                  <div className="mt-2 text-sm font-bold text-slate-900">
+                    {activeDossier.currentRank}
+                  </div>
+                  <div className="mt-2">
+                    <select
+                      aria-label="调整当前职级"
+                      value={activeDossier.currentRank}
+                      onChange={(e) =>
+                        onUpdateDossierRank(activeMetric.member.id, {
+                          currentRank: e.target.value,
+                        })
+                      }
+                      className="w-full px-2 py-1 text-[11px] bg-white border border-slate-200 rounded text-slate-700 cursor-pointer"
+                    >
+                      <option value={activeDossier.currentRank}>
+                        {activeDossier.currentRank}
+                      </option>
+                      {FDE_RANK_SYSTEM.map((r) => {
+                        const label = `${r.code} · ${r.name}`;
+                        if (label === activeDossier.currentRank) return null;
+                        return (
+                          <option key={r.code} value={label}>
+                            {label}
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="p-3.5 rounded-lg bg-blue-50/60 border border-blue-200/80">
+                  <div className="text-xs font-semibold text-blue-700 flex items-center gap-1.5">
+                    <TrendingUp className="w-3.5 h-3.5 text-blue-600" />
+                    <span>03 · 目标职级</span>
+                  </div>
+                  <div className="mt-2 text-sm font-bold text-slate-900">
+                    {activeDossier.targetRank}
+                  </div>
+                  <div className="mt-1 text-[11px] font-mono-tabular text-blue-700">
+                    预计晋升窗口：{activeDossier.targetPromotionWindow}
+                  </div>
+                  <div className="mt-2">
+                    <select
+                      aria-label="调整目标职级"
+                      value={activeDossier.targetRank}
+                      onChange={(e) =>
+                        onUpdateDossierRank(activeMetric.member.id, {
+                          targetRank: e.target.value,
+                        })
+                      }
+                      className="w-full px-2 py-1 text-[11px] bg-white border border-blue-200 rounded text-slate-700 cursor-pointer"
+                    >
+                      <option value={activeDossier.targetRank}>
+                        {activeDossier.targetRank}
+                      </option>
+                      {FDE_RANK_SYSTEM.map((r) => {
+                        const label = `${r.code} · ${r.name}`;
+                        if (label === activeDossier.targetRank) return null;
+                        return (
+                          <option key={r.code} value={label}>
+                            {label}
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-3 grid grid-cols-3 gap-2 text-center font-mono-tabular bg-slate-50 rounded-lg p-3 border border-slate-100">
+                <div>
+                  <div className="text-base font-bold text-slate-900">
+                    {activeDossier.achievements.length} 项
+                  </div>
+                  <div className="text-[11px] text-slate-500">核心成果</div>
+                </div>
+                <div>
+                  <div className="text-base font-bold text-cyan-700">
+                    {activeMetric.member.knowledgeContributed} 篇
+                  </div>
+                  <div className="text-[11px] text-slate-500">知识入塔</div>
+                </div>
+                <div>
+                  <div className="text-base font-bold text-blue-700">
+                    {activeMemberGoals.length} 条
+                  </div>
+                  <div className="text-[11px] text-slate-500">关联目标</div>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          {/* Section 4: 能力差距与专业方向 */}
+          <section
+            className="bg-white border border-slate-200 rounded-xl p-5"
+            data-dossier-section="capability-gap"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+              <div>
+                <div className="text-xs font-semibold text-slate-500">
+                  04 · 能力差距与专业方向
+                </div>
+                <h3 className="text-sm font-semibold text-slate-900 mt-0.5">
+                  专业方向：{activeDossier.specialtyDirection}
+                </h3>
+              </div>
+              <span className="text-xs font-mono-tabular text-slate-500">
+                评估维度 {activeDossier.capabilityGaps.length} 项（当前分 / 目标分）
+              </span>
+            </div>
+
+            <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+              {activeDossier.capabilityGaps.map((gap) => {
+                const diff = gap.targetScore - gap.currentScore;
+                return (
+                  <div
+                    key={gap.dimension}
+                    className="p-3.5 rounded-lg border border-slate-200 bg-slate-50/50 space-y-2"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-semibold text-slate-900">{gap.dimension}</span>
+                      <span className="font-mono-tabular font-semibold text-slate-800">
+                        {gap.currentScore} / {gap.targetScore}
+                        <span
+                          className={`ml-1.5 text-[11px] ${
+                            diff > 10 ? 'text-amber-700' : 'text-emerald-700'
+                          }`}
+                        >
+                          (-{Math.max(0, diff)})
+                        </span>
+                      </span>
+                    </div>
+
+                    <div className="relative h-2 bg-slate-200 rounded-sm overflow-hidden">
+                      <div
+                        className="absolute left-0 top-0 bottom-0 bg-blue-200"
+                        style={{ width: `${gap.targetScore}%` }}
+                      />
+                      <div
+                        className={`relative h-full ${
+                          diff > 10 ? 'bg-amber-500' : 'bg-blue-600'
+                        }`}
+                        style={{ width: `${gap.currentScore}%` }}
+                      />
+                    </div>
+
+                    <p className="text-[11px] text-slate-600 leading-relaxed">{gap.note}</p>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Section 5 & Section 6: 学习计划与导师 + 实战计划 */}
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+            {/* Section 5: 学习计划与导师 */}
+            <section
+              className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between"
+              data-dossier-section="learning-plan"
+            >
+              <div>
+                <div className="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
+                  <div>
+                    <div className="text-xs font-semibold text-slate-500">
+                      05 · 学习计划与导师
+                    </div>
+                    <h3 className="text-sm font-semibold text-slate-900 mt-0.5 flex items-center gap-1.5">
+                      <BookOpen className="w-4 h-4 text-blue-600" />
+                      <span>直属导师：{activeDossier.mentorName}</span>
+                    </h3>
+                    <div className="text-[11px] text-slate-500 mt-0.5">
+                      {activeDossier.mentorRole} · {activeDossier.mentoringCadence}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowStudyForm((v) => !v)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-md cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    <Plus className="w-3 h-3" />
+                    <span>{showStudyForm ? '收起' : '新增学习项'}</span>
+                  </button>
+                </div>
+
+                {showStudyForm && (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (!newStudyTitle.trim()) return;
+                      onAddStudyItem(activeMetric.member.id, {
+                        title: newStudyTitle.trim(),
+                        sourceCategory: newStudyCategory,
+                        dueLabel: newStudyDue.trim() || '12-20',
+                      });
+                      setNewStudyTitle('');
+                      setShowStudyForm(false);
+                    }}
+                    className="mt-3 p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-2 text-xs"
+                  >
+                    <input
+                      type="text"
+                      required
+                      value={newStudyTitle}
+                      onChange={(e) => setNewStudyTitle(e.target.value)}
+                      placeholder="输入学习课程 / 知识文档标题..."
+                      className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-md"
+                    />
+                    <div className="flex items-center gap-2">
+                      <select
+                        value={newStudyCategory}
+                        onChange={(e) =>
+                          setNewStudyCategory(e.target.value as KnowledgeCategory)
+                        }
+                        className="px-2 py-1.5 bg-white border border-slate-200 rounded-md"
+                      >
+                        <option value="学习库">学习库</option>
+                        <option value="业务">业务</option>
+                        <option value="方法论">方法论</option>
+                        <option value="Agent&skill">Agent&skill</option>
+                        <option value="工程资产">工程资产</option>
+                        <option value="案例库">案例库</option>
+                      </select>
+                      <input
+                        type="text"
+                        value={newStudyDue}
+                        onChange={(e) => setNewStudyDue(e.target.value)}
+                        placeholder="截止 12-20"
+                        className="w-24 px-2 py-1.5 bg-white border border-slate-200 rounded-md font-mono-tabular"
+                      />
+                      <button
+                        type="submit"
+                        className="ml-auto px-3 py-1.5 text-white bg-slate-900 hover:bg-blue-600 rounded-md cursor-pointer"
+                      >
+                        添加
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                <div className="mt-3 divide-y divide-slate-100 border border-slate-200 rounded-lg">
+                  {activeDossier.studyPlan.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => onToggleStudyItem(activeMetric.member.id, item.id)}
+                      className="w-full flex items-start justify-between gap-3 px-3 py-2.5 text-left text-xs hover:bg-slate-50 transition-colors cursor-pointer"
+                    >
+                      <div className="flex items-start gap-2 min-w-0">
+                        {item.done ? (
+                          <CheckSquare className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                        ) : (
+                          <Square className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+                        )}
+                        <div className="min-w-0">
+                          <div
+                            className={`font-medium leading-snug ${
+                              item.done
+                                ? 'line-through text-slate-400'
+                                : 'text-slate-900'
+                            }`}
+                          >
+                            {item.title}
+                          </div>
+                          <div className="text-[11px] text-slate-500 mt-0.5">
+                            来源分类：{item.sourceCategory}
+                          </div>
+                        </div>
+                      </div>
+                      <span className="font-mono-tabular text-[11px] text-slate-500 shrink-0">
+                        {item.dueLabel}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </section>
+
+            {/* Section 6: 实战计划 */}
+            <section
+              className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between"
+              data-dossier-section="practical-plan"
+            >
+              <div>
+                <div className="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
+                  <div>
+                    <div className="text-xs font-semibold text-slate-500">
+                      06 · 实战计划
+                    </div>
+                    <h3 className="text-sm font-semibold text-slate-900 mt-0.5 flex items-center gap-1.5">
+                      <Target className="w-4 h-4 text-amber-600" />
+                      <span>项目实战与验收里程碑</span>
+                    </h3>
+                    <div className="text-[11px] text-slate-500 mt-0.5">
+                      绑定矿区真实交付卡点，在战中练兵与验收通关
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowPracticalForm((v) => !v)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-md cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    <Plus className="w-3 h-3" />
+                    <span>{showPracticalForm ? '收起' : '新增实战项'}</span>
+                  </button>
+                </div>
+
+                {showPracticalForm && (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (!newPracticalTitle.trim()) return;
+                      onAddPracticalItem(activeMetric.member.id, {
+                        title: newPracticalTitle.trim(),
+                        projectId: newPracticalProjectId || undefined,
+                        acceptanceCriteria:
+                          newPracticalCriteria.trim() || '按期完成实战验收并沉淀复盘',
+                        dueLabel: newPracticalDue.trim() || '12-25',
+                      });
+                      setNewPracticalTitle('');
+                      setNewPracticalCriteria('');
+                      setShowPracticalForm(false);
+                    }}
+                    className="mt-3 p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-2 text-xs"
+                  >
+                    <input
+                      type="text"
+                      required
+                      value={newPracticalTitle}
+                      onChange={(e) => setNewPracticalTitle(e.target.value)}
+                      placeholder="输入实战任务标题..."
+                      className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-md"
+                    />
+                    <input
+                      type="text"
+                      value={newPracticalCriteria}
+                      onChange={(e) => setNewPracticalCriteria(e.target.value)}
+                      placeholder="验收标准（如：压测通过率 100%）"
+                      className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-md"
+                    />
+                    <div className="flex items-center gap-2">
+                      <select
+                        value={newPracticalProjectId}
+                        onChange={(e) => setNewPracticalProjectId(e.target.value)}
+                        className="flex-1 px-2 py-1.5 bg-white border border-slate-200 rounded-md"
+                      >
+                        <option value="">通用跨区实战</option>
+                        {projects.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.code} · {p.name}
+                          </option>
+                        ))}
+                      </select>
+                      <input
+                        type="text"
+                        value={newPracticalDue}
+                        onChange={(e) => setNewPracticalDue(e.target.value)}
+                        className="w-20 px-2 py-1.5 bg-white border border-slate-200 rounded-md font-mono-tabular"
+                      />
+                      <button
+                        type="submit"
+                        className="px-3 py-1.5 text-white bg-slate-900 hover:bg-blue-600 rounded-md cursor-pointer"
+                      >
+                        添加
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                <div className="mt-3 divide-y divide-slate-100 border border-slate-200 rounded-lg">
+                  {activeDossier.practicalPlan.map((item) => {
+                    const proj = item.projectId
+                      ? projectMap.get(item.projectId)
+                      : undefined;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() =>
+                          onTogglePracticalItem(activeMetric.member.id, item.id)
+                        }
+                        className="w-full flex items-start justify-between gap-3 px-3 py-2.5 text-left text-xs hover:bg-slate-50 transition-colors cursor-pointer"
+                      >
+                        <div className="flex items-start gap-2 min-w-0">
+                          {item.done ? (
+                            <CheckSquare className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                          ) : (
+                            <Square className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+                          )}
+                          <div className="min-w-0">
+                            <div
+                              className={`font-medium leading-snug ${
+                                item.done
+                                  ? 'line-through text-slate-400'
+                                  : 'text-slate-900'
+                              }`}
+                            >
+                              {item.title}
+                            </div>
+                            <div className="text-[11px] text-slate-500 mt-0.5">
+                              {proj ? `${proj.name} · ` : ''}验收：{item.acceptanceCriteria}
+                            </div>
+                          </div>
+                        </div>
+                        <span className="font-mono-tabular text-[11px] text-slate-500 shrink-0">
+                          {item.dueLabel}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </section>
+          </div>
+
+          {/* Section 7 & Section 8: 成果档案 + 成长评价 */}
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
+            {/* Section 7: 成果档案 */}
+            <section
+              className="xl:col-span-5 bg-white border border-slate-200 rounded-xl p-5"
+              data-dossier-section="achievements"
+            >
+              <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                <div>
+                  <div className="text-xs font-semibold text-slate-500">
+                    07 · 成果档案
+                  </div>
+                  <h3 className="text-sm font-semibold text-slate-900 mt-0.5 flex items-center gap-1.5">
+                    <Award className="w-4 h-4 text-cyan-700" />
+                    <span>交付战果与沉淀资产</span>
+                  </h3>
+                </div>
+                <span className="text-xs font-mono-tabular text-slate-500">
+                  {activeDossier.achievements.length} 项代表作
+                </span>
+              </div>
+
+              <div className="mt-3 space-y-2.5">
+                {activeDossier.achievements.map((ach) => {
+                  const proj = ach.projectId
+                    ? projectMap.get(ach.projectId)
+                    : undefined;
+                  return (
+                    <div
+                      key={ach.id}
+                      className="p-3 rounded-lg border border-slate-200 bg-slate-50/50 text-xs"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="font-semibold text-slate-900 leading-snug">
+                          {ach.title}
+                        </span>
+                        <span className="font-mono-tabular text-[11px] text-slate-500 shrink-0">
+                          {ach.dateLabel}
+                        </span>
+                      </div>
+                      <div className="mt-1 text-[11px] text-cyan-800 font-medium">
+                        量化收益：{ach.impactMetric}
+                      </div>
+                      <div className="mt-1 text-[11px] text-slate-500 flex items-center justify-between">
+                        <span>类型：{ach.type}</span>
+                        {proj && <span>来源：{proj.name}</span>}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {activeMemberGoals.length > 0 && (
+                <div className="mt-4 pt-3 border-t border-slate-100">
+                  <div className="text-xs font-semibold text-slate-700 mb-2 flex items-center gap-1.5">
+                    <FileText className="w-3.5 h-3.5 text-slate-500" />
+                    <span>当前周期核心目标 ({activeMemberGoals.length})</span>
+                  </div>
+                  <div className="space-y-1.5">
+                    {activeMemberGoals.slice(0, 3).map((g) => (
+                      <div
+                        key={g.id}
+                        className="flex items-center justify-between gap-2 text-[11px] px-2.5 py-1.5 rounded bg-slate-50 border border-slate-100"
+                      >
+                        <span className="text-slate-700 truncate">{g.title}</span>
+                        <span className="font-mono-tabular font-semibold text-slate-800 shrink-0">
+                          {g.progressPct}%
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </section>
+
+            {/* Section 8: 成长评价 */}
+            <section
+              className="xl:col-span-7 bg-white border border-slate-200 rounded-xl p-5"
+              data-dossier-section="growth-evaluations"
+            >
+              <div className="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
+                <div>
+                  <div className="text-xs font-semibold text-slate-500">
+                    08 · 成长评价
+                  </div>
+                  <h3 className="text-sm font-semibold text-slate-900 mt-0.5">
+                    导师阶段评语、综合评定与自我复盘
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowEvalForm((v) => !v)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium text-white bg-slate-900 hover:bg-blue-600 rounded-md cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <MessageSquarePlus className="w-3.5 h-3.5" />
+                  <span>{showEvalForm ? '收起评价表' : '新增阶段评价'}</span>
+                </button>
+              </div>
+
+              {showEvalForm && (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!newEvalComment.trim()) return;
+                    onAddEvaluation(activeMetric.member.id, {
+                      dateLabel: new Date().toISOString().slice(0, 10),
+                      evaluator: newEvalEvaluator.trim() || '导师',
+                      stageLabel: newEvalStage.trim() || '阶段评估',
+                      rating: newEvalRating,
+                      comment: newEvalComment.trim(),
+                      selfReflection:
+                        newEvalReflection.trim() || '持续推进能力差距项补齐与知识沉淀。',
+                    });
+                    setNewEvalComment('');
+                    setNewEvalReflection('');
+                    setShowEvalForm(false);
+                  }}
+                  className="mt-3 p-3.5 rounded-lg bg-slate-50 border border-slate-200 space-y-2.5 text-xs"
+                >
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <input
+                      type="text"
+                      value={newEvalStage}
+                      onChange={(e) => setNewEvalStage(e.target.value)}
+                      placeholder="评估阶段（如：12月评估）"
+                      className="px-2.5 py-1.5 bg-white border border-slate-200 rounded-md"
+                    />
+                    <input
+                      type="text"
+                      value={newEvalEvaluator}
+                      onChange={(e) => setNewEvalEvaluator(e.target.value)}
+                      placeholder="评价人"
+                      className="px-2.5 py-1.5 bg-white border border-slate-200 rounded-md"
+                    />
+                    <select
+                      value={newEvalRating}
+                      onChange={(e) =>
+                        setNewEvalRating(
+                          e.target.value as DossierEvaluationItem['rating'],
+                        )
+                      }
+                      className="px-2.5 py-1.5 bg-white border border-slate-200 rounded-md"
+                    >
+                      <option value="超出预期">超出预期</option>
+                      <option value="符合预期">符合预期</option>
+                      <option value="待加强">待加强</option>
+                    </select>
+                  </div>
+                  <textarea
+                    rows={2}
+                    required
+                    value={newEvalComment}
+                    onChange={(e) => setNewEvalComment(e.target.value)}
+                    placeholder="填写导师 / 团队综合评价与改进建议..."
+                    className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-md resize-y"
+                  />
+                  <textarea
+                    rows={2}
+                    value={newEvalReflection}
+                    onChange={(e) => setNewEvalReflection(e.target.value)}
+                    placeholder="填写个人成长复盘与下阶段重点行动..."
+                    className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-md resize-y"
+                  />
+                  <div className="flex justify-end">
+                    <button
+                      type="submit"
+                      className="px-3.5 py-1.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-md cursor-pointer"
+                    >
+                      保存至个人成长档案
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              <div className="mt-3 space-y-3">
+                {activeDossier.evaluations.map((ev) => (
+                  <div
+                    key={ev.id}
+                    className="p-3.5 rounded-lg border border-slate-200 bg-white space-y-2 text-xs"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-slate-900">
+                          {ev.stageLabel}
+                        </span>
+                        <span className="text-slate-400">·</span>
+                        <span className="text-slate-600">评价人：{ev.evaluator}</span>
+                      </div>
+                      <div className="flex items-center gap-2.5 font-mono-tabular">
+                        <span
+                          className={`font-semibold ${RATING_TEXT_COLOR[ev.rating]}`}
+                        >
+                          {ev.rating}
+                        </span>
+                        <span className="text-[11px] text-slate-400">{ev.dateLabel}</span>
+                      </div>
+                    </div>
+
+                    <p className="text-slate-800 leading-relaxed">
+                      <span className="font-semibold text-slate-900">导师评语：</span>
+                      {ev.comment}
+                    </p>
+                    <p className="text-slate-600 leading-relaxed bg-slate-50 p-2.5 rounded border border-slate-100">
+                      <span className="font-semibold text-slate-800">个人复盘：</span>
+                      {ev.selfReflection}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </div>
+
+          {/* Section 9: 晶石获取记录 */}
+          <section
+            className="bg-white border border-slate-200 rounded-xl p-5"
+            data-dossier-section="crystal-records"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
+              <div className="flex flex-wrap items-center gap-4">
+                <div>
+                  <div className="text-xs font-semibold text-slate-500">
+                    09 · 晶石获取记录
+                  </div>
+                  <h3 className="text-sm font-semibold text-slate-900 mt-0.5 flex items-center gap-1.5">
+                    <Gem className="w-4 h-4 text-cyan-600" />
+                    <span>知识晶石入塔明细与产出统计</span>
+                  </h3>
+                </div>
+
+                <div className="flex items-center gap-4 pl-4 border-l border-slate-200 text-xs font-mono-tabular">
+                  <div>
+                    <span className="text-slate-500">累计晶石 </span>
+                    <span className="font-bold text-cyan-700">{totalCrystalsEarned} 颗</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-500">入塔记录 </span>
+                    <span className="font-semibold text-slate-900">{activeCrystalRecords.length} 笔</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-500">高频楼层 </span>
+                    <span className="font-semibold text-slate-900">{topCrystalFloor}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => onNavigateView('knowledge')}
+                  className="px-2.5 py-1 text-[11px] font-medium text-slate-600 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-md cursor-pointer"
+                >
+                  前往知识塔
+                </button>
+                <button
+                  type="button"
+                  data-testid="toggle-crystal-form-btn"
+                  onClick={() => setShowCrystalForm((v) => !v)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium text-white bg-cyan-700 hover:bg-cyan-800 rounded-md cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>{showCrystalForm ? '收起录入' : '记录晶石'}</span>
+                </button>
+              </div>
+            </div>
+
+            {showCrystalForm && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!newCrystalTitle.trim()) return;
+                  const layer = layerMap.get(newCrystalLayerId);
+                  onAddCrystalRecord(activeMetric.member.id, {
+                    date: '2026-12-06',
+                    crystals: Math.max(1, Math.min(10, Number(newCrystalAmount) || 1)),
+                    title: newCrystalTitle.trim(),
+                    layerId: newCrystalLayerId,
+                    layerLabel: layer
+                      ? `${layer.floorNumber}F ${layer.name}`
+                      : '3F 技术资料',
+                    sourceType: newCrystalSource,
+                    projectId: newCrystalProjectId || undefined,
+                    note: newCrystalNote.trim() || undefined,
+                  });
+                  setNewCrystalTitle('');
+                  setNewCrystalNote('');
+                  setNewCrystalAmount(1);
+                  setShowCrystalForm(false);
+                }}
+                className="mt-3 p-3.5 rounded-lg bg-slate-50 border border-slate-200 space-y-2.5 text-xs"
+              >
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-2">
+                  <input
+                    type="text"
+                    required
+                    value={newCrystalTitle}
+                    onChange={(e) => setNewCrystalTitle(e.target.value)}
+                    placeholder="晶石资产标题（如：企微灰度防抖排障 SOP）..."
+                    className="md:col-span-5 px-2.5 py-1.5 bg-white border border-slate-200 rounded-md"
+                  />
+                  <select
+                    value={newCrystalSource}
+                    onChange={(e) =>
+                      setNewCrystalSource(e.target.value as CrystalSourceType)
+                    }
+                    className="md:col-span-2 px-2 py-1.5 bg-white border border-slate-200 rounded-md"
+                  >
+                    {CRYSTAL_SOURCE_TYPES.map((st) => (
+                      <option key={st} value={st}>
+                        {st}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    value={newCrystalLayerId}
+                    onChange={(e) =>
+                      setNewCrystalLayerId(e.target.value as KnowledgeLayerId)
+                    }
+                    className="md:col-span-3 px-2 py-1.5 bg-white border border-slate-200 rounded-md"
+                  >
+                    {knowledgeLayers.map((l) => (
+                      <option key={l.id} value={l.id}>
+                        {l.floorNumber}F {l.name}
+                      </option>
+                    ))}
+                  </select>
+                  <div className="md:col-span-2 flex items-center gap-1.5">
+                    <span className="text-slate-500 shrink-0">晶石</span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={10}
+                      value={newCrystalAmount}
+                      onChange={(e) => setNewCrystalAmount(Number(e.target.value))}
+                      className="w-full px-2 py-1.5 bg-white border border-slate-200 rounded-md font-mono-tabular"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+                  <select
+                    value={newCrystalProjectId}
+                    onChange={(e) => setNewCrystalProjectId(e.target.value)}
+                    className="md:col-span-4 px-2 py-1.5 bg-white border border-slate-200 rounded-md"
+                  >
+                    <option value="">通用跨区资产</option>
+                    {projects.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.code} · {p.name}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="text"
+                    value={newCrystalNote}
+                    onChange={(e) => setNewCrystalNote(e.target.value)}
+                    placeholder="备注 / 收益量化说明（可选）"
+                    className="md:col-span-6 px-2.5 py-1.5 bg-white border border-slate-200 rounded-md"
+                  />
+                  <button
+                    type="submit"
+                    className="md:col-span-2 px-3 py-1.5 text-white bg-slate-900 hover:bg-cyan-700 rounded-md cursor-pointer"
+                  >
+                    确认入档
+                  </button>
+                </div>
+              </form>
+            )}
+
+            <div className="mt-3 overflow-x-auto border border-slate-200 rounded-lg">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-medium">
+                    <th className="py-2.5 px-3 whitespace-nowrap">获取日期</th>
+                    <th className="py-2.5 px-3 whitespace-nowrap">来源</th>
+                    <th className="py-2.5 px-3 whitespace-nowrap">晶石数</th>
+                    <th className="py-2.5 px-3 whitespace-nowrap">入塔楼层</th>
+                    <th className="py-2.5 px-3">资产标题与备注</th>
+                    <th className="py-2.5 px-3 whitespace-nowrap">关联矿区</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {activeCrystalRecords.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="py-6 text-center text-slate-400">
+                        暂无晶石获取记录
+                      </td>
+                    </tr>
+                  ) : (
+                    activeCrystalRecords.map((rec) => {
+                      const proj = rec.projectId
+                        ? projectMap.get(rec.projectId)
+                        : undefined;
+                      return (
+                        <tr key={rec.id} className="hover:bg-slate-50/70">
+                          <td className="py-2.5 px-3 font-mono-tabular text-slate-500 whitespace-nowrap">
+                            {rec.date}
+                          </td>
+                          <td className="py-2.5 px-3 font-medium text-slate-700 whitespace-nowrap">
+                            {rec.sourceType}
+                          </td>
+                          <td className="py-2.5 px-3 font-mono-tabular font-bold text-cyan-700 whitespace-nowrap">
+                            +{rec.crystals}
+                          </td>
+                          <td className="py-2.5 px-3 font-mono-tabular text-slate-700 whitespace-nowrap">
+                            {rec.layerLabel}
+                          </td>
+                          <td className="py-2.5 px-3">
+                            <div className="font-medium text-slate-900">{rec.title}</div>
+                            {rec.note && (
+                              <div className="text-[11px] text-slate-500 mt-0.5">
+                                {rec.note}
+                              </div>
+                            )}
+                          </td>
+                          <td className="py-2.5 px-3 text-slate-600 whitespace-nowrap">
+                            {proj ? proj.name : '跨区通用'}
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* TAB 4: 调度记录 */}
+      {activeTab === 'logs' && (
+        <DispatchLogsView logs={dispatchLogs} onRevertDispatch={onRevertDispatch} />
+      )}
+    </div>
+  );
+}

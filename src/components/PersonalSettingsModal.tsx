@@ -1,0 +1,1013 @@
+import React, { useEffect, useState } from 'react';
+import {
+  Bell,
+  Check,
+  Compass,
+  Copy,
+  Download,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Lock,
+  RefreshCw,
+  RotateCcw,
+  ShieldCheck,
+  Sliders,
+  Terminal,
+  User,
+  X,
+} from 'lucide-react';
+import {
+  AiReportStyle,
+  AuthUser,
+  FdeMember,
+  PerspectiveMode,
+  UserSettings,
+  WorkMode,
+  WorkbenchView,
+} from '../types/fde';
+import { DEFAULT_USER_SETTINGS } from '../data/initialFdeState';
+
+export interface SaveProfilePatch {
+  name: string;
+  email: string;
+  department: string;
+  workspaceName: string;
+  wecomBound: boolean;
+  phone?: string;
+  title?: string;
+  bio?: string;
+  avatarColor?: string;
+  memberMode?: WorkMode;
+  memberCapacityHours?: number;
+}
+
+interface PersonalSettingsModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  currentUser: AuthUser;
+  linkedMember?: FdeMember;
+  settings: UserSettings;
+  onSaveProfile: (patch: SaveProfilePatch) => void;
+  onSaveSettings: (next: UserSettings) => void;
+  onTriggerTestNotification?: () => void;
+  onLocateSelfInCockpit?: () => void;
+  onNotify: (text: string) => void;
+}
+
+type SettingsTab = 'profile' | 'workspace' | 'notifications' | 'mcp' | 'security';
+
+const AVATAR_SWATCHES = [
+  { hex: '#0f172a', label: '深岩黑' },
+  { hex: '#1d4ed8', label: '钴蓝' },
+  { hex: '#4338ca', label: '靛紫' },
+  { hex: '#047857', label: '翡翠绿' },
+  { hex: '#b45309', label: '琥珀金' },
+  { hex: '#0e7490', label: '青瓷蓝' },
+];
+
+interface MockSessionItem {
+  id: string;
+  device: string;
+  location: string;
+  lastActive: string;
+  current?: boolean;
+}
+
+const INITIAL_MOCK_SESSIONS: MockSessionItem[] = [
+  {
+    id: 'sess-current',
+    device: 'Chrome 131 · macOS',
+    location: '上海 · 内网办公区',
+    lastActive: '当前在线',
+    current: true,
+  },
+  {
+    id: 'sess-wecom',
+    device: '企业微信移动端 · iOS',
+    location: '上海 · 移动办公',
+    lastActive: '2 小时前',
+  },
+  {
+    id: 'sess-cursor',
+    device: 'Cursor MCP Client',
+    location: '本地开发机 stdio',
+    lastActive: '今天 14:20',
+  },
+];
+
+export function PersonalSettingsModal({
+  isOpen,
+  onClose,
+  currentUser,
+  linkedMember,
+  settings,
+  onSaveProfile,
+  onSaveSettings,
+  onTriggerTestNotification,
+  onLocateSelfInCockpit,
+  onNotify,
+}: PersonalSettingsModalProps) {
+  const [activeTab, setActiveTab] = useState<SettingsTab>('profile');
+
+  // Profile fields
+  const [name, setName] = useState(currentUser.name);
+  const [email, setEmail] = useState(currentUser.email);
+  const [phone, setPhone] = useState(currentUser.phone ?? '');
+  const [title, setTitle] = useState(currentUser.title ?? currentUser.roleLabel);
+  const [department, setDepartment] = useState(currentUser.department);
+  const [workspaceName, setWorkspaceName] = useState(currentUser.workspaceName);
+  const [bio, setBio] = useState(currentUser.bio ?? '');
+  const [avatarColor, setAvatarColor] = useState(currentUser.avatarColor ?? '#0f172a');
+  const [wecomBound, setWecomBound] = useState(Boolean(currentUser.wecomBound));
+  const [memberMode, setMemberMode] = useState<WorkMode>(
+    linkedMember?.mode ?? '现场驻场',
+  );
+  const [capacityHours, setCapacityHours] = useState<number>(
+    linkedMember?.capacityHours ?? 40,
+  );
+
+  // Preferences fields
+  const [prefState, setPrefState] = useState<UserSettings>({
+    ...DEFAULT_USER_SETTINGS,
+    ...settings,
+  });
+
+  // MCP & Security local state
+  const [showToken, setShowToken] = useState(false);
+  const [copiedKey, setCopiedKey] = useState<'token' | 'mcp' | null>(null);
+  const [oldPassword, setOldPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [sessions, setSessions] = useState<MockSessionItem[]>(INITIAL_MOCK_SESSIONS);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setName(currentUser.name);
+    setEmail(currentUser.email);
+    setPhone(currentUser.phone ?? '');
+    setTitle(currentUser.title ?? currentUser.roleLabel);
+    setDepartment(currentUser.department);
+    setWorkspaceName(currentUser.workspaceName);
+    setBio(currentUser.bio ?? '');
+    setAvatarColor(currentUser.avatarColor ?? '#0f172a');
+    setWecomBound(Boolean(currentUser.wecomBound));
+    setMemberMode(linkedMember?.mode ?? '现场驻场');
+    setCapacityHours(linkedMember?.capacityHours ?? 40);
+    setPrefState({ ...DEFAULT_USER_SETTINGS, ...settings });
+  }, [isOpen, currentUser, linkedMember, settings]);
+
+  if (!isOpen) return null;
+
+  const handleSaveAll = () => {
+    onSaveProfile({
+      name: name.trim() || currentUser.name,
+      email: email.trim() || currentUser.email,
+      department: department.trim() || currentUser.department,
+      workspaceName: workspaceName.trim() || currentUser.workspaceName,
+      wecomBound,
+      phone: phone.trim(),
+      title: title.trim(),
+      bio: bio.trim(),
+      avatarColor,
+      memberMode: linkedMember ? memberMode : undefined,
+      memberCapacityHours: linkedMember ? capacityHours : undefined,
+    });
+    onSaveSettings(prefState);
+    onClose();
+  };
+
+  const handleRotateMcpToken = () => {
+    const suffix = `${Math.random().toString(16).slice(2, 8)}${Math.random()
+      .toString(16)
+      .slice(2, 8)}`;
+    const nextToken = `fde_pat_2026_${suffix}`;
+    setPrefState((p) => ({ ...p, mcpPersonalToken: nextToken }));
+    onNotify('已重新签发个人 MCP Access Token，请保存设置后同步至本地客户端');
+  };
+
+  const handleCopyText = (text: string, key: 'token' | 'mcp', message: string) => {
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      void navigator.clipboard.writeText(text);
+    }
+    setCopiedKey(key);
+    window.setTimeout(() => setCopiedKey((p) => (p === key ? null : p)), 1800);
+    onNotify(message);
+  };
+
+  const mcpSnippetJson = JSON.stringify(
+    {
+      mcpServers: {
+        'fde-ops-workbench': {
+          command: 'npx',
+          args: ['-y', '@fde-ops/mcp-server@latest'],
+          env: {
+            FDE_API_TOKEN: prefState.mcpPersonalToken,
+            FDE_USER_EMAIL: email || currentUser.email,
+            FDE_AUTO_APPROVE_READ: String(prefState.mcpAutoApproveRead),
+          },
+        },
+      },
+    },
+    null,
+    2,
+  );
+
+  const handleChangePassword = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!oldPassword.trim() || newPassword.trim().length < 6) {
+      onNotify('请输入当前密码，且新密码长度不少于 6 位');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      onNotify('两次输入的新密码不一致');
+      return;
+    }
+    setOldPassword('');
+    setNewPassword('');
+    setConfirmPassword('');
+    onNotify('登录密码已更新（Mock 安全校验通过）');
+  };
+
+  const handleExportSettingsJson = () => {
+    const bundle = {
+      profile: {
+        name,
+        email,
+        phone,
+        title,
+        department,
+        workspaceName,
+        avatarColor,
+        wecomBound,
+      },
+      settings: prefState,
+    };
+    const json = JSON.stringify(bundle, null, 2);
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      void navigator.clipboard.writeText(json);
+    }
+    onNotify('已复制个人配置 JSON 快照到剪贴板');
+  };
+
+  const maskedToken = prefState.mcpPersonalToken
+    ? `${prefState.mcpPersonalToken.slice(0, 12)}••••••••${prefState.mcpPersonalToken.slice(-4)}`
+    : '未签发';
+
+  const navTabs: Array<{
+    id: SettingsTab;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }> = [
+    { id: 'profile', label: '个人档案与工位', icon: User },
+    { id: 'workspace', label: '工作台与交互', icon: Sliders },
+    { id: 'notifications', label: '通知与日报提醒', icon: Bell },
+    { id: 'mcp', label: 'MCP 与 AI 协同', icon: Terminal },
+    { id: 'security', label: '安全与数据管理', icon: Lock },
+  ];
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="personal-settings-title"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-3xl bg-white border border-slate-200 rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+        onClick={(e) => e.stopPropagation()}
+        data-testid="personal-settings-modal"
+      >
+        {/* Header */}
+        <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <span
+              className="w-9 h-9 rounded-lg text-white text-sm font-bold flex items-center justify-center shrink-0"
+              style={{ backgroundColor: avatarColor }}
+            >
+              {(name || currentUser.name).slice(0, 1)}
+            </span>
+            <div className="min-w-0">
+              <h3 id="personal-settings-title" className="text-base font-semibold text-slate-900">
+                个人设置
+              </h3>
+              <div className="text-xs text-slate-500 font-mono-tabular truncate">
+                {name || currentUser.name} · {currentUser.roleLabel} · {email || currentUser.email}
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="关闭个人设置"
+            className="p-1.5 text-slate-400 hover:text-slate-700 rounded cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Body: Left Rail + Content */}
+        <div className="flex-1 min-h-0 flex flex-col sm:flex-row">
+          {/* Side Navigation */}
+          <nav
+            aria-label="个人设置分类"
+            className="sm:w-48 shrink-0 border-b sm:border-b-0 sm:border-r border-slate-200 bg-slate-50/70 p-2.5 flex sm:flex-col gap-1 overflow-x-auto"
+          >
+            {navTabs.map((t) => {
+              const Icon = t.icon;
+              const active = activeTab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  data-settings-tab={t.id}
+                  onClick={() => setActiveTab(t.id)}
+                  className={`flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer text-left ${
+                    active
+                      ? 'bg-slate-900 text-white'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  <span>{t.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Content Panel */}
+          <div className="flex-1 p-5 overflow-y-auto text-xs space-y-4">
+            {activeTab === 'profile' && (
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
+                  <div>
+                    <div className="font-semibold text-slate-800">头像徽章色</div>
+                    <div className="text-[11px] text-slate-500 mt-0.5">
+                      同步更新右上角账号徽章配色
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {AVATAR_SWATCHES.map((sw) => (
+                      <button
+                        key={sw.hex}
+                        type="button"
+                        aria-label={`选择头像色 ${sw.label}`}
+                        onClick={() => setAvatarColor(sw.hex)}
+                        className={`w-6 h-6 rounded-md cursor-pointer transition-transform ${
+                          avatarColor === sw.hex
+                            ? 'ring-2 ring-offset-2 ring-blue-600 scale-110'
+                            : 'hover:scale-105'
+                        }`}
+                        style={{ backgroundColor: sw.hex }}
+                      />
+                    ))}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <label className="block space-y-1">
+                    <span className="font-medium text-slate-700">显示姓名 *</span>
+                    <input
+                      type="text"
+                      required
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="font-medium text-slate-700">工作邮箱 *</span>
+                    <input
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
+                    />
+                  </label>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <label className="block space-y-1">
+                    <span className="font-medium text-slate-700">岗位头衔</span>
+                    <input
+                      type="text"
+                      value={title}
+                      onChange={(e) => setTitle(e.target.value)}
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="font-medium text-slate-700">联系电话 / 企微手机</span>
+                    <input
+                      type="text"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      className="w-full px-3 py-2 font-mono-tabular bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
+                    />
+                  </label>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <label className="block space-y-1">
+                    <span className="font-medium text-slate-700">所属部门</span>
+                    <input
+                      type="text"
+                      value={department}
+                      onChange={(e) => setDepartment(e.target.value)}
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="font-medium text-slate-700">所属工作空间</span>
+                    <input
+                      type="text"
+                      value={workspaceName}
+                      onChange={(e) => setWorkspaceName(e.target.value)}
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
+                    />
+                  </label>
+                </div>
+
+                <label className="block space-y-1">
+                  <span className="font-medium text-slate-700">个人专注方向 / 简介</span>
+                  <textarea
+                    rows={2}
+                    value={bio}
+                    onChange={(e) => setBio(e.target.value)}
+                    placeholder="填写当前主责方向或协同专长..."
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
+                  />
+                </label>
+
+                {linkedMember && (
+                  <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="font-semibold text-slate-900">
+                        驾驶舱联动工位（{linkedMember.name} · {linkedMember.moleTitle}）
+                      </div>
+                      {onLocateSelfInCockpit && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onClose();
+                            onLocateSelfInCockpit();
+                          }}
+                          className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:underline cursor-pointer"
+                        >
+                          <Compass className="w-3 h-3" />
+                          <span>定位我的工位</span>
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="text-[11px] font-mono-tabular text-slate-500">
+                      矿区：{linkedMember.homeZone} · 专长：{linkedMember.specialty}
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <label className="block space-y-1">
+                        <span className="font-medium text-slate-700">当前工作模式</span>
+                        <select
+                          value={memberMode}
+                          onChange={(e) => setMemberMode(e.target.value as WorkMode)}
+                          className="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-lg cursor-pointer"
+                        >
+                          <option value="现场驻场">现场驻场</option>
+                          <option value="远程联调">远程联调</option>
+                          <option value="机动支持">机动支持</option>
+                        </select>
+                      </label>
+                      <label className="block space-y-1">
+                        <span className="font-medium text-slate-700">周额定负荷工时 (h)</span>
+                        <input
+                          type="number"
+                          min={20}
+                          max={60}
+                          value={capacityHours}
+                          onChange={(e) =>
+                            setCapacityHours(
+                              Math.max(20, Math.min(60, Number(e.target.value) || 40)),
+                            )
+                          }
+                          className="w-full px-2.5 py-2 font-mono-tabular bg-white border border-slate-300 rounded-lg"
+                        />
+                      </label>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {activeTab === 'workspace' && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <label className="block space-y-1">
+                    <span className="font-medium text-slate-700">登录后默认首页</span>
+                    <select
+                      value={prefState.defaultView}
+                      onChange={(e) =>
+                        setPrefState((p) => ({
+                          ...p,
+                          defaultView: e.target.value as WorkbenchView,
+                        }))
+                      }
+                      className="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-lg cursor-pointer"
+                    >
+                      <option value="cockpit">驾驶舱</option>
+                      <option value="requirements">需求</option>
+                      <option value="goals">目标</option>
+                      <option value="reports">日报</option>
+                      <option value="projects">项目</option>
+                      <option value="knowledge">知识</option>
+                      <option value="members">成员</option>
+                      <option value="performance">绩效</option>
+                      <option value="issue">Issue</option>
+                      <option value="help">帮助</option>
+                    </select>
+                  </label>
+
+                  <label className="block space-y-1">
+                    <span className="font-medium text-slate-700">驾驶舱默认视角</span>
+                    <select
+                      value={prefState.defaultPerspective}
+                      onChange={(e) =>
+                        setPrefState((p) => ({
+                          ...p,
+                          defaultPerspective: e.target.value as PerspectiveMode,
+                        }))
+                      }
+                      className="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-lg cursor-pointer"
+                    >
+                      <option value="isometric">2.5D 等距全景</option>
+                      <option value="projects">项目矩阵视角</option>
+                      <option value="workload">成员负荷视角</option>
+                      <option value="blueprint">工程蓝图视角</option>
+                    </select>
+                  </label>
+                </div>
+
+                <div className="p-3.5 border border-slate-200 rounded-lg space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="font-medium text-slate-800">负荷过载预警阈值</span>
+                    <span className="font-mono-tabular font-bold text-blue-700">
+                      {prefState.overloadThresholdPct}%
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={80}
+                    max={130}
+                    step={5}
+                    value={prefState.overloadThresholdPct}
+                    onChange={(e) =>
+                      setPrefState((p) => ({
+                        ...p,
+                        overloadThresholdPct: Number(e.target.value) || 100,
+                      }))
+                    }
+                    className="w-full accent-slate-900 cursor-pointer"
+                  />
+                  <div className="flex justify-between text-[11px] font-mono-tabular text-slate-400">
+                    <span>80% 提前预警</span>
+                    <span>100% 标准满载</span>
+                    <span>130% 极限容忍</span>
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <span className="block font-medium text-slate-700">
+                    AI 日报与摘要提取粒度
+                  </span>
+                  <div className="grid grid-cols-3 gap-2">
+                    {(
+                      [
+                        { id: 'concise', label: '精简要点' },
+                        { id: 'detailed', label: '完整结构化' },
+                        { id: 'executive', label: '管理层汇报' },
+                      ] as Array<{ id: AiReportStyle; label: string }>
+                    ).map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() =>
+                          setPrefState((p) => ({ ...p, aiReportStyle: opt.id }))
+                        }
+                        className={`px-3 py-2 text-xs font-medium rounded-lg border cursor-pointer transition-colors ${
+                          prefState.aiReportStyle === opt.id
+                            ? 'bg-slate-900 text-white border-slate-900'
+                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="p-3.5 border border-slate-200 rounded-lg space-y-2.5">
+                  <label className="flex items-center justify-between gap-3 cursor-pointer">
+                    <span className="text-slate-700">启动后自动开启实时态势模拟</span>
+                    <input
+                      type="checkbox"
+                      checked={prefState.autoLiveStreaming}
+                      onChange={(e) =>
+                        setPrefState((p) => ({ ...p, autoLiveStreaming: e.target.checked }))
+                      }
+                      className="rounded border-slate-300 text-blue-600"
+                    />
+                  </label>
+                  <label className="flex items-center justify-between gap-3 cursor-pointer">
+                    <span className="text-slate-700">高密紧凑工作台排布模式</span>
+                    <input
+                      type="checkbox"
+                      checked={prefState.compactDensity}
+                      onChange={(e) =>
+                        setPrefState((p) => ({ ...p, compactDensity: e.target.checked }))
+                      }
+                      className="rounded border-slate-300 text-blue-600"
+                    />
+                  </label>
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'notifications' && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <label className="block space-y-1">
+                    <span className="font-medium text-slate-700">每日日报提醒时间</span>
+                    <input
+                      type="time"
+                      value={prefState.dailyReportReminderTime}
+                      onChange={(e) =>
+                        setPrefState((p) => ({
+                          ...p,
+                          dailyReportReminderTime: e.target.value,
+                        }))
+                      }
+                      className="w-full px-2.5 py-2 font-mono-tabular bg-slate-50 border border-slate-200 rounded-lg"
+                    />
+                  </label>
+                  <div className="flex items-end">
+                    <button
+                      type="button"
+                      data-testid="send-test-notification-btn"
+                      onClick={() => {
+                        onTriggerTestNotification?.();
+                      }}
+                      className="w-full px-3 py-2 text-xs font-medium text-slate-800 bg-slate-50 hover:bg-slate-100 border border-slate-300 rounded-lg cursor-pointer"
+                    >
+                      发送一条测试提醒到通知中心
+                    </button>
+                  </div>
+                </div>
+
+                <div className="p-3.5 border border-slate-200 rounded-lg space-y-3">
+                  <div className="font-semibold text-slate-900">消息触达渠道</div>
+                  <label className="flex items-center justify-between gap-3 cursor-pointer">
+                    <span className="text-slate-700">
+                      站内消息通知中心（需求指派 / 目标变更 / 绩效 / SLA 预警）
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={prefState.notifyInApp}
+                      onChange={(e) =>
+                        setPrefState((p) => ({ ...p, notifyInApp: e.target.checked }))
+                      }
+                      className="rounded border-slate-300 text-blue-600"
+                    />
+                  </label>
+                  <label className="flex items-center justify-between gap-3 cursor-pointer">
+                    <span className="text-slate-700">
+                      企业微信交互卡片实时推送（联动蜂一 / 蜂三）
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={prefState.notifyWecom}
+                      onChange={(e) =>
+                        setPrefState((p) => ({ ...p, notifyWecom: e.target.checked }))
+                      }
+                      className="rounded border-slate-300 text-blue-600"
+                    />
+                  </label>
+                  <label className="flex items-center justify-between gap-3 cursor-pointer">
+                    <span className="text-slate-700">
+                      每日 19:30 发送团队日报与风险汇总邮件
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={prefState.notifyEmailDigest}
+                      onChange={(e) =>
+                        setPrefState((p) => ({
+                          ...p,
+                          notifyEmailDigest: e.target.checked,
+                        }))
+                      }
+                      className="rounded border-slate-300 text-blue-600"
+                    />
+                  </label>
+                  <label className="flex items-center justify-between gap-3 cursor-pointer">
+                    <span className="text-slate-700">
+                      项目进入高危 SLA 倒计时时高亮顶部提醒
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={prefState.soundAlertOnSla}
+                      onChange={(e) =>
+                        setPrefState((p) => ({
+                          ...p,
+                          soundAlertOnSla: e.target.checked,
+                        }))
+                      }
+                      className="rounded border-slate-300 text-blue-600"
+                    />
+                  </label>
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'mcp' && (
+              <div className="space-y-4">
+                <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-slate-900 inline-flex items-center gap-1.5">
+                      <KeyRound className="w-3.5 h-3.5 text-blue-600" />
+                      <span>个人 MCP Access Token (Mock)</span>
+                    </span>
+                    <span className="font-mono-tabular text-[11px] text-slate-500">
+                      权限等级：{currentUser.roleLabel}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <code className="flex-1 min-w-[200px] px-2.5 py-1.5 bg-white border border-slate-200 rounded-md font-mono text-[11px] text-slate-800 truncate">
+                      {showToken ? prefState.mcpPersonalToken : maskedToken}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={() => setShowToken((v) => !v)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white border border-slate-300 hover:bg-slate-100 rounded-md text-[11px] cursor-pointer"
+                    >
+                      {showToken ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                      <span>{showToken ? '隐藏' : '明文'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleCopyText(
+                          prefState.mcpPersonalToken,
+                          'token',
+                          '已复制个人 MCP Token',
+                        )
+                      }
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white border border-slate-300 hover:bg-slate-100 rounded-md text-[11px] cursor-pointer"
+                    >
+                      {copiedKey === 'token' ? (
+                        <Check className="w-3 h-3 text-emerald-600" />
+                      ) : (
+                        <Copy className="w-3 h-3" />
+                      )}
+                      <span>复制</span>
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="rotate-mcp-token-btn"
+                      onClick={handleRotateMcpToken}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-slate-900 text-white hover:bg-blue-600 rounded-md text-[11px] cursor-pointer"
+                    >
+                      <RefreshCw className="w-3 h-3" />
+                      <span>重置令牌</span>
+                    </button>
+                  </div>
+
+                  <label className="flex items-center justify-between gap-3 pt-1 cursor-pointer">
+                    <span className="text-slate-700">
+                      允许智能体自动执行只读查询类 MCP 工具（免人工弹窗确认）
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={prefState.mcpAutoApproveRead}
+                      onChange={(e) =>
+                        setPrefState((p) => ({
+                          ...p,
+                          mcpAutoApproveRead: e.target.checked,
+                        }))
+                      }
+                      className="rounded border-slate-300 text-blue-600"
+                    />
+                  </label>
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-slate-800">
+                      专属客户端配置片段 (.cursor/mcp.json)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleCopyText(
+                          mcpSnippetJson,
+                          'mcp',
+                          '已复制专属 MCP 配置 JSON',
+                        )
+                      }
+                      className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:underline cursor-pointer"
+                    >
+                      {copiedKey === 'mcp' ? (
+                        <Check className="w-3 h-3 text-emerald-600" />
+                      ) : (
+                        <Copy className="w-3 h-3" />
+                      )}
+                      <span>{copiedKey === 'mcp' ? '已复制' : '复制配置'}</span>
+                    </button>
+                  </div>
+                  <pre className="p-3 rounded-lg bg-slate-900 text-slate-100 text-[11px] font-mono overflow-x-auto leading-relaxed">
+                    {mcpSnippetJson}
+                  </pre>
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'security' && (
+              <div className="space-y-4">
+                <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg space-y-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-start gap-2.5">
+                      <ShieldCheck className="w-4 h-4 text-blue-600 mt-0.5 shrink-0" />
+                      <div>
+                        <div className="font-semibold text-slate-900">企业微信账号绑定</div>
+                        <div className="text-slate-500 mt-0.5">
+                          {wecomBound
+                            ? '已绑定企业微信工作台，可接收交互式日报提醒与审批卡片'
+                            : '尚未绑定企业微信账号'}
+                        </div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setWecomBound((v) => !v)}
+                      className={`px-3 py-1.5 text-xs font-medium rounded-lg border cursor-pointer shrink-0 ${
+                        wecomBound
+                          ? 'text-slate-700 bg-white border-slate-300 hover:bg-slate-100'
+                          : 'text-white bg-blue-600 border-blue-600 hover:bg-blue-700'
+                      }`}
+                    >
+                      {wecomBound ? '解除绑定' : '立即绑定'}
+                    </button>
+                  </div>
+
+                  {wecomBound && (
+                    <label className="block space-y-1">
+                      <span className="text-[11px] font-medium text-slate-600">
+                        企微卡片路由别名
+                      </span>
+                      <input
+                        type="text"
+                        value={prefState.wecomWebhookAlias}
+                        onChange={(e) =>
+                          setPrefState((p) => ({
+                            ...p,
+                            wecomWebhookAlias: e.target.value,
+                          }))
+                        }
+                        className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-md font-mono text-[11px]"
+                      />
+                    </label>
+                  )}
+                </div>
+
+                <form
+                  onSubmit={handleChangePassword}
+                  className="p-3.5 border border-slate-200 rounded-lg space-y-3"
+                >
+                  <div className="font-semibold text-slate-900">修改登录密码（Mock）</div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <input
+                      type="password"
+                      value={oldPassword}
+                      onChange={(e) => setOldPassword(e.target.value)}
+                      placeholder="当前密码"
+                      className="px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
+                    />
+                    <input
+                      type="password"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="新密码（至少 6 位）"
+                      className="px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
+                    />
+                    <input
+                      type="password"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      placeholder="确认新密码"
+                      className="px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className="px-3.5 py-1.5 text-xs font-medium text-slate-800 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
+                  >
+                    更新密码
+                  </button>
+                </form>
+
+                {/* Active Sessions */}
+                <div className="p-3.5 border border-slate-200 rounded-lg space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-slate-900">
+                      活跃登录会话 ({sessions.length})
+                    </span>
+                    {sessions.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSessions((prev) => prev.filter((s) => s.current));
+                          onNotify('已注销除当前设备外的所有其他登录会话');
+                        }}
+                        className="text-[11px] font-medium text-red-600 hover:underline cursor-pointer"
+                      >
+                        踢出其他设备
+                      </button>
+                    )}
+                  </div>
+                  <div className="divide-y divide-slate-100">
+                    {sessions.map((s) => (
+                      <div
+                        key={s.id}
+                        className="py-2 flex items-center justify-between gap-2 text-[11px]"
+                      >
+                        <div>
+                          <div className="font-medium text-slate-800">{s.device}</div>
+                          <div className="text-slate-500 font-mono-tabular">
+                            {s.location} · {s.lastActive}
+                          </div>
+                        </div>
+                        {!s.current && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSessions((prev) => prev.filter((item) => item.id !== s.id))
+                            }
+                            className="px-2 py-1 text-slate-600 hover:text-red-600 border border-slate-200 rounded cursor-pointer"
+                          >
+                            下线
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Config Export & Reset */}
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={handleExportSettingsJson}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>导出个人配置 JSON</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPrefState(DEFAULT_USER_SETTINGS);
+                      onNotify('已恢复工作台默认偏好（点击「保存设置」生效）');
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-50 border border-slate-200 rounded-lg cursor-pointer"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>恢复默认偏好</span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="px-5 py-3.5 border-t border-slate-200 flex items-center justify-end gap-2 bg-white shrink-0">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg cursor-pointer"
+          >
+            取消
+          </button>
+          <button
+            type="button"
+            data-testid="save-personal-settings-btn"
+            onClick={handleSaveAll}
+            className="px-4 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg cursor-pointer"
+          >
+            保存设置
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

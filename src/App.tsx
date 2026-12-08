@@ -1,0 +1,3549 @@
+import React, {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { createPortal } from 'react-dom';
+import {
+  ArrowDownWideNarrow,
+  ArrowRightLeft,
+  Award,
+  Bell,
+  BookOpen,
+  ChevronDown,
+  Compass,
+  FilePlus2,
+  FileText,
+  FolderKanban,
+  GitPullRequest,
+  HelpCircle,
+  Inbox,
+  LogOut,
+  Menu,
+  Pause,
+  Play,
+  RotateCcw,
+  Settings,
+  Target,
+  Users,
+  X,
+} from 'lucide-react';
+import {
+  DEFAULT_USER_SETTINGS,
+  INITIAL_AI_AGENTS,
+  INITIAL_DAILY_REPORTS,
+  INITIAL_DISPATCH_LOGS,
+  INITIAL_ISSUES,
+  INITIAL_KNOWLEDGE_TOWER_LAYERS,
+  INITIAL_MEMBERS,
+  INITIAL_MEMBER_DOSSIERS,
+  INITIAL_MONTHLY_PERFORMANCE_RECORDS,
+  INITIAL_NOTIFICATIONS,
+  INITIAL_OKR_NODES,
+  INITIAL_PROBATION_PLANS,
+  INITIAL_PROJECTS,
+  INITIAL_REQUIREMENTS,
+  INITIAL_TASKS,
+  INITIAL_VACANT_BP_SLOTS,
+  INITIAL_WORK_GOALS,
+  MOCK_AUTH_ACCOUNTS,
+} from './data/initialFdeState';
+import {
+  AiAgentWorker,
+  AppNotification,
+  AuthUser,
+  CrystalAcquisitionRecord,
+  CrystalShipment,
+  DailyReportEntry,
+  DispatchRecord,
+  DossierEvaluationItem,
+  FdeMember,
+  FdeProject,
+  FdeTask,
+  GlobalContextMenuState,
+  GoalStatus,
+  KnowledgeCategory,
+  KnowledgeLayerId,
+  KnowledgeTowerLayer,
+  MemberDossier,
+  MemberProbationPlan,
+  MonthlyPerformanceRecord,
+  NotificationCategory,
+  OkrCanvasNode,
+  OpenGlobalContextMenuFn,
+  PerspectiveMode,
+  ProjectIssue,
+  RawRequirement,
+  SelectedEntity,
+  SpatialEvent,
+  TransferBeam,
+  UserSettings,
+  VacantBpSlot,
+  WorkGoal,
+  WorkMode,
+  WorkbenchView,
+} from './types/fde';
+import type {
+  NewRequirementPayload,
+  PlanNewGoalPayload,
+} from './components/RequirementsWorkbenchView';
+import type { NewIssuePayload } from './components/IssueWorkbenchView';
+import type { SaveProfilePatch } from './components/PersonalSettingsModal';
+import {
+  clearAllPersistedState,
+  loadPersistedState,
+  savePersistedState,
+} from './utils/storage';
+import {
+  CockpitKpiKey,
+  computeBottlenecks,
+  computeCockpitUrgencyScores,
+  computeMemberMetrics,
+  computeWeightedPerformance,
+  evaluateKnowledgeLayerMaintenance,
+} from './utils/fdeMetrics';
+import { IsometricCockpitStage } from './components/IsometricCockpitStage';
+import { RealtimeChartsPanel } from './components/RealtimeChartsPanel';
+import { InspectorPanel } from './components/InspectorPanel';
+import { DailyReportMonitorPanel } from './components/DailyReportMonitorPanel';
+import { CockpitCommandMatrix } from './components/CockpitCommandMatrix';
+
+const DispatchModal = lazy(() =>
+  import('./components/DispatchModal').then((m) => ({ default: m.DispatchModal })),
+);
+const DailyReportModal = lazy(() =>
+  import('./components/DailyReportModal').then((m) => ({ default: m.DailyReportModal })),
+);
+const DailyReportsView = lazy(() =>
+  import('./components/DailyReportsView').then((m) => ({
+    default: m.DailyReportsView,
+  })),
+);
+const ProjectsMatrixView = lazy(() =>
+  import('./components/SecondaryWorkbenchViews').then((m) => ({
+    default: m.ProjectsMatrixView,
+  })),
+);
+const GoalsWorkbenchView = lazy(() =>
+  import('./components/GoalsWorkbenchView').then((m) => ({
+    default: m.GoalsWorkbenchView,
+  })),
+);
+const KnowledgeBaseView = lazy(() =>
+  import('./components/KnowledgeBaseView').then((m) => ({
+    default: m.KnowledgeBaseView,
+  })),
+);
+const MembersWorkbenchView = lazy(() =>
+  import('./components/MembersWorkbenchView').then((m) => ({
+    default: m.MembersWorkbenchView,
+  })),
+);
+const RequirementsWorkbenchView = lazy(() =>
+  import('./components/RequirementsWorkbenchView').then((m) => ({
+    default: m.RequirementsWorkbenchView,
+  })),
+);
+const AuthScreen = lazy(() =>
+  import('./components/AuthScreen').then((m) => ({
+    default: m.AuthScreen,
+  })),
+);
+const PersonalSettingsModal = lazy(() =>
+  import('./components/PersonalSettingsModal').then((m) => ({
+    default: m.PersonalSettingsModal,
+  })),
+);
+const NotificationCenterPanel = lazy(() =>
+  import('./components/NotificationCenterPanel').then((m) => ({
+    default: m.NotificationCenterPanel,
+  })),
+);
+const HelpManualView = lazy(() =>
+  import('./components/HelpManualView').then((m) => ({
+    default: m.HelpManualView,
+  })),
+);
+const IssueWorkbenchView = lazy(() =>
+  import('./components/IssueWorkbenchView').then((m) => ({
+    default: m.IssueWorkbenchView,
+  })),
+);
+const PerformanceWorkbenchView = lazy(() =>
+  import('./components/PerformanceWorkbenchView').then((m) => ({
+    default: m.PerformanceWorkbenchView,
+  })),
+);
+
+export default function App() {
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(() =>
+    loadPersistedState<AuthUser | null>('currentUser', MOCK_AUTH_ACCOUNTS[0]),
+  );
+  const [userSettings, setUserSettings] = useState<UserSettings>(() => ({
+    ...DEFAULT_USER_SETTINGS,
+    ...loadPersistedState<Partial<UserSettings>>('userSettings', DEFAULT_USER_SETTINGS),
+  }));
+  const [notifications, setNotifications] = useState<AppNotification[]>(() =>
+    loadPersistedState<AppNotification[]>('notifications', INITIAL_NOTIFICATIONS),
+  );
+
+  const [activeView, setActiveView] = useState<WorkbenchView>(() => ({
+    ...DEFAULT_USER_SETTINGS,
+    ...loadPersistedState<Partial<UserSettings>>('userSettings', DEFAULT_USER_SETTINGS),
+  }).defaultView);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [settingsModalOpen, setSettingsModalOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+
+  const [projects, setProjects] = useState<FdeProject[]>(() =>
+    loadPersistedState('projects', INITIAL_PROJECTS),
+  );
+  const [members, setMembers] = useState<FdeMember[]>(() =>
+    loadPersistedState('members', INITIAL_MEMBERS),
+  );
+  const [aiAgents, setAiAgents] = useState<AiAgentWorker[]>(INITIAL_AI_AGENTS);
+  const [tasks, setTasks] = useState<FdeTask[]>(() =>
+    loadPersistedState('tasks', INITIAL_TASKS),
+  );
+  const [dailyReports, setDailyReports] = useState<DailyReportEntry[]>(() =>
+    loadPersistedState('dailyReports', INITIAL_DAILY_REPORTS),
+  );
+  const [vacantBpSlots, setVacantBpSlots] = useState<VacantBpSlot[]>(() =>
+    loadPersistedState('vacantBpSlots', INITIAL_VACANT_BP_SLOTS),
+  );
+  const [knowledgeLayers, setKnowledgeLayers] = useState<KnowledgeTowerLayer[]>(() =>
+    loadPersistedState('knowledgeLayers', INITIAL_KNOWLEDGE_TOWER_LAYERS),
+  );
+  const [dispatchLogs, setDispatchLogs] = useState<DispatchRecord[]>(() =>
+    loadPersistedState('dispatchLogs', INITIAL_DISPATCH_LOGS),
+  );
+  const [workGoals, setWorkGoals] = useState<WorkGoal[]>(() =>
+    loadPersistedState('workGoals', INITIAL_WORK_GOALS),
+  );
+  const [okrNodes, setOkrNodes] = useState<OkrCanvasNode[]>(() =>
+    loadPersistedState('okrNodes', INITIAL_OKR_NODES),
+  );
+  const [probationPlans, setProbationPlans] = useState<MemberProbationPlan[]>(() =>
+    loadPersistedState('probationPlans', INITIAL_PROBATION_PLANS),
+  );
+  const [requirements, setRequirements] = useState<RawRequirement[]>(() =>
+    loadPersistedState('requirements', INITIAL_REQUIREMENTS),
+  );
+  const [issues, setIssues] = useState<ProjectIssue[]>(() =>
+    loadPersistedState('issues', INITIAL_ISSUES),
+  );
+  const [performanceRecords, setPerformanceRecords] = useState<MonthlyPerformanceRecord[]>(() =>
+    loadPersistedState('performanceRecords', INITIAL_MONTHLY_PERFORMANCE_RECORDS),
+  );
+  const [memberDossiers, setMemberDossiers] = useState<MemberDossier[]>(() => {
+    const loaded = loadPersistedState('memberDossiers', INITIAL_MEMBER_DOSSIERS);
+    const fallbackMap = new Map(INITIAL_MEMBER_DOSSIERS.map((d) => [d.memberId, d]));
+    return loaded.map((d) => ({
+      ...d,
+      crystalRecords:
+        d.crystalRecords ?? fallbackMap.get(d.memberId)?.crystalRecords ?? [],
+    }));
+  });
+
+  const [perspective, setPerspective] = useState<PerspectiveMode>(() => ({
+    ...DEFAULT_USER_SETTINGS,
+    ...loadPersistedState<Partial<UserSettings>>('userSettings', DEFAULT_USER_SETTINGS),
+  }).defaultPerspective);
+  const [selected, setSelected] = useState<SelectedEntity>(null);
+  const [highlightBottlenecksOnly, setHighlightBottlenecksOnly] = useState(false);
+  const [cockpitAutoOrganized, setCockpitAutoOrganized] = useState(false);
+  const [isStageFullscreen, setIsStageFullscreen] = useState(false);
+  const [inspectorOpen, setInspectorOpen] = useState(false);
+
+  const [isLiveStreaming, setIsLiveStreaming] = useState<boolean>(() => ({
+    ...DEFAULT_USER_SETTINGS,
+    ...loadPersistedState<Partial<UserSettings>>('userSettings', DEFAULT_USER_SETTINGS),
+  }).autoLiveStreaming);
+  const [throughputSeries, setThroughputSeries] = useState<number[]>([
+    72, 75, 74, 79, 82, 80, 84, 86, 85, 88,
+  ]);
+
+  const [dispatchModalState, setDispatchModalState] = useState<{
+    open: boolean;
+    taskId?: string;
+    toMemberId?: string;
+    reason?: string;
+  }>({ open: false });
+
+  const [reportModalOpen, setReportModalOpen] = useState(false);
+
+  const [toastMessage, setToastMessage] = useState<{
+    text: string;
+    logId?: string;
+  } | null>(null);
+
+  const [spatialEvents, setSpatialEvents] = useState<SpatialEvent[]>([]);
+  const [activeTransferBeam, setActiveTransferBeam] = useState<TransferBeam | null>(null);
+  const [activeCrystalShipments, setActiveCrystalShipments] = useState<CrystalShipment[]>([]);
+  const [cheerCounts, setCheerCounts] = useState<Record<string, number>>({});
+
+  // Global Right-Click Context Menu State (viewport-fixed, scroll-stable)
+  const [globalContextMenu, setGlobalContextMenu] = useState<GlobalContextMenuState>({
+    visible: false,
+    x: 0,
+    y: 0,
+    title: '',
+    actions: [],
+  });
+  const globalContextMenuRef = useRef<HTMLDivElement | null>(null);
+
+  const closeGlobalContextMenu = useCallback(() => {
+    setGlobalContextMenu((prev) =>
+      prev.visible
+        ? { ...prev, visible: false, quickGroups: undefined, actions: [] }
+        : prev,
+    );
+  }, []);
+
+  const openGlobalContextMenu: OpenGlobalContextMenuFn = useCallback((e, payload) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setAccountMenuOpen(false);
+    setGlobalContextMenu({
+      visible: true,
+      x: e.clientX,
+      y: e.clientY,
+      ...payload,
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!globalContextMenu.visible) return;
+    const handlePointerDown = (e: PointerEvent) => {
+      if (e.button === 2) return;
+      if (
+        globalContextMenuRef.current &&
+        !globalContextMenuRef.current.contains(e.target as Node)
+      ) {
+        closeGlobalContextMenu();
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        closeGlobalContextMenu();
+      }
+    };
+    window.addEventListener('pointerdown', handlePointerDown, true);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('pointerdown', handlePointerDown, true);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [globalContextMenu.visible, closeGlobalContextMenu]);
+
+  useLayoutEffect(() => {
+    if (!globalContextMenu.visible || !globalContextMenuRef.current) return;
+    const el = globalContextMenuRef.current;
+    const vw = document.documentElement.clientWidth || window.innerWidth;
+    const vh = document.documentElement.clientHeight || window.innerHeight;
+    const rect = el.getBoundingClientRect();
+    const pad = 10;
+
+    let nextX = globalContextMenu.x;
+    if (nextX + rect.width > vw - pad) {
+      nextX =
+        globalContextMenu.x - rect.width >= pad
+          ? globalContextMenu.x - rect.width
+          : Math.max(pad, vw - rect.width - pad);
+    }
+    nextX = Math.max(pad, nextX);
+
+    let nextY = globalContextMenu.y;
+    if (nextY + rect.height > vh - pad) {
+      nextY =
+        globalContextMenu.y - rect.height >= pad
+          ? globalContextMenu.y - rect.height
+          : Math.max(pad, vh - rect.height - pad);
+    }
+    nextY = Math.max(pad, nextY);
+
+    el.style.left = `${nextX}px`;
+    el.style.top = `${nextY}px`;
+  }, [
+    globalContextMenu.visible,
+    globalContextMenu.x,
+    globalContextMenu.y,
+    globalContextMenu.title,
+    globalContextMenu.actions.length,
+    globalContextMenu.quickGroups?.length,
+  ]);
+
+  useEffect(() => {
+    closeGlobalContextMenu();
+  }, [activeView, closeGlobalContextMenu]);
+
+  const pushSpatialEvent = useCallback(
+    (
+      entityType: 'project' | 'member' | 'agent' | 'knowledge-tower',
+      entityId: string,
+      text: string,
+      tone: 'info' | 'success' | 'alert' = 'info',
+    ) => {
+      const id = `ev-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      setSpatialEvents((prev) => [
+        ...prev.slice(-4),
+        { id, entityType, entityId, text, tone, createdAt: Date.now() },
+      ]);
+      window.setTimeout(() => {
+        setSpatialEvents((prev) => prev.filter((e) => e.id !== id));
+      }, 3400);
+    },
+    [],
+  );
+
+  const launchCrystalShipment = useCallback(
+    (fromMemberId: string, targetLayerId: KnowledgeLayerId, label: string) => {
+      const id = `ship-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      setActiveCrystalShipments((prev) => [
+        ...prev.slice(-4),
+        { id, fromMemberId, targetLayerId, label, createdAt: Date.now() },
+      ]);
+      window.setTimeout(() => {
+        setActiveCrystalShipments((prev) => prev.filter((s) => s.id !== id));
+      }, 1850);
+    },
+    [],
+  );
+
+  const memberMetrics = useMemo(
+    () => computeMemberMetrics(members, tasks),
+    [members, tasks],
+  );
+
+  const bottlenecks = useMemo(
+    () => computeBottlenecks(projects, memberMetrics, tasks),
+    [projects, memberMetrics, tasks],
+  );
+
+  const criticalPenaltyRef = useRef(0);
+  criticalPenaltyRef.current = bottlenecks.filter((b) => b.severity === 'critical').length;
+  const membersRef = useRef(members);
+  membersRef.current = members;
+  const projectsRef = useRef(projects);
+  projectsRef.current = projects;
+  const dailyReportsRef = useRef(dailyReports);
+  dailyReportsRef.current = dailyReports;
+  const knowledgeLayersRef = useRef(knowledgeLayers);
+  knowledgeLayersRef.current = knowledgeLayers;
+  const aiAgentsRef = useRef(aiAgents);
+  aiAgentsRef.current = aiAgents;
+  const memberMetricsRef = useRef(memberMetrics);
+  memberMetricsRef.current = memberMetrics;
+  const requirementsRef = useRef(requirements);
+  requirementsRef.current = requirements;
+  const currentUserRef = useRef(currentUser);
+  currentUserRef.current = currentUser;
+  const userSettingsRef = useRef(userSettings);
+  userSettingsRef.current = userSettings;
+
+  // Persist domain and user states cleanly to localStorage
+  useEffect(() => savePersistedState('currentUser', currentUser), [currentUser]);
+  useEffect(() => savePersistedState('userSettings', userSettings), [userSettings]);
+  useEffect(() => savePersistedState('notifications', notifications), [notifications]);
+  useEffect(() => savePersistedState('projects', projects), [projects]);
+  useEffect(() => savePersistedState('members', members), [members]);
+  useEffect(() => savePersistedState('tasks', tasks), [tasks]);
+  useEffect(() => savePersistedState('dailyReports', dailyReports), [dailyReports]);
+  useEffect(() => savePersistedState('vacantBpSlots', vacantBpSlots), [vacantBpSlots]);
+  useEffect(() => savePersistedState('knowledgeLayers', knowledgeLayers), [knowledgeLayers]);
+  useEffect(() => savePersistedState('dispatchLogs', dispatchLogs), [dispatchLogs]);
+  useEffect(() => savePersistedState('workGoals', workGoals), [workGoals]);
+  useEffect(() => savePersistedState('okrNodes', okrNodes), [okrNodes]);
+  useEffect(() => savePersistedState('probationPlans', probationPlans), [probationPlans]);
+  useEffect(() => savePersistedState('requirements', requirements), [requirements]);
+  useEffect(() => savePersistedState('issues', issues), [issues]);
+  useEffect(() => savePersistedState('performanceRecords', performanceRecords), [performanceRecords]);
+  useEffect(() => savePersistedState('memberDossiers', memberDossiers), [memberDossiers]);
+
+  const pushNotification = useCallback(
+    (payload: {
+      title: string;
+      description: string;
+      category: NotificationCategory;
+      targetView: WorkbenchView;
+      targetEntity?: SelectedEntity;
+    }) => {
+      if (!userSettingsRef.current.notifyInApp) return;
+      const nowTime = new Date().toLocaleTimeString('zh-CN', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      });
+      setNotifications((prev) => [
+        {
+          id: `notif-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+          timestamp: nowTime,
+          read: false,
+          ...payload,
+        },
+        ...prev,
+      ]);
+    },
+    [],
+  );
+
+  const emitLivePulse = useCallback(() => {
+    setThroughputSeries((prev) => {
+      const last = prev[prev.length - 1] ?? 84;
+      const drift =
+        Math.round((Math.random() - 0.4) * 5) - (criticalPenaltyRef.current > 2 ? 1 : 0);
+      const nextVal = Math.max(62, Math.min(98, last + drift));
+      if (nextVal === last) return prev;
+      return [...prev.slice(1), nextVal];
+    });
+
+    const candidatePool = [
+      { type: 'project' as const, id: 'proj-ai-fengge', text: '“峰哥”知识召回 +1% · 晶石入库', tone: 'success' as const },
+      { type: 'project' as const, id: 'proj-bp-rnd', text: '产研数三端联调口径排队告警', tone: 'alert' as const },
+      { type: 'project' as const, id: 'proj-ai-delivery', text: '端到端交付卡点待企微联动', tone: 'alert' as const },
+      { type: 'member' as const, id: 'fde-chuke', text: '一人跨三部掘进超载 115%', tone: 'alert' as const },
+      { type: 'member' as const, id: 'fde-mingan', text: '挖出知识晶石 · 正运往巨塔', tone: 'info' as const },
+      { type: 'member' as const, id: 'fde-lifu', text: '机动矿车运送工具晶石入塔', tone: 'success' as const },
+      { type: 'member' as const, id: 'fde-tianheng', text: '报修矿坑沉淀 SOP 晶石 +1', tone: 'success' as const },
+    ];
+    const picked = candidatePool[Math.floor(Math.random() * candidatePool.length)];
+    pushSpatialEvent(picked.type, picked.id, picked.text, picked.tone);
+
+    const activeAgents = aiAgentsRef.current.filter((a) => a.status !== 'paused');
+    if (activeAgents.length > 0 && Math.random() > 0.45) {
+      const pickedAgent = activeAgents[Math.floor(Math.random() * activeAgents.length)];
+      const nowTime = new Date().toLocaleTimeString('zh-CN', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      });
+      const pulseNote =
+        pickedAgent.domain === 'reports'
+          ? '归集日报状态 +1'
+          : pickedAgent.domain === 'knowledge'
+          ? '巡检知识塔 10 层'
+          : pickedAgent.domain === 'projects'
+          ? '核验矿区里程碑 SLA'
+          : '测算跨区余量完成';
+      setAiAgents((prev) =>
+        prev.map((a) =>
+          a.id === pickedAgent.id
+            ? {
+                ...a,
+                tasksCompletedToday: a.tasksCompletedToday + 1,
+                lastSyncTime: nowTime,
+              }
+            : a,
+        ),
+      );
+      pushSpatialEvent('agent', pickedAgent.id, pulseNote, 'info');
+    }
+
+    const curMembers = membersRef.current;
+    const curLayers = knowledgeLayersRef.current;
+    const randomMember = curMembers[Math.floor(Math.random() * curMembers.length)];
+    const randomLayer = curLayers[Math.floor(Math.random() * curLayers.length)];
+    if (randomMember && randomLayer) {
+      launchCrystalShipment(
+        randomMember.id,
+        randomLayer.id,
+        `${randomMember.name} → ${randomLayer.floorNumber}F ${randomLayer.name}`,
+      );
+    }
+
+    setProjects((prev) => {
+      let changed = false;
+      const next = prev.map((p) => {
+        if (p.status === 'nominal' && p.progress < 97 && Math.random() > 0.55) {
+          changed = true;
+          return {
+            ...p,
+            progress: p.progress + 1,
+            monthlyGoalPct: Math.min(100, p.monthlyGoalPct + 1),
+          };
+        }
+        return p;
+      });
+      return changed ? next : prev;
+    });
+  }, [pushSpatialEvent, launchCrystalShipment]);
+
+  const handleDispatchCrystalDemo = useCallback(() => {
+    const samplePairs: Array<{ memberId: string; layerId: KnowledgeLayerId; text: string }> = [
+      { memberId: 'fde-mingan', layerId: 'ai-trends', text: '明安运送 10F AI 行业动态晶石' },
+      { memberId: 'fde-chuke', layerId: 'tech-docs', text: '楚客运送 3F 技术资料晶石' },
+      { memberId: 'fde-cunzhong', layerId: 'norms', text: '存中运送 1F 制度规范晶石' },
+      { memberId: 'fde-jiding', layerId: 'skills', text: '基定运送 7F 技能晶石' },
+      { memberId: 'fde-moke', layerId: 'cases', text: '墨轲运送 4F 项目案例晶石' },
+      { memberId: 'fde-tianheng', layerId: 'training', text: '田横运送 6F 培训材料晶石' },
+      { memberId: 'fde-lifu', layerId: 'repos', text: '立夫运送 9F 代码仓晶石' },
+    ];
+    const picked = samplePairs[Math.floor(Math.random() * samplePairs.length)];
+    const layer = knowledgeLayersRef.current.find((l) => l.id === picked.layerId);
+    launchCrystalShipment(picked.memberId, picked.layerId, picked.text);
+    pushSpatialEvent('member', picked.memberId, '驾驶矿车装满晶石 · 发往知识塔', 'info');
+    window.setTimeout(() => {
+      pushSpatialEvent(
+        'knowledge-tower',
+        picked.layerId,
+        `矿车卸货入塔：${layer?.floorNumber ?? ''}F ${layer?.name ?? ''}`,
+        'success',
+      );
+    }, 950);
+  }, [launchCrystalShipment, pushSpatialEvent]);
+
+  const handleCheerMember = useCallback(
+    (memberId: string) => {
+      const targetMember = membersRef.current.find((m) => m.id === memberId);
+      setCheerCounts((prev) => ({
+        ...prev,
+        [memberId]: (prev[memberId] ?? 0) + 1,
+      }));
+      pushSpatialEvent('member', memberId, `收到「加油」鼓励！干劲 +1`, 'success');
+      if (targetMember) {
+        setToastMessage({
+          text: `已向 ${targetMember.name} 发送「加油」`,
+        });
+      }
+    },
+    [pushSpatialEvent],
+  );
+
+  const handleRunAiAgentCycle = useCallback(
+    (agentId: string) => {
+      const target = aiAgentsRef.current.find((a) => a.id === agentId);
+      if (!target) return;
+      const nowTime = new Date().toLocaleTimeString('zh-CN', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      });
+
+      let outputLine = `${nowTime} 完成一次自动巡检`;
+      if (target.domain === 'reports') {
+        const curReports = dailyReportsRef.current;
+        const openRisks = curReports.flatMap((r) => r.risks).filter((rk) => !rk.resolved).length;
+        outputLine = `${nowTime} 复核 ${curReports.length} 份日报 · 待解风险 ${openRisks} 条`;
+      } else if (target.domain === 'knowledge') {
+        const layers = knowledgeLayersRef.current;
+        const total = layers.reduce((s, l) => s + l.items.length, 0);
+        const maint = layers.filter((l) => evaluateKnowledgeLayerMaintenance(l).needsMaintenance).length;
+        outputLine = `${nowTime} 盘点知识塔 ${total} 篇 · 重点维护 ${maint} 层`;
+      } else if (target.domain === 'projects') {
+        const projs = projectsRef.current;
+        const alerts = projs.filter((p) => p.status !== 'nominal').length;
+        outputLine = `${nowTime} 跟进 ${projs.length} 个矿区 · 预警阻塞 ${alerts} 处`;
+      } else {
+        const mmList = memberMetricsRef.current;
+        const over = mmList.filter((m) => m.loadPct > 100).length;
+        const freeSum = mmList.reduce((s, m) => s + m.freeHours, 0);
+        outputLine = `${nowTime} 测算负荷：超载 ${over} 人 · 可调度余量 ${freeSum}h`;
+      }
+
+      setAiAgents((prev) =>
+        prev.map((a) =>
+          a.id === agentId
+            ? {
+                ...a,
+                status: a.status === 'paused' ? 'running' : a.status,
+                tasksCompletedToday: a.tasksCompletedToday + 1,
+                pendingQueue: Math.max(0, a.pendingQueue - 1),
+                lastSyncTime: nowTime,
+                recentOutputs: [outputLine, ...a.recentOutputs].slice(0, 6),
+              }
+            : a,
+        ),
+      );
+      pushSpatialEvent('agent', agentId, '巡检完成 +1', 'success');
+      setToastMessage({ text: `${target.name}（${target.role}）${outputLine}` });
+    },
+    [pushSpatialEvent],
+  );
+
+  const handleToggleAiAgentStatus = useCallback(
+    (agentId: string) => {
+      const target = aiAgentsRef.current.find((a) => a.id === agentId);
+      if (!target) return;
+      const nextStatus: AiAgentWorker['status'] =
+        target.status === 'paused'
+          ? target.pendingQueue > 1
+            ? 'busy'
+            : 'running'
+          : 'paused';
+      setAiAgents((prev) =>
+        prev.map((a) => (a.id === agentId ? { ...a, status: nextStatus } : a)),
+      );
+      pushSpatialEvent(
+        'agent',
+        agentId,
+        nextStatus === 'paused' ? '已暂停调度' : '已恢复运行',
+        nextStatus === 'paused' ? 'info' : 'success',
+      );
+    },
+    [pushSpatialEvent],
+  );
+
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      pushSpatialEvent('project', 'proj-bp-rnd', '一人跨三部负荷告警', 'alert');
+      pushSpatialEvent('member', 'fde-lifu', '机动矿车待命 18h', 'success');
+      pushSpatialEvent('agent', 'agent-fengyi', '已归集 7 份企微日报', 'info');
+    }, 650);
+    return () => window.clearTimeout(t);
+  }, [pushSpatialEvent]);
+
+  useEffect(() => {
+    if (!isLiveStreaming) return;
+    const timer = window.setInterval(() => {
+      if (!document.hidden) {
+        emitLivePulse();
+      }
+    }, 2800);
+    return () => window.clearInterval(timer);
+  }, [isLiveStreaming, emitLivePulse]);
+
+  useEffect(() => {
+    if (!toastMessage) return;
+    const t = window.setTimeout(() => setToastMessage(null), 5500);
+    return () => window.clearTimeout(t);
+  }, [toastMessage]);
+
+  useEffect(() => {
+    if (!isStageFullscreen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsStageFullscreen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isStageFullscreen]);
+
+  const handleSelectEntity = useCallback((entity: SelectedEntity) => {
+    setSelected(entity);
+    if (entity) {
+      setInspectorOpen(true);
+    }
+  }, []);
+
+  // Summary KPIs
+  const avgLoadPct = useMemo(() => {
+    const total = memberMetrics.reduce((s, m) => s + m.loadPct, 0);
+    return Math.round(total / Math.max(1, memberMetrics.length));
+  }, [memberMetrics]);
+
+  const overloadedCount = memberMetrics.filter(
+    (m) => m.loadPct > userSettings.overloadThresholdPct,
+  ).length;
+  const avgMonthlyGoal = Math.round(
+    projects.reduce((s, p) => s + p.monthlyGoalPct, 0) / Math.max(1, projects.length),
+  );
+  const avgMonthlyTarget = Math.round(
+    projects.reduce((s, p) => s + p.monthlyGoalTarget, 0) / Math.max(1, projects.length),
+  );
+  const openRisksCount = dailyReports
+    .flatMap((r) => r.risks)
+    .filter((rk) => !rk.resolved).length;
+  const openTodosCount = dailyReports
+    .flatMap((r) => r.todos)
+    .filter((td) => !td.done).length;
+  const totalKnowledgeDocs = useMemo(
+    () => knowledgeLayers.reduce((s, layer) => s + layer.items.length, 0),
+    [knowledgeLayers],
+  );
+  const pendingReqCount = useMemo(
+    () => requirements.filter((r) => r.status === 'new' || r.status === 'triaging').length,
+    [requirements],
+  );
+  const plannedReqCount = useMemo(
+    () => requirements.filter((r) => r.status === 'planned').length,
+    [requirements],
+  );
+  const okrAvgPct = useMemo(
+    () =>
+      okrNodes.length > 0
+        ? Math.round(okrNodes.reduce((s, n) => s + n.progressPct, 0) / okrNodes.length)
+        : avgMonthlyGoal,
+    [okrNodes, avgMonthlyGoal],
+  );
+  const activeProbationCount = useMemo(
+    () => probationPlans.filter((p) => p.enabled).length,
+    [probationPlans],
+  );
+  const totalMemberCrystals = useMemo(
+    () =>
+      memberDossiers.reduce(
+        (sum, d) =>
+          sum + (d.crystalRecords ?? []).reduce((s, cr) => s + cr.crystals, 0),
+        0,
+      ),
+    [memberDossiers],
+  );
+  const latestPerfSummary = useMemo(() => {
+    const decRecords = performanceRecords.filter((r) => r.month === '2026-12');
+    const avg =
+      decRecords.length > 0
+        ? Number(
+            (
+              decRecords.reduce(
+                (s, r) => s + computeWeightedPerformance(r).weightedTotal,
+                0,
+              ) / decRecords.length
+            ).toFixed(1),
+          )
+        : 0;
+    const finalized = decRecords.filter((r) => r.status === 'finalized').length;
+    return { avg, finalized, total: decRecords.length };
+  }, [performanceRecords]);
+
+  const handleOpenDispatch = useCallback(
+    (opts?: { taskId?: string; toMemberId?: string; reason?: string }) => {
+      if (currentUserRef.current?.role === 'bp_viewer') {
+        setToastMessage({
+          text: '当前账号为「业务方」只读视角，暂不支持跨区调度（可在右上角切换负责人或管理员账号）',
+        });
+        return;
+      }
+      setDispatchModalState({
+        open: true,
+        taskId: opts?.taskId,
+        toMemberId: opts?.toMemberId,
+        reason: opts?.reason,
+      });
+    },
+    [],
+  );
+
+  const cockpitUrgency = useMemo(
+    () =>
+      computeCockpitUrgencyScores({
+        projects,
+        tasks,
+        memberMetrics,
+        dailyReports,
+        requirements,
+        okrNodes,
+        knowledgeLayers,
+        aiAgents,
+        issues,
+        performanceRecords,
+        overloadThresholdPct: userSettings.overloadThresholdPct,
+      }),
+    [
+      projects,
+      tasks,
+      memberMetrics,
+      dailyReports,
+      requirements,
+      okrNodes,
+      knowledgeLayers,
+      aiAgents,
+      issues,
+      performanceRecords,
+      userSettings.overloadThresholdPct,
+    ],
+  );
+
+  const handleToggleCockpitAutoOrganize = useCallback(() => {
+    setCockpitAutoOrganized((prev) => {
+      const next = !prev;
+      setToastMessage({
+        text: next
+          ? '已按任务阻塞优先级自动整理驾驶舱：最紧急指标与任务已置顶展示'
+          : '已恢复驾驶舱默认布局排序',
+      });
+      return next;
+    });
+  }, []);
+
+  const handleToggleBottleneckHighlight = useCallback(
+    () => setHighlightBottlenecksOnly((v) => !v),
+    [],
+  );
+
+  const handleToggleFullscreen = useCallback(
+    () => setIsStageFullscreen((v) => !v),
+    [],
+  );
+
+  const handleToggleInspector = useCallback(
+    () => setInspectorOpen((v) => !v),
+    [],
+  );
+
+  const handleQuickDispatchFromEntity = useCallback(
+    (entity: { type: 'project' | 'member'; id: string }) => {
+      if (entity.type === 'project') {
+        const t = tasks.find((tk) => tk.projectId === entity.id);
+        handleOpenDispatch({ taskId: t?.id });
+      } else {
+        const t = tasks.find((tk) => tk.assigneeId === entity.id);
+        handleOpenDispatch({ taskId: t?.id });
+      }
+    },
+    [tasks, handleOpenDispatch],
+  );
+
+  const handleConfirmDispatch = ({
+    taskId,
+    toMemberId,
+    reason,
+  }: {
+    taskId: string;
+    toMemberId: string;
+    reason: string;
+  }) => {
+    const task = tasks.find((t) => t.id === taskId);
+    if (!task) return;
+    const fromMember = members.find((m) => m.id === task.assigneeId);
+    const toMember = members.find((m) => m.id === toMemberId);
+    const proj = projects.find((p) => p.id === task.projectId);
+    if (!fromMember || !toMember || fromMember.id === toMember.id) return;
+
+    setTasks((prev) =>
+      prev.map((t) =>
+        t.id === taskId
+          ? {
+              ...t,
+              assigneeId: toMemberId,
+              isBottleneck: false,
+            }
+          : t,
+      ),
+    );
+
+    if (proj && proj.status === 'critical') {
+      setProjects((prev) =>
+        prev.map((p) =>
+          p.id === proj.id
+            ? {
+                ...p,
+                progress: Math.min(p.targetProgress, p.progress + 6),
+                monthlyGoalPct: Math.min(100, p.monthlyGoalPct + 4),
+                status: 'warning',
+                blockerSummary: `已跨区调派 ${toMember.name} 增援`,
+              }
+            : p,
+        ),
+      );
+    }
+
+    const logId = `log-${Date.now()}`;
+    const newRecord: DispatchRecord = {
+      id: logId,
+      timestamp: new Date().toLocaleTimeString('zh-CN', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      }),
+      taskId,
+      taskTitle: task.title,
+      projectName: proj?.name ?? '未命名矿区',
+      fromMemberId: fromMember.id,
+      fromMemberName: fromMember.name,
+      toMemberId: toMember.id,
+      toMemberName: toMember.name,
+      hoursMoved: task.hours,
+      reason,
+    };
+
+    setDispatchLogs((prev) => [newRecord, ...prev]);
+    setSelected({ type: 'member', id: toMember.id });
+
+    const beamId = `beam-${Date.now()}`;
+    setActiveTransferBeam({
+      id: beamId,
+      fromMemberId: fromMember.id,
+      toMemberId: toMember.id,
+      hours: task.hours,
+      taskTitle: task.title,
+    });
+    window.setTimeout(() => {
+      setActiveTransferBeam((cur) => (cur?.id === beamId ? null : cur));
+    }, 2200);
+
+    pushSpatialEvent('member', fromMember.id, `卸下矿箱 -${task.hours}h`, 'info');
+    pushSpatialEvent('member', toMember.id, `跨区接管 +${task.hours}h`, 'success');
+
+    const dispatchTime = new Date().toLocaleTimeString('zh-CN', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    });
+    setAiAgents((prev) =>
+      prev.map((a) =>
+        a.id === 'agent-fengsi'
+          ? {
+              ...a,
+              tasksCompletedToday: a.tasksCompletedToday + 1,
+              lastSyncTime: dispatchTime,
+              recentOutputs: [
+                `${dispatchTime} 协同调度：${fromMember.name} → ${toMember.name} (${task.hours}h)`,
+                ...a.recentOutputs,
+              ].slice(0, 6),
+            }
+          : a,
+      ),
+    );
+
+    setToastMessage({
+      text: `已将「${task.title}」(${task.hours}h) 从 ${fromMember.name} 跨区调度给 ${toMember.name}`,
+      logId,
+    });
+    pushNotification({
+      title: `跨区调度：${fromMember.name} → ${toMember.name}`,
+      description: `已将「${task.title}」(${task.hours}h) 调派给 ${toMember.name} 协同支援。`,
+      category: 'dispatch',
+      targetView: 'members',
+    });
+  };
+
+  const handleRevertDispatch = (recordId: string) => {
+    const rec = dispatchLogs.find((l) => l.id === recordId);
+    if (!rec || rec.reverted) return;
+
+    setTasks((prev) =>
+      prev.map((t) =>
+        t.id === rec.taskId ? { ...t, assigneeId: rec.fromMemberId } : t,
+      ),
+    );
+    setDispatchLogs((prev) =>
+      prev.map((l) => (l.id === recordId ? { ...l, reverted: true } : l)),
+    );
+    setToastMessage({
+      text: `已撤销跨区调度，矿箱归还给 ${rec.fromMemberName}`,
+    });
+  };
+
+  const handleToggleMilestone = useCallback((projectId: string, milestoneId: string) => {
+    setProjects((prev) =>
+      prev.map((p) => {
+        if (p.id !== projectId) return p;
+        const nextMilestones = p.milestones.map((m) =>
+          m.id === milestoneId ? { ...m, done: !m.done, blocked: false } : m,
+        );
+        const doneCount = nextMilestones.filter((m) => m.done).length;
+        const ratioProgress = Math.round((doneCount / nextMilestones.length) * 100);
+        return {
+          ...p,
+          milestones: nextMilestones,
+          progress: Math.max(p.progress, Math.min(100, ratioProgress)),
+          status: doneCount === nextMilestones.length ? 'nominal' : p.status,
+        };
+      }),
+    );
+  }, []);
+
+  const handleResolveProjectBlocker = useCallback(
+    (projectId: string) => {
+      setProjects((prev) =>
+        prev.map((p) =>
+          p.id === projectId
+            ? {
+                ...p,
+                status: p.progress + 5 >= p.targetProgress ? 'nominal' : 'warning',
+                blockerSummary: undefined,
+                milestones: p.milestones.map((m) => ({ ...m, blocked: false })),
+              }
+            : p,
+        ),
+      );
+      setTasks((prev) =>
+        prev.map((t) => (t.projectId === projectId ? { ...t, isBottleneck: false } : t)),
+      );
+      setDailyReports((prev) =>
+        prev.map((rep) =>
+          rep.projectId === projectId
+            ? { ...rep, risks: rep.risks.map((rk) => ({ ...rk, resolved: true })) }
+            : rep,
+        ),
+      );
+      const resolvedProj = projectsRef.current.find((p) => p.id === projectId);
+      const nowTime = new Date().toLocaleTimeString('zh-CN', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      });
+      setAiAgents((prev) =>
+        prev.map((a) =>
+          a.id === 'agent-fengsan'
+            ? {
+                ...a,
+                tasksCompletedToday: a.tasksCompletedToday + 1,
+                lastSyncTime: nowTime,
+                recentOutputs: [
+                  `${nowTime} 督办消警：${resolvedProj?.name ?? projectId} 阻塞已化解`,
+                  ...a.recentOutputs,
+                ].slice(0, 6),
+              }
+            : a,
+        ),
+      );
+      pushSpatialEvent('project', projectId, '矿区风险已化解', 'success');
+      setToastMessage({ text: '已标记矿区风险化解，2.5D 态势已更新' });
+    },
+    [pushSpatialEvent],
+  );
+
+  const handleToggleTodo = useCallback((reportId: string, todoId: string) => {
+    setDailyReports((prev) =>
+      prev.map((rep) =>
+        rep.id === reportId
+          ? {
+              ...rep,
+              todos: rep.todos.map((td) =>
+                td.id === todoId ? { ...td, done: !td.done } : td,
+              ),
+            }
+          : rep,
+      ),
+    );
+  }, []);
+
+  const handleToggleRiskResolved = useCallback((reportId: string, riskId: string) => {
+    setDailyReports((prev) =>
+      prev.map((rep) =>
+        rep.id === reportId
+          ? {
+              ...rep,
+              risks: rep.risks.map((rk) =>
+                rk.id === riskId ? { ...rk, resolved: !rk.resolved } : rk,
+              ),
+            }
+          : rep,
+      ),
+    );
+  }, []);
+
+  const handleSubmitDailyReport = (parsed: {
+    authorType?: 'member' | 'agent';
+    memberId: string;
+    projectId: string;
+    date?: string;
+    summary: string;
+    riskText: string;
+    todoText: string;
+    monthlyGoalDelta: number;
+    knowledgeTitle: string;
+    knowledgeType: '排障 SOP' | '架构复盘' | '实施清单';
+    rawText: string;
+  }) => {
+    const nowTime = new Date().toLocaleTimeString('zh-CN', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    });
+    const authorType = parsed.authorType ?? 'member';
+    const reportDate = parsed.date || '2026-12-06';
+    const newId = `dr-${Date.now()}`;
+    const newEntry: DailyReportEntry = {
+      id: newId,
+      date: reportDate,
+      time: nowTime,
+      authorType,
+      memberId: parsed.memberId,
+      projectId: parsed.projectId,
+      summary: parsed.summary,
+      monthlyGoalDelta: parsed.monthlyGoalDelta,
+      risks: parsed.riskText
+        ? [
+            {
+              id: `rk-${Date.now()}`,
+              text: parsed.riskText,
+              severity: 'warning',
+              resolved: false,
+            },
+          ]
+        : [],
+      todos: parsed.todoText
+        ? [
+            {
+              id: `td-${Date.now()}`,
+              text: parsed.todoText,
+              done: false,
+              priority: '高',
+            },
+          ]
+        : [],
+      knowledgeDocs: parsed.knowledgeTitle
+        ? [
+            {
+              id: `kn-${Date.now()}`,
+              title: parsed.knowledgeTitle,
+              docType: parsed.knowledgeType,
+            },
+          ]
+        : [],
+      rawText: parsed.rawText,
+    };
+
+    setDailyReports((prev) => [newEntry, ...prev]);
+
+    setProjects((prev) =>
+      prev.map((p) => {
+        if (p.id !== parsed.projectId) return p;
+        return {
+          ...p,
+          monthlyGoalPct: Math.min(100, p.monthlyGoalPct + parsed.monthlyGoalDelta),
+          knowledgeDocsCount: p.knowledgeDocsCount + (parsed.knowledgeTitle ? 1 : 0),
+          blockerSummary: parsed.riskText || p.blockerSummary,
+        };
+      }),
+    );
+
+    if (parsed.knowledgeTitle) {
+      if (authorType === 'member') {
+        setMembers((prev) =>
+          prev.map((m) =>
+            m.id === parsed.memberId
+              ? { ...m, knowledgeContributed: m.knowledgeContributed + 1 }
+              : m,
+          ),
+        );
+      }
+      const targetLayerId: KnowledgeLayerId =
+        parsed.knowledgeType === '架构复盘'
+          ? 'cases'
+          : parsed.knowledgeType === '实施清单'
+          ? 'templates'
+          : 'tech-docs';
+      setKnowledgeLayers((prev) =>
+        prev.map((layer) =>
+          layer.id === targetLayerId
+            ? {
+                ...layer,
+                items: [
+                  {
+                    id: `kt-${Date.now()}`,
+                    title: parsed.knowledgeTitle,
+                    authorMemberId:
+                      authorType === 'member' ? parsed.memberId : 'fde-mingan',
+                    updatedAt: reportDate.slice(5),
+                    summary: parsed.summary,
+                    sourceProjectId: parsed.projectId,
+                  },
+                  ...layer.items,
+                ],
+              }
+            : layer,
+        ),
+      );
+      if (authorType === 'member') {
+        launchCrystalShipment(parsed.memberId, targetLayerId, parsed.knowledgeTitle);
+        const targetLayer = knowledgeLayersRef.current.find((l) => l.id === targetLayerId);
+        setMemberDossiers((prev) =>
+          prev.map((d) =>
+            d.memberId === parsed.memberId
+              ? {
+                  ...d,
+                  crystalRecords: [
+                    {
+                      id: `cry-dr-${Date.now()}`,
+                      date: reportDate,
+                      crystals: 1,
+                      title: parsed.knowledgeTitle,
+                      layerId: targetLayerId,
+                      layerLabel: targetLayer
+                        ? `${targetLayer.floorNumber}F ${targetLayer.name}`
+                        : '3F 技术资料',
+                      sourceType: '日报沉淀',
+                      projectId: parsed.projectId,
+                    },
+                    ...(d.crystalRecords ?? []),
+                  ],
+                }
+              : d,
+          ),
+        );
+      }
+      pushSpatialEvent(
+        'knowledge-tower',
+        targetLayerId,
+        `知识巨塔入库：${parsed.knowledgeTitle}`,
+        'info',
+      );
+    }
+
+    const reporterName =
+      authorType === 'agent'
+        ? `${aiAgents.find((a) => a.id === parsed.memberId)?.name ?? 'AI 员工'}(AI)`
+        : membersRef.current.find((m) => m.id === parsed.memberId)?.name ?? '成员';
+
+    setAiAgents((prev) =>
+      prev.map((a) => {
+        if (authorType === 'agent' && a.id === parsed.memberId) {
+          return {
+            ...a,
+            tasksCompletedToday: a.tasksCompletedToday + 1,
+            lastSyncTime: nowTime,
+            recentOutputs: [
+              `${nowTime} 提交个人工作日报 · ${parsed.summary.slice(0, 22)}`,
+              ...a.recentOutputs,
+            ].slice(0, 6),
+          };
+        }
+        if (a.id === 'agent-fengyi') {
+          return {
+            ...a,
+            tasksCompletedToday: a.tasksCompletedToday + 1,
+            lastSyncTime: nowTime,
+            recentOutputs: [
+              `${nowTime} 归集 ${reporterName} 日报 · ${parsed.summary.slice(0, 20)}`,
+              ...a.recentOutputs,
+            ].slice(0, 6),
+          };
+        }
+        if (a.id === 'agent-fenger' && parsed.knowledgeTitle) {
+          return {
+            ...a,
+            tasksCompletedToday: a.tasksCompletedToday + 1,
+            lastSyncTime: nowTime,
+            recentOutputs: [
+              `${nowTime} 索引日报新晶石：${parsed.knowledgeTitle}`,
+              ...a.recentOutputs,
+            ].slice(0, 6),
+          };
+        }
+        return a;
+      }),
+    );
+
+    if (parsed.riskText) {
+      pushSpatialEvent('project', parsed.projectId, '日报新增风险预警', 'alert');
+    } else {
+      pushSpatialEvent(
+        'project',
+        parsed.projectId,
+        `本月目标 +${parsed.monthlyGoalDelta}%`,
+        'success',
+      );
+    }
+
+    if (activeView === 'cockpit') {
+      handleSelectEntity(
+        authorType === 'agent'
+          ? { type: 'agent', id: parsed.memberId }
+          : { type: 'project', id: parsed.projectId },
+      );
+    }
+    setToastMessage({
+      text: `已提交 ${reporterName} 的 ${reportDate} 日报，并同步至年度日历热力图与 2.5D 驾驶舱`,
+    });
+    pushNotification({
+      title: `${reporterName} 提交了 ${reportDate} 日报`,
+      description: parsed.summary,
+      category: 'system',
+      targetView: 'reports',
+    });
+  };
+
+  const handleGenerateAiAgentReports = useCallback(() => {
+    const nowTime = new Date().toLocaleTimeString('zh-CN', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    });
+    const today = '2026-12-06';
+    const curReports = dailyReportsRef.current;
+    const openRisks = curReports.flatMap((r) => r.risks).filter((rk) => !rk.resolved).length;
+    const openTodos = curReports.flatMap((r) => r.todos).filter((td) => !td.done).length;
+    const totalTower = knowledgeLayersRef.current.reduce((s, l) => s + l.items.length, 0);
+    const maintCount = knowledgeLayersRef.current.filter(
+      (l) => evaluateKnowledgeLayerMaintenance(l).needsMaintenance,
+    ).length;
+    const alertProjs = projectsRef.current.filter(
+      (p) => p.status === 'critical' || p.status === 'warning',
+    ).length;
+    const overloaded = memberMetrics.filter((m) => m.loadPct > 100).length;
+
+    const projectByDomain: Record<AiAgentWorker['domain'], string> = {
+      reports: 'proj-ai-wecom',
+      knowledge: 'proj-ai-fengge',
+      projects: 'proj-ai-delivery',
+      dispatch: 'proj-bp-rnd',
+    };
+
+    const summaryByDomain: Record<AiAgentWorker['domain'], string> = {
+      reports: `【蜂一自动述职】已累计归集全年度 ${curReports.length} 份团队与 AI 员工日报，当前待化解风险 ${openRisks} 条、未完待办 ${openTodos} 项。`,
+      knowledge: `【蜂二自动述职】今日完成中央知识巨塔 10 层全量盘点，当前库内共 ${totalTower} 篇资产，标记 ${maintCount} 个重点维护/高热层。`,
+      projects: `【蜂三自动述职】全天盯防 ${projectsRef.current.length} 座业务矿区与 SLA 节点，当前关注 ${alertProjs} 座预警/高危矿区并已同步督办。`,
+      dispatch: `【蜂四自动述职】今日完成全员负荷健康度测算，识别 ${overloaded} 名超载成员，持续生成跨区机动支援推荐方案。`,
+    };
+
+    const generated: DailyReportEntry[] = aiAgents.map((agent, idx) => ({
+      id: `dr-ai-gen-${Date.now()}-${idx}`,
+      date: today,
+      time: nowTime,
+      authorType: 'agent',
+      memberId: agent.id,
+      projectId: projectByDomain[agent.domain],
+      summary: summaryByDomain[agent.domain],
+      monthlyGoalDelta: 1,
+      risks: [],
+      todos: [],
+      knowledgeDocs: [],
+    }));
+
+    setDailyReports((prev) => [...generated, ...prev]);
+    setAiAgents((prev) =>
+      prev.map((a) => ({
+        ...a,
+        tasksCompletedToday: a.tasksCompletedToday + 1,
+        lastSyncTime: nowTime,
+        recentOutputs: [
+          `${nowTime} 生成并提交 ${today} 工作日报`,
+          ...a.recentOutputs,
+        ].slice(0, 6),
+      })),
+    );
+    setToastMessage({
+      text: `已由蜂一至蜂四自动生成并提交 ${generated.length} 份 AI 员工今日日报`,
+    });
+  }, [aiAgents, memberMetrics]);
+
+  const handleAddKnowledgeTowerItem = useCallback(
+    ({
+      layerId,
+      title,
+      authorMemberId,
+      summary,
+      sourceProjectId,
+    }: {
+      layerId: KnowledgeLayerId;
+      title: string;
+      authorMemberId: string;
+      summary: string;
+      sourceProjectId?: string;
+    }) => {
+      const targetLayer = knowledgeLayersRef.current.find((l) => l.id === layerId);
+      setKnowledgeLayers((prev) =>
+        prev.map((layer) =>
+          layer.id === layerId
+            ? {
+                ...layer,
+                accessFrequency: layer.accessFrequency + 6,
+                items: [
+                  {
+                    id: `kt-${Date.now()}`,
+                    title,
+                    authorMemberId,
+                    updatedAt: '12-02',
+                    summary,
+                    sourceProjectId,
+                  },
+                  ...layer.items,
+                ],
+              }
+            : layer,
+        ),
+      );
+      setMembers((prev) =>
+        prev.map((m) =>
+          m.id === authorMemberId
+            ? { ...m, knowledgeContributed: m.knowledgeContributed + 1 }
+            : m,
+        ),
+      );
+      setMemberDossiers((prev) =>
+        prev.map((d) =>
+          d.memberId === authorMemberId
+            ? {
+                ...d,
+                crystalRecords: [
+                  {
+                    id: `cry-kt-${Date.now()}`,
+                    date: '2026-12-06',
+                    crystals: 1,
+                    title,
+                    layerId,
+                    layerLabel: targetLayer
+                      ? `${targetLayer.floorNumber}F ${targetLayer.name}`
+                      : '3F 技术资料',
+                    sourceType: '知识入库',
+                    projectId: sourceProjectId,
+                  },
+                  ...(d.crystalRecords ?? []),
+                ],
+              }
+            : d,
+        ),
+      );
+      const nowTime = new Date().toLocaleTimeString('zh-CN', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      });
+      setAiAgents((prev) =>
+        prev.map((a) =>
+          a.id === 'agent-fenger'
+            ? {
+                ...a,
+                tasksCompletedToday: a.tasksCompletedToday + 1,
+                lastSyncTime: nowTime,
+                recentOutputs: [
+                  `${nowTime} 统计入塔：${targetLayer?.floorNumber ?? ''}F ${title}`,
+                  ...a.recentOutputs,
+                ].slice(0, 6),
+              }
+            : a,
+        ),
+      );
+      launchCrystalShipment(authorMemberId, layerId, title);
+      pushSpatialEvent(
+        'knowledge-tower',
+        layerId,
+        `${targetLayer?.floorNumber ?? ''}F ${targetLayer?.name ?? ''} +1`,
+        'info',
+      );
+      setToastMessage({
+        text: `已将「${title}」沉淀至中央知识巨塔 ${targetLayer?.floorNumber}F（${targetLayer?.name}）`,
+      });
+      pushNotification({
+        title: `知识库新增归档：${title}`,
+        description: `已同步写入「${targetLayer?.floorNumber}F · ${targetLayer?.name}」目录。`,
+        category: 'knowledge',
+        targetView: 'knowledge',
+      });
+    },
+    [launchCrystalShipment, pushSpatialEvent, pushNotification],
+  );
+
+  const handleAssignVacantBp = useCallback(
+    (slotId: string, memberId?: string) => {
+      setVacantBpSlots((prev) =>
+        prev.map((s) => (s.id === slotId ? { ...s, coveredByMemberId: memberId } : s)),
+      );
+      const slot = vacantBpSlots.find((s) => s.id === slotId);
+      const member = membersRef.current.find((m) => m.id === memberId);
+      if (member && slot) {
+        pushSpatialEvent('member', member.id, `临时兼管 ${slot.department}`, 'info');
+        setToastMessage({
+          text: `已指派 ${member.name} 临时协同补位「${slot.department}」`,
+        });
+      } else if (slot) {
+        setToastMessage({ text: `已将「${slot.department}」恢复为待定状态` });
+      }
+    },
+    [vacantBpSlots, pushSpatialEvent],
+  );
+
+  const handleAddGoalsBatch = useCallback((newGoals: Array<Omit<WorkGoal, 'id'>>) => {
+    if (newGoals.length === 0) return;
+    const baseTs = Date.now();
+    const created: WorkGoal[] = newGoals.map((goal, idx) => ({
+      ...goal,
+      id: `goal-${baseTs}-${idx}`,
+    }));
+    setWorkGoals((prev) => [...prev, ...created]);
+    setToastMessage({
+      text:
+        created.length === 1
+          ? `已新增目标：「${created[0].title}」`
+          : `已批量新增 ${created.length} 条工作目标`,
+    });
+  }, []);
+
+  const handleUpdateGoal = useCallback((goalId: string, patch: Partial<WorkGoal>) => {
+    setWorkGoals((prev) =>
+      prev.map((g) => {
+        if (g.id !== goalId) return g;
+        const next: WorkGoal = { ...g, ...patch };
+        if (patch.status === 'completed' && g.status !== 'completed') {
+          next.progressPct = 100;
+          if (next.keyResults.length > 0) {
+            next.keyResults = next.keyResults.map((kr) => ({ ...kr, done: true }));
+          }
+        } else if (patch.status && patch.status !== 'completed' && g.status === 'completed') {
+          if (next.keyResults.length > 0) {
+            const doneCount = next.keyResults.filter((kr) => kr.done).length;
+            next.progressPct = Math.round((doneCount / next.keyResults.length) * 100);
+          } else if (patch.status === 'planned') {
+            next.progressPct = 0;
+          }
+        }
+        if (patch.progressPct !== undefined) {
+          const clamped = Math.max(0, Math.min(100, Math.round(patch.progressPct)));
+          next.progressPct = clamped;
+          if (clamped === 100 && patch.status === undefined) {
+            next.status = 'completed';
+          } else if (clamped > 0 && clamped < 100 && next.status === 'completed') {
+            next.status = 'in_progress';
+          }
+        }
+        return next;
+      }),
+    );
+  }, []);
+
+  const handleBulkUpdateGoals = useCallback(
+    (goalIds: string[], patch: Partial<WorkGoal>) => {
+      if (goalIds.length === 0) return;
+      const idSet = new Set(goalIds);
+      setWorkGoals((prev) =>
+        prev.map((g) => {
+          if (!idSet.has(g.id)) return g;
+          const next: WorkGoal = { ...g, ...patch };
+          if (patch.status === 'completed') {
+            next.progressPct = 100;
+            if (next.keyResults.length > 0) {
+              next.keyResults = next.keyResults.map((kr) => ({ ...kr, done: true }));
+            }
+          }
+          return next;
+        }),
+      );
+      setToastMessage({ text: `已批量更新 ${goalIds.length} 条目标` });
+    },
+    [],
+  );
+
+  const handleDuplicateGoals = useCallback((goalIds: string[]) => {
+    if (goalIds.length === 0) return;
+    const idSet = new Set(goalIds);
+    const baseTs = Date.now();
+    setWorkGoals((prev) => {
+      const copies: WorkGoal[] = [];
+      prev.forEach((g, idx) => {
+        if (!idSet.has(g.id)) return;
+        copies.push({
+          ...g,
+          id: `goal-copy-${baseTs}-${idx}`,
+          title: `${g.title}（副本）`,
+          status: 'planned',
+          progressPct: 0,
+          keyResults: g.keyResults.map((kr, kIdx) => ({
+            ...kr,
+            id: `kr-copy-${baseTs}-${idx}-${kIdx}`,
+            done: false,
+          })),
+        });
+      });
+      return [...prev, ...copies];
+    });
+    setToastMessage({ text: `已复制 ${goalIds.length} 条目标行` });
+  }, []);
+
+  const handleBulkDeleteGoals = useCallback((goalIds: string[]) => {
+    if (goalIds.length === 0) return;
+    const idSet = new Set(goalIds);
+    setWorkGoals((prev) => prev.filter((g) => !idSet.has(g.id)));
+    setToastMessage({ text: `已删除 ${goalIds.length} 条目标` });
+  }, []);
+
+  const handleToggleKeyResult = useCallback((goalId: string, krId: string) => {
+    setWorkGoals((prev) =>
+      prev.map((g) => {
+        if (g.id !== goalId) return g;
+        const nextKrs = g.keyResults.map((kr) =>
+          kr.id === krId ? { ...kr, done: !kr.done } : kr,
+        );
+        const doneCount = nextKrs.filter((kr) => kr.done).length;
+        const nextPct =
+          nextKrs.length > 0 ? Math.round((doneCount / nextKrs.length) * 100) : g.progressPct;
+        const nextStatus: GoalStatus =
+          nextKrs.length > 0 && doneCount === nextKrs.length
+            ? 'completed'
+            : g.status === 'completed' || g.status === 'planned'
+            ? 'in_progress'
+            : g.status;
+        return {
+          ...g,
+          keyResults: nextKrs,
+          progressPct: nextPct,
+          status: nextStatus,
+        };
+      }),
+    );
+  }, []);
+
+  const handleAddKeyResult = useCallback((goalId: string, title: string) => {
+    setWorkGoals((prev) =>
+      prev.map((g) => {
+        if (g.id !== goalId) return g;
+        const nextKrs = [
+          ...g.keyResults,
+          { id: `kr-${Date.now()}`, title, done: false },
+        ];
+        const doneCount = nextKrs.filter((kr) => kr.done).length;
+        const nextPct = Math.round((doneCount / nextKrs.length) * 100);
+        return {
+          ...g,
+          keyResults: nextKrs,
+          progressPct: nextPct,
+          status: g.status === 'completed' ? 'in_progress' : g.status,
+        };
+      }),
+    );
+  }, []);
+
+  const handleDeleteKeyResult = useCallback((goalId: string, krId: string) => {
+    setWorkGoals((prev) =>
+      prev.map((g) => {
+        if (g.id !== goalId) return g;
+        const nextKrs = g.keyResults.filter((kr) => kr.id !== krId);
+        const doneCount = nextKrs.filter((kr) => kr.done).length;
+        const nextPct =
+          nextKrs.length > 0 ? Math.round((doneCount / nextKrs.length) * 100) : g.progressPct;
+        return {
+          ...g,
+          keyResults: nextKrs,
+          progressPct: nextPct,
+        };
+      }),
+    );
+  }, []);
+
+  const handleAddRequirement = useCallback(
+    (payload: NewRequirementPayload): RawRequirement => {
+      const seq = requirementsRef.current.length + 1;
+      const code = `REQ-2026-${String(seq).padStart(2, '0')}`;
+      const newReq: RawRequirement = {
+        id: `req-${Date.now()}`,
+        code,
+        ...payload,
+        status: 'new',
+        plannedGoalIds: [],
+      };
+      setRequirements((prev) => [newReq, ...prev]);
+      setToastMessage({ text: `已登记原始需求 ${code}：「${payload.title}」` });
+      pushNotification({
+        title: `新原始需求登记：${code}`,
+        description: `${payload.requesterDept} · ${payload.requesterName} 提出「${payload.title}」。`,
+        category: 'requirement',
+        targetView: 'requirements',
+      });
+      return newReq;
+    },
+    [pushNotification],
+  );
+
+  const handleUpdateRequirement = useCallback(
+    (reqId: string, patch: Partial<RawRequirement>) => {
+      setRequirements((prev) =>
+        prev.map((r) => (r.id === reqId ? { ...r, ...patch } : r)),
+      );
+    },
+    [],
+  );
+
+  const handleDeleteRequirement = useCallback((reqId: string) => {
+    setRequirements((prev) => prev.filter((r) => r.id !== reqId));
+    setToastMessage({ text: '已移除该条原始需求记录' });
+  }, []);
+
+  const handlePlanRequirementToNewGoal = useCallback(
+    (reqId: string, goalPayload: PlanNewGoalPayload) => {
+      const sourceReq = requirementsRef.current.find((r) => r.id === reqId);
+      const baseTs = Date.now();
+      const newGoalId = `goal-req-${baseTs}`;
+      const newGoal: WorkGoal = {
+        id: newGoalId,
+        cadence: goalPayload.cadence,
+        periodKey: goalPayload.periodKey,
+        periodLabel: goalPayload.periodLabel,
+        title: goalPayload.title,
+        targetLabel: goalPayload.targetLabel,
+        ownerType: goalPayload.ownerType,
+        ownerId: goalPayload.ownerId,
+        projectId: goalPayload.projectId,
+        parentMonthlyGoalId: goalPayload.parentMonthlyGoalId,
+        priority: goalPayload.priority,
+        status: 'planned',
+        progressPct: 0,
+        dueDate: goalPayload.dueDate,
+        keyResults: goalPayload.keyResults.map((kr, idx) => ({
+          id: `kr-req-${baseTs}-${idx}`,
+          title: kr.title,
+          done: false,
+        })),
+        sourceRequirementId: reqId,
+        sourceRequirementCode: sourceReq?.code,
+      };
+      setWorkGoals((prev) => [newGoal, ...prev]);
+      setRequirements((prev) =>
+        prev.map((r) =>
+          r.id === reqId
+            ? {
+                ...r,
+                status: 'planned',
+                plannedGoalIds: r.plannedGoalIds.includes(newGoalId)
+                  ? r.plannedGoalIds
+                  : [...r.plannedGoalIds, newGoalId],
+              }
+            : r,
+        ),
+      );
+      setToastMessage({
+        text: `已将需求 ${sourceReq?.code ?? ''} 规划为新目标：「${goalPayload.title}」`,
+      });
+      pushNotification({
+        title: `需求已规划入目标：${sourceReq?.code ?? ''}`,
+        description: `已生成新目标「${goalPayload.title}」并排入 ${goalPayload.periodLabel}。`,
+        category: 'goal',
+        targetView: 'goals',
+      });
+    },
+    [pushNotification],
+  );
+
+  const handleLinkRequirementToExistingGoal = useCallback(
+    (reqId: string, goalId: string, appendKrTitle?: string) => {
+      const sourceReq = requirementsRef.current.find((r) => r.id === reqId);
+      if (appendKrTitle) {
+        handleAddKeyResult(goalId, appendKrTitle);
+      }
+      setRequirements((prev) =>
+        prev.map((r) =>
+          r.id === reqId
+            ? {
+                ...r,
+                status: 'planned',
+                plannedGoalIds: r.plannedGoalIds.includes(goalId)
+                  ? r.plannedGoalIds
+                  : [...r.plannedGoalIds, goalId],
+              }
+            : r,
+        ),
+      );
+      setToastMessage({
+        text: `已将需求 ${sourceReq?.code ?? ''} 关联规划至已有目标`,
+      });
+      pushNotification({
+        title: `需求已并入已有目标：${sourceReq?.code ?? ''}`,
+        description: appendKrTitle
+          ? `已追加拆解子任务「${appendKrTitle}」。`
+          : '已完成需求与目标的双向关联。',
+        category: 'goal',
+        targetView: 'goals',
+      });
+    },
+    [handleAddKeyResult, pushNotification],
+  );
+
+  const handleToggleStudyItem = useCallback((memberId: string, itemId: string) => {
+    setMemberDossiers((prev) =>
+      prev.map((d) =>
+        d.memberId === memberId
+          ? {
+              ...d,
+              studyPlan: d.studyPlan.map((s) =>
+                s.id === itemId ? { ...s, done: !s.done } : s,
+              ),
+            }
+          : d,
+      ),
+    );
+  }, []);
+
+  const handleAddStudyItem = useCallback(
+    (
+      memberId: string,
+      payload: { title: string; sourceCategory: KnowledgeCategory; dueLabel: string },
+    ) => {
+      setMemberDossiers((prev) =>
+        prev.map((d) =>
+          d.memberId === memberId
+            ? {
+                ...d,
+                studyPlan: [
+                  ...d.studyPlan,
+                  { id: `st-${Date.now()}`, ...payload, done: false },
+                ],
+              }
+            : d,
+        ),
+      );
+      setToastMessage({ text: `已为成员学习计划新增「${payload.title}」` });
+    },
+    [],
+  );
+
+  const handleTogglePracticalItem = useCallback((memberId: string, itemId: string) => {
+    setMemberDossiers((prev) =>
+      prev.map((d) =>
+        d.memberId === memberId
+          ? {
+              ...d,
+              practicalPlan: d.practicalPlan.map((p) =>
+                p.id === itemId ? { ...p, done: !p.done } : p,
+              ),
+            }
+          : d,
+      ),
+    );
+  }, []);
+
+  const handleAddPracticalItem = useCallback(
+    (
+      memberId: string,
+      payload: {
+        title: string;
+        projectId?: string;
+        acceptanceCriteria: string;
+        dueLabel: string;
+      },
+    ) => {
+      setMemberDossiers((prev) =>
+        prev.map((d) =>
+          d.memberId === memberId
+            ? {
+                ...d,
+                practicalPlan: [
+                  ...d.practicalPlan,
+                  { id: `pr-${Date.now()}`, ...payload, done: false },
+                ],
+              }
+            : d,
+        ),
+      );
+      setToastMessage({ text: `已新增实战里程碑「${payload.title}」` });
+    },
+    [],
+  );
+
+  const handleAddEvaluation = useCallback(
+    (memberId: string, payload: Omit<DossierEvaluationItem, 'id'>) => {
+      setMemberDossiers((prev) =>
+        prev.map((d) =>
+          d.memberId === memberId
+            ? {
+                ...d,
+                evaluations: [{ id: `ev-${Date.now()}`, ...payload }, ...d.evaluations],
+              }
+            : d,
+        ),
+      );
+      setToastMessage({ text: `已记录「${payload.stageLabel}」成长评价` });
+    },
+    [],
+  );
+
+  const handleUpdateDossierRank = useCallback(
+    (
+      memberId: string,
+      patch: Partial<
+        Pick<
+          MemberDossier,
+          'currentRank' | 'targetRank' | 'targetPromotionWindow' | 'specialtyDirection'
+        >
+      >,
+    ) => {
+      setMemberDossiers((prev) =>
+        prev.map((d) => (d.memberId === memberId ? { ...d, ...patch } : d)),
+      );
+      setToastMessage({ text: '已更新成员职级档案信息' });
+    },
+    [],
+  );
+
+  const handleAddCrystalRecord = useCallback(
+    (memberId: string, payload: Omit<CrystalAcquisitionRecord, 'id'>) => {
+      setMemberDossiers((prev) =>
+        prev.map((d) =>
+          d.memberId === memberId
+            ? {
+                ...d,
+                crystalRecords: [
+                  { id: `cry-${Date.now()}`, ...payload },
+                  ...(d.crystalRecords ?? []),
+                ],
+              }
+            : d,
+        ),
+      );
+      setMembers((prev) =>
+        prev.map((m) =>
+          m.id === memberId
+            ? { ...m, knowledgeContributed: m.knowledgeContributed + payload.crystals }
+            : m,
+        ),
+      );
+      setToastMessage({
+        text: `已记录 +${payload.crystals} 颗晶石：「${payload.title}」`,
+      });
+    },
+    [],
+  );
+
+  const handleAddOkrNode = useCallback(
+    (node: Omit<OkrCanvasNode, 'id'>): OkrCanvasNode => {
+      const created: OkrCanvasNode = {
+        ...node,
+        id: `okr-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      };
+      setOkrNodes((prev) => [...prev, created]);
+      setToastMessage({ text: `已创建 OKR 节点：「${created.title}」` });
+      return created;
+    },
+    [],
+  );
+
+  const handleUpdateOkrNode = useCallback(
+    (nodeId: string, patch: Partial<OkrCanvasNode>) => {
+      setOkrNodes((prev) =>
+        prev.map((n) => (n.id === nodeId ? { ...n, ...patch } : n)),
+      );
+    },
+    [],
+  );
+
+  const handleUpdateOkrNodesPositions = useCallback(
+    (updates: Array<{ id: string; position: { x: number; y: number } }>) => {
+      const posMap = new Map(updates.map((u) => [u.id, u.position]));
+      setOkrNodes((prev) =>
+        prev.map((n) => {
+          const nextPos = posMap.get(n.id);
+          return nextPos ? { ...n, position: nextPos } : n;
+        }),
+      );
+    },
+    [],
+  );
+
+  const handleDeleteOkrNode = useCallback((nodeId: string) => {
+    setOkrNodes((prev) =>
+      prev
+        .filter((n) => n.id !== nodeId)
+        .map((n) => (n.parentId === nodeId ? { ...n, parentId: undefined } : n)),
+    );
+    setToastMessage({ text: '已从画布移除该 OKR 节点' });
+  }, []);
+
+  const handleUpdateProbationPlan = useCallback(
+    (memberId: string, patch: Partial<MemberProbationPlan>) => {
+      setProbationPlans((prev) => {
+        const exists = prev.some((p) => p.memberId === memberId);
+        if (!exists) {
+          return [
+            ...prev,
+            {
+              memberId,
+              enabled: true,
+              startDate: '2026-10-01',
+              endDate: '2026-12-28',
+              stageLabel: '试用期 M1',
+              targetRank: 'FDE-L2 · 独立交付工程师',
+              mentorMemberId: 'fde-mingan',
+              assessmentGate: '按期完成 M1/M2/M3 目标',
+              ...patch,
+            },
+          ];
+        }
+        return prev.map((p) =>
+          p.memberId === memberId ? { ...p, ...patch } : p,
+        );
+      });
+    },
+    [],
+  );
+
+  const handleAddIssue = useCallback(
+    (payload: NewIssuePayload): ProjectIssue => {
+      const now = new Date().toISOString().slice(0, 16).replace('T', ' ');
+      const nextIndex = issues.length + 1;
+      const code = `ISS-2026-${String(nextIndex).padStart(2, '0')}`;
+      const sha = payload.pushImmediately
+        ? Math.random().toString(16).slice(2, 9)
+        : undefined;
+      const prNum = payload.pushImmediately ? 140 + nextIndex : undefined;
+      const created: ProjectIssue = {
+        id: `issue-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+        code,
+        kind: payload.kind,
+        title: payload.title,
+        description: payload.description,
+        targetModule: payload.targetModule,
+        targetFilePath: payload.targetFilePath,
+        repoUrl: 'git@code.fde-workbench.internal:fde/fde-ops-cockpit.git',
+        targetBranch: payload.targetBranch,
+        featureBranch: payload.featureBranch,
+        proposedChange: payload.proposedChange,
+        mockCommitSha: sha,
+        mockPrNumber: prNum,
+        repoSyncStatus: payload.pushImmediately ? 'pr_opened' : 'local_draft',
+        status: payload.pushImmediately ? 'pr_submitted' : 'open',
+        priority: payload.priority,
+        authorName: currentUserRef.current?.name ?? '楚客',
+        authorMemberId: currentUserRef.current?.memberId,
+        createdAt: now,
+        updatedAt: now,
+        comments: payload.pushImmediately
+          ? [
+              {
+                id: `ic-${Date.now()}`,
+                authorName: currentUserRef.current?.name ?? '楚客',
+                createdAt: now,
+                body: `已推送分支 ${payload.featureBranch} (${sha}) 并创建 Mock PR #${prNum} 至 ${payload.targetBranch}。`,
+              },
+            ]
+          : [],
+      };
+      setIssues((prev) => [created, ...prev]);
+      setToastMessage({
+        text: payload.pushImmediately
+          ? `已提交 ${code} 并推送 Mock PR #${prNum} 至 ${payload.targetBranch}`
+          : `已创建 Issue 草稿 ${code}`,
+      });
+      pushNotification({
+        title: `${payload.pushImmediately ? '代码仓 PR 已提交' : '新增项目 Issue'}：${code}`,
+        description: created.title,
+        category: 'issue',
+        targetView: 'issue',
+      });
+      return created;
+    },
+    [issues.length, pushNotification],
+  );
+
+  const handleUpdateIssue = useCallback(
+    (issueId: string, patch: Partial<ProjectIssue>) => {
+      setIssues((prev) =>
+        prev.map((item) => (item.id === issueId ? { ...item, ...patch } : item)),
+      );
+    },
+    [],
+  );
+
+  const handleDeleteIssue = useCallback((issueId: string) => {
+    setIssues((prev) => prev.filter((item) => item.id !== issueId));
+    setToastMessage({ text: '已移除该 Issue 记录' });
+  }, []);
+
+  const handleMockPushIssue = useCallback(
+    (issueId: string, targetStage: 'pushed_branch' | 'pr_opened' | 'merged') => {
+      const now = new Date().toISOString().slice(0, 16).replace('T', ' ');
+      let summaryText = '';
+      setIssues((prev) =>
+        prev.map((item) => {
+          if (item.id !== issueId) return item;
+          const sha = item.mockCommitSha ?? Math.random().toString(16).slice(2, 9);
+          const prNum =
+            targetStage === 'pr_opened' || targetStage === 'merged'
+              ? item.mockPrNumber ?? Math.floor(143 + Math.random() * 40)
+              : item.mockPrNumber;
+          const nextStatus =
+            targetStage === 'merged'
+              ? 'merged'
+              : targetStage === 'pr_opened'
+              ? 'pr_submitted'
+              : item.status === 'open'
+              ? 'reviewing'
+              : item.status;
+          const logMsg =
+            targetStage === 'pushed_branch'
+              ? `已推送分支 ${item.featureBranch} (Commit ${sha}) 到 Mock 代码仓。`
+              : targetStage === 'pr_opened'
+              ? `已基于 ${item.featureBranch} 提交 Pull Request #${prNum} 至 ${item.targetBranch}（Mock）。`
+              : `PR #${prNum} 评审通过，已模拟合入 ${item.targetBranch} 分支。`;
+          summaryText = `${item.code} ${logMsg}`;
+          return {
+            ...item,
+            mockCommitSha: sha,
+            mockPrNumber: prNum,
+            repoSyncStatus: targetStage,
+            status: nextStatus,
+            updatedAt: now,
+            comments: [
+              ...item.comments,
+              {
+                id: `ic-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+                authorName: currentUserRef.current?.name ?? '系统同步',
+                createdAt: now,
+                body: logMsg,
+              },
+            ],
+          };
+        }),
+      );
+      if (summaryText) {
+        setToastMessage({ text: summaryText });
+      }
+    },
+    [],
+  );
+
+  const handleAddIssueComment = useCallback((issueId: string, body: string) => {
+    const now = new Date().toISOString().slice(0, 16).replace('T', ' ');
+    setIssues((prev) =>
+      prev.map((item) =>
+        item.id === issueId
+          ? {
+              ...item,
+              updatedAt: now,
+              comments: [
+                ...item.comments,
+                {
+                  id: `ic-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+                  authorName: currentUserRef.current?.name ?? '楚客',
+                  createdAt: now,
+                  body,
+                },
+              ],
+            }
+          : item,
+      ),
+    );
+  }, []);
+
+  const handleUpsertPerformanceRecord = useCallback(
+    (nextRecord: MonthlyPerformanceRecord) => {
+      setPerformanceRecords((prev) => {
+        const idx = prev.findIndex((r) => r.id === nextRecord.id);
+        if (idx >= 0) {
+          const copy = [...prev];
+          copy[idx] = nextRecord;
+          return copy;
+        }
+        return [...prev, nextRecord];
+      });
+    },
+    [],
+  );
+
+  const handleResetSimulation = () => {
+    clearAllPersistedState();
+    setProjects(INITIAL_PROJECTS);
+    setMembers(INITIAL_MEMBERS);
+    setAiAgents(INITIAL_AI_AGENTS);
+    setTasks(INITIAL_TASKS);
+    setDailyReports(INITIAL_DAILY_REPORTS);
+    setVacantBpSlots(INITIAL_VACANT_BP_SLOTS);
+    setKnowledgeLayers(INITIAL_KNOWLEDGE_TOWER_LAYERS);
+    setDispatchLogs(INITIAL_DISPATCH_LOGS);
+    setWorkGoals(INITIAL_WORK_GOALS);
+    setOkrNodes(INITIAL_OKR_NODES);
+    setProbationPlans(INITIAL_PROBATION_PLANS);
+    setRequirements(INITIAL_REQUIREMENTS);
+    setIssues(INITIAL_ISSUES);
+    setPerformanceRecords(INITIAL_MONTHLY_PERFORMANCE_RECORDS);
+    setMemberDossiers(INITIAL_MEMBER_DOSSIERS);
+    setNotifications(INITIAL_NOTIFICATIONS);
+    setUserSettings(DEFAULT_USER_SETTINGS);
+    setCurrentUser(MOCK_AUTH_ACCOUNTS[0]);
+    setSelected(null);
+    setHighlightBottlenecksOnly(false);
+    setPerspective('isometric');
+    setCheerCounts({});
+    setToastMessage({ text: '已清空本地缓存并恢复初始矿场态势、AI Agent 与组织编排数据' });
+  };
+
+  const handleLogin = (user: AuthUser) => {
+    setCurrentUser(user);
+    setActiveView(userSettings.defaultView);
+    setAccountMenuOpen(false);
+    setToastMessage({ text: `欢迎回来，${user.name}（${user.roleLabel}）` });
+  };
+
+  const handleLogout = () => {
+    closeGlobalContextMenu();
+    setAccountMenuOpen(false);
+    setSettingsModalOpen(false);
+    setNotificationsOpen(false);
+    setCurrentUser(null);
+  };
+
+  const handleSaveProfile = (patch: SaveProfilePatch) => {
+    setCurrentUser((prev) =>
+      prev
+        ? {
+            ...prev,
+            name: patch.name,
+            email: patch.email,
+            department: patch.department,
+            workspaceName: patch.workspaceName,
+            wecomBound: patch.wecomBound,
+            phone: patch.phone ?? prev.phone,
+            title: patch.title ?? prev.title,
+            bio: patch.bio ?? prev.bio,
+            avatarColor: patch.avatarColor ?? prev.avatarColor,
+          }
+        : prev,
+    );
+    if (currentUser?.memberId && (patch.memberMode || patch.memberCapacityHours)) {
+      setMembers((prev) =>
+        prev.map((m) =>
+          m.id === currentUser.memberId
+            ? {
+                ...m,
+                mode: patch.memberMode ?? m.mode,
+                capacityHours: patch.memberCapacityHours ?? m.capacityHours,
+              }
+            : m,
+        ),
+      );
+    }
+    setToastMessage({ text: '个人档案与工作区设置已保存并同步至本地缓存' });
+  };
+
+  const handleMarkNotificationRead = (id: string) => {
+    setNotifications((prev) =>
+      prev.map((n) => (n.id === id ? { ...n, read: true } : n)),
+    );
+  };
+
+  const handleMarkAllNotificationsRead = () => {
+    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+  };
+
+  const handleSelectNotification = (notif: AppNotification) => {
+    handleMarkNotificationRead(notif.id);
+    setNotificationsOpen(false);
+    setActiveView(notif.targetView);
+    if (notif.targetView === 'cockpit' && notif.targetEntity) {
+      handleSelectEntity(notif.targetEntity);
+    }
+  };
+
+  const handleLocateInCockpit = useCallback(
+    (entity: SelectedEntity, targetPerspective: PerspectiveMode) => {
+      setActiveView('cockpit');
+      setPerspective(targetPerspective);
+      handleSelectEntity(entity);
+      setHighlightBottlenecksOnly(false);
+    },
+    [handleSelectEntity],
+  );
+
+  const handleOpenReportModal = useCallback(() => setReportModalOpen(true), []);
+
+  const navItems: Array<{
+    id: WorkbenchView;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    count?: number;
+  }> = [
+    { id: 'cockpit', label: '驾驶舱', icon: Compass },
+    { id: 'requirements', label: '需求', icon: Inbox, count: requirements.length },
+    { id: 'goals', label: '目标', icon: Target, count: workGoals.length },
+    { id: 'reports', label: '日报', icon: FileText, count: dailyReports.length },
+    { id: 'projects', label: '项目', icon: FolderKanban, count: projects.length },
+    { id: 'knowledge', label: '知识', icon: BookOpen, count: totalKnowledgeDocs },
+    {
+      id: 'members',
+      label: '成员',
+      icon: Users,
+      count: memberMetrics.length + aiAgents.length,
+    },
+    {
+      id: 'performance',
+      label: '绩效',
+      icon: Award,
+      count: members.length,
+    },
+    {
+      id: 'issue',
+      label: 'Issue',
+      icon: GitPullRequest,
+      count: issues.filter((i) => i.status !== 'merged' && i.status !== 'closed').length,
+    },
+    { id: 'help', label: '帮助', icon: HelpCircle },
+  ];
+
+  const viewTitleMap: Record<WorkbenchView, string> = {
+    cockpit: '驾驶舱',
+    requirements: '需求',
+    goals: '目标',
+    reports: '日报',
+    projects: '项目',
+    knowledge: '知识',
+    members: '成员',
+    performance: '绩效',
+    issue: 'Issue',
+    help: '帮助',
+  };
+
+  const unreadNotificationsCount = useMemo(
+    () => notifications.filter((n) => !n.read).length,
+    [notifications],
+  );
+
+  if (!currentUser) {
+    return (
+      <Suspense fallback={<div className="min-h-screen bg-[#F4F6F9] p-8 text-xs text-slate-500">正在加载登录页...</div>}>
+        <AuthScreen onLogin={handleLogin} />
+      </Suspense>
+    );
+  }
+
+  const linkedAuthMember = currentUser.memberId
+    ? members.find((m) => m.id === currentUser.memberId)
+    : undefined;
+
+  return (
+    <div
+      className="min-h-screen flex bg-[#F4F6F9] text-slate-900"
+      data-active-view={activeView}
+      data-user-role={currentUser.role}
+    >
+      {/* Desktop Sidebar */}
+      <aside className="hidden lg:flex lg:w-56 xl:w-58 lg:flex-col lg:shrink-0 lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto bg-white border-r border-slate-200 justify-between">
+        <div>
+          <div className="h-14 px-5 flex items-center border-b border-slate-200">
+            <span className="text-base font-bold tracking-tight text-slate-900 whitespace-nowrap">
+              FDE 工作台
+            </span>
+          </div>
+
+          <nav className="p-3 space-y-1" aria-label="主导航">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const active = activeView === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  data-nav-view={item.id}
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => setActiveView(item.id)}
+                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                    active
+                      ? 'bg-slate-900 text-white'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Icon className="w-4 h-4 shrink-0" />
+                    <span>{item.label}</span>
+                  </span>
+                  {item.count !== undefined && (
+                    <span
+                      className={`font-mono-tabular text-[11px] ${
+                        active ? 'text-slate-300' : 'text-slate-400'
+                      }`}
+                    >
+                      {item.count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* Bottom Team Snapshot */}
+        <div className="p-4 border-t border-slate-200 space-y-3 text-xs">
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-slate-500">
+              <span>业务 BP 组</span>
+              <span className="font-mono-tabular font-semibold text-amber-700">
+                2 / {2 + vacantBpSlots.length}
+              </span>
+            </div>
+            <div className="flex items-center justify-between text-slate-500">
+              <span>AI 项目组</span>
+              <span className="font-mono-tabular font-semibold text-slate-900">5 / 5</span>
+            </div>
+            <div className="flex items-center justify-between text-slate-500">
+              <span>AI Agent</span>
+              <span className="font-mono-tabular font-semibold text-indigo-700">
+                {aiAgents.filter((a) => a.status !== 'paused').length} / {aiAgents.length}
+              </span>
+            </div>
+            <div className="flex items-center justify-between text-slate-500">
+              <span>超载人数</span>
+              <span
+                className={`font-mono-tabular font-semibold ${
+                  overloadedCount > 0 ? 'text-red-600' : 'text-emerald-700'
+                }`}
+              >
+                {overloadedCount}
+              </span>
+            </div>
+            <div className="flex items-center justify-between text-slate-500">
+              <span>知识沉淀</span>
+              <span className="font-mono-tabular font-semibold text-cyan-700">
+                {totalKnowledgeDocs} 篇
+              </span>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={handleResetSimulation}
+            className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-600 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors cursor-pointer"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>重置数据</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* Mobile Navigation Drawer */}
+      {mobileNavOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden flex">
+          <div
+            className="fixed inset-0 bg-slate-900/40"
+            onClick={() => setMobileNavOpen(false)}
+          />
+          <aside className="relative w-64 max-w-[80vw] bg-white h-full border-r border-slate-200 flex flex-col justify-between z-10">
+            <div>
+              <div className="h-14 px-4 flex items-center justify-between border-b border-slate-200">
+                <span className="text-base font-bold text-slate-900">FDE 工作台</span>
+                <button
+                  type="button"
+                  onClick={() => setMobileNavOpen(false)}
+                  className="p-1.5 text-slate-500"
+                  aria-label="关闭菜单"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <nav className="p-3 space-y-1">
+                {navItems.map((item) => {
+                  const Icon = item.icon;
+                  const active = activeView === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        setActiveView(item.id);
+                        setMobileNavOpen(false);
+                      }}
+                      className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-medium ${
+                        active ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <Icon className="w-4 h-4" />
+                        <span>{item.label}</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
+            <div className="p-4 border-t border-slate-200">
+              <button
+                type="button"
+                onClick={() => {
+                  handleResetSimulation();
+                  setMobileNavOpen(false);
+                }}
+                className="w-full flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-lg"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>重置数据</span>
+              </button>
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* Main Content Area */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        {/* Top Bar Contract */}
+        <header className="h-14 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-4 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen(true)}
+              aria-label="打开导航菜单"
+              className="lg:hidden p-1.5 text-slate-600 hover:bg-slate-100 rounded-md"
+            >
+              <Menu className="w-4 h-4" />
+            </button>
+
+            <h1 className="text-sm font-semibold text-slate-900 truncate">
+              {viewTitleMap[activeView]}
+            </h1>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              aria-pressed={isLiveStreaming}
+              onClick={() => setIsLiveStreaming((v) => !v)}
+              className="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              {isLiveStreaming ? (
+                <Pause className="w-3.5 h-3.5 text-blue-600" />
+              ) : (
+                <Play className="w-3.5 h-3.5 text-slate-500" />
+              )}
+              <span>{isLiveStreaming ? '实时模拟' : '已暂停'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setReportModalOpen(true)}
+              data-testid="open-report-modal-btn"
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <FilePlus2 className="w-3.5 h-3.5 text-blue-600" />
+              <span>录入日报</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleOpenDispatch()}
+              data-testid="open-dispatch-modal-btn"
+              className={`flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                currentUser.role === 'bp_viewer'
+                  ? 'text-slate-400 bg-slate-100 border border-slate-200'
+                  : 'text-white bg-blue-600 hover:bg-blue-700'
+              }`}
+              title={
+                currentUser.role === 'bp_viewer'
+                  ? '业务方只读权限不支持跨区调度'
+                  : '跨区任务调度'
+              }
+            >
+              <ArrowRightLeft className="w-3.5 h-3.5" />
+              <span>跨区调度</span>
+            </button>
+
+            {/* Notification Bell */}
+            <button
+              type="button"
+              onClick={() => setNotificationsOpen(true)}
+              data-testid="open-notifications-btn"
+              aria-label="打开消息通知中心"
+              className="relative p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors cursor-pointer"
+            >
+              <Bell className="w-4 h-4" />
+              {unreadNotificationsCount > 0 && (
+                <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 flex items-center justify-center text-[10px] font-mono-tabular font-bold text-white bg-red-600 rounded-full">
+                  {unreadNotificationsCount}
+                </span>
+              )}
+            </button>
+
+            {/* Account & Role Switcher Menu */}
+            <div className="relative">
+              <button
+                type="button"
+                data-testid="account-menu-btn"
+                aria-expanded={accountMenuOpen}
+                onClick={() => setAccountMenuOpen((v) => !v)}
+                className="flex items-center gap-2 px-2.5 py-1.5 text-xs bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <span
+                  className="w-5 h-5 rounded-md text-white text-[11px] font-semibold flex items-center justify-center shrink-0"
+                  style={{ backgroundColor: currentUser.avatarColor ?? '#0f172a' }}
+                >
+                  {currentUser.name.slice(0, 1)}
+                </span>
+                <span className="hidden sm:inline font-medium text-slate-900">
+                  {currentUser.name}
+                </span>
+                <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+              </button>
+
+              {accountMenuOpen && (
+                <>
+                  <div
+                    className="fixed inset-0 z-40"
+                    onClick={() => setAccountMenuOpen(false)}
+                  />
+                  <div
+                    className="absolute right-0 mt-1.5 w-68 bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-hidden text-xs"
+                    data-testid="account-menu-dropdown"
+                  >
+                    <div className="px-4 py-3 border-b border-slate-100 bg-slate-50/70">
+                      <div className="font-semibold text-slate-900">{currentUser.name}</div>
+                      <div className="text-[11px] text-slate-500 mt-0.5 truncate">
+                        {currentUser.roleLabel} · {currentUser.email}
+                      </div>
+                    </div>
+
+                    <div className="p-2 border-b border-slate-100">
+                      <div className="px-2 py-1 text-[11px] font-medium text-slate-400">
+                        切换账号
+                      </div>
+                      {MOCK_AUTH_ACCOUNTS.map((acc) => {
+                        const isCur = acc.id === currentUser.id;
+                        return (
+                          <button
+                            key={acc.id}
+                            type="button"
+                            data-switch-role={acc.role}
+                            onClick={() => {
+                              setCurrentUser(acc);
+                              setAccountMenuOpen(false);
+                              setToastMessage({
+                                text: `已切换至「${acc.name}」(${acc.roleLabel})`,
+                              });
+                            }}
+                            className={`w-full text-left px-2.5 py-2 rounded-lg flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                              isCur
+                                ? 'bg-blue-50 text-blue-800 font-semibold'
+                                : 'text-slate-700 hover:bg-slate-50'
+                            }`}
+                          >
+                            <span>{acc.name}</span>
+                            <span className="text-[11px] text-slate-500 truncate">
+                              {acc.roleLabel}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="p-2 space-y-0.5">
+                      <button
+                        type="button"
+                        data-testid="open-personal-settings-btn"
+                        onClick={() => {
+                          setAccountMenuOpen(false);
+                          setSettingsModalOpen(true);
+                        }}
+                        className="w-full flex items-center gap-2 px-2.5 py-2 text-slate-700 hover:bg-slate-50 rounded-lg cursor-pointer"
+                      >
+                        <Settings className="w-3.5 h-3.5 text-slate-500" />
+                        <span>个人设置</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        data-testid="logout-btn"
+                        onClick={handleLogout}
+                        className="w-full flex items-center gap-2 px-2.5 py-2 text-red-600 hover:bg-red-50 rounded-lg cursor-pointer"
+                      >
+                        <LogOut className="w-3.5 h-3.5" />
+                        <span>退出登录</span>
+                      </button>
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        </header>
+
+        {/* Main Viewport */}
+        <main
+          data-density={userSettings.compactDensity ? 'compact' : 'comfortable'}
+          className={`flex-1 w-full min-w-0 flex flex-col ${
+            userSettings.compactDensity ? 'p-3 sm:p-4 gap-3' : 'p-4 sm:p-5 lg:px-6 gap-4'
+          }`}
+        >
+          {activeView === 'cockpit' && (() => {
+            const defaultKpiOrder: CockpitKpiKey[] = [
+              'requirements-funnel',
+              'monthly-goal',
+              'open-risks',
+              'avg-load',
+              'knowledge-docs',
+              'monthly-performance',
+            ];
+
+            const orderedKpiKeys = cockpitAutoOrganized
+              ? [...defaultKpiOrder].sort(
+                  (a, b) =>
+                    cockpitUrgency.kpiScores[b] - cockpitUrgency.kpiScores[a],
+                )
+              : defaultKpiOrder;
+
+            const kpiTileMeta: Record<
+              CockpitKpiKey,
+              {
+                label: string;
+                dataValue: number | string;
+                valueText: string;
+                valueClassName: string;
+                subText: string;
+                subClassName: string;
+                onClick: () => void;
+                onContextMenu: (e: React.MouseEvent<HTMLButtonElement>) => void;
+              }
+            > = {
+              'requirements-funnel': {
+                label: '需求转化',
+                dataValue: plannedReqCount,
+                valueText: `${plannedReqCount}/${requirements.length}`,
+                valueClassName: 'text-slate-900',
+                subText: `待排 ${pendingReqCount}`,
+                subClassName: 'text-amber-700',
+                onClick: () => setActiveView('requirements'),
+                onContextMenu: (e) =>
+                  openGlobalContextMenu(e, {
+                    title: `需求转化 ${plannedReqCount} / ${requirements.length}`,
+                    subtitle: `待评估与拆解 ${pendingReqCount} 项`,
+                    actions: [
+                      {
+                        id: 'open-reqs',
+                        label: '进入需求池管理',
+                        tone: 'primary',
+                        onSelect: () => setActiveView('requirements'),
+                      },
+                      {
+                        id: 'open-okr',
+                        label: '打开 OKR 战略画布',
+                        onSelect: () => setActiveView('goals'),
+                      },
+                    ],
+                  }),
+              },
+              'monthly-goal': {
+                label: 'OKR 与目标',
+                dataValue: avgMonthlyGoal,
+                valueText: `${okrAvgPct}%`,
+                valueClassName: 'text-blue-600',
+                subText: `试用期 ${activeProbationCount}`,
+                subClassName: 'text-slate-500',
+                onClick: () => setActiveView('goals'),
+                onContextMenu: (e) =>
+                  openGlobalContextMenu(e, {
+                    title: `OKR 与月度目标 ${okrAvgPct}%`,
+                    subtitle: `月度均标 ${avgMonthlyGoal}% · 试用期 ${activeProbationCount} 人`,
+                    actions: [
+                      {
+                        id: 'open-goals',
+                        label: '进入 OKR 无限画布',
+                        tone: 'primary',
+                        onSelect: () => setActiveView('goals'),
+                      },
+                      {
+                        id: 'switch-projects-mode',
+                        label: '驾驶舱切至项目视角',
+                        onSelect: () => setPerspective('projects'),
+                      },
+                    ],
+                  }),
+              },
+              'open-risks': {
+                label: '风险阻塞',
+                dataValue: openRisksCount,
+                valueText: `${openRisksCount}`,
+                valueClassName:
+                  openRisksCount > 0 ? 'text-red-600' : 'text-emerald-700',
+                subText: `超载 ${overloadedCount}`,
+                subClassName: 'text-slate-500',
+                onClick: () => {
+                  const topAlert = bottlenecks[0];
+                  if (topAlert) {
+                    handleSelectEntity({
+                      type: topAlert.entityType,
+                      id: topAlert.entityId,
+                    });
+                    setHighlightBottlenecksOnly((v) => !v);
+                  }
+                },
+                onContextMenu: (e) =>
+                  openGlobalContextMenu(e, {
+                    title: `风险阻塞 ${openRisksCount} 项`,
+                    subtitle: `超载成员 ${overloadedCount} 人`,
+                    actions: [
+                      {
+                        id: 'toggle-bottlenecks',
+                        label: highlightBottlenecksOnly
+                          ? '取消高亮瓶颈'
+                          : '在 2.5D 舞台高亮瓶颈',
+                        tone: 'primary',
+                        onSelect: () => setHighlightBottlenecksOnly((v) => !v),
+                      },
+                      {
+                        id: 'open-reports',
+                        label: '进入日报总览排查',
+                        onSelect: () => setActiveView('reports'),
+                      },
+                    ],
+                  }),
+              },
+              'avg-load': {
+                label: '负荷与待办',
+                dataValue: avgLoadPct,
+                valueText: `${avgLoadPct}%`,
+                valueClassName: 'text-slate-900',
+                subText: `待办 ${openTodosCount}`,
+                subClassName: 'text-amber-700 font-medium',
+                onClick: () => setActiveView('members'),
+                onContextMenu: (e) =>
+                  openGlobalContextMenu(e, {
+                    title: `团队平均负荷 ${avgLoadPct}%`,
+                    subtitle: `待办事项 ${openTodosCount} 项`,
+                    actions: [
+                      {
+                        id: 'open-dispatch',
+                        label: '发起跨区资源调度',
+                        tone: 'primary',
+                        onSelect: () => handleOpenDispatch(),
+                      },
+                      {
+                        id: 'open-members',
+                        label: '进入成员与一人一档',
+                        onSelect: () => setActiveView('members'),
+                      },
+                    ],
+                  }),
+              },
+              'knowledge-docs': {
+                label: '知识晶石',
+                dataValue: totalKnowledgeDocs,
+                valueText: `${totalKnowledgeDocs} 篇`,
+                valueClassName: 'text-cyan-700',
+                subText: `${totalMemberCrystals} 晶石`,
+                subClassName: 'text-slate-500',
+                onClick: () => setActiveView('knowledge'),
+                onContextMenu: (e) =>
+                  openGlobalContextMenu(e, {
+                    title: `知识沉淀 ${totalKnowledgeDocs} 篇`,
+                    subtitle: `成员累计晶石 ${totalMemberCrystals} 颗`,
+                    actions: [
+                      {
+                        id: 'open-knowledge',
+                        label: '进入知识库目录',
+                        tone: 'primary',
+                        onSelect: () => setActiveView('knowledge'),
+                      },
+                      {
+                        id: 'focus-knowledge-tower',
+                        label: '在驾驶舱定位知识高塔',
+                        onSelect: () =>
+                          handleLocateInCockpit(
+                            {
+                              type: 'knowledge-tower',
+                              layerId: knowledgeLayers[0]?.id,
+                            },
+                            'isometric',
+                          ),
+                      },
+                    ],
+                  }),
+              },
+              'monthly-performance': {
+                label: '12月绩效',
+                dataValue: latestPerfSummary.avg,
+                valueText: `${latestPerfSummary.avg}`,
+                valueClassName: 'text-emerald-700',
+                subText: `定档 ${latestPerfSummary.finalized}/${latestPerfSummary.total}`,
+                subClassName: 'text-slate-500',
+                onClick: () => setActiveView('performance'),
+                onContextMenu: (e) =>
+                  openGlobalContextMenu(e, {
+                    title: `12月绩效均分 ${latestPerfSummary.avg}`,
+                    subtitle: `已定档 ${latestPerfSummary.finalized} / ${latestPerfSummary.total} · 3方加权`,
+                    actions: [
+                      {
+                        id: 'open-performance',
+                        label: '进入绩效工作台',
+                        tone: 'primary',
+                        onSelect: () => setActiveView('performance'),
+                      },
+                      {
+                        id: 'open-issue',
+                        label: '查看 Issue 代码仓',
+                        onSelect: () => setActiveView('issue'),
+                      },
+                    ],
+                  }),
+              },
+            };
+
+            const urgentIssueCount =
+              cockpitUrgency.summary.bottleneckTaskCount +
+              cockpitUrgency.summary.unresolvedRiskCount +
+              cockpitUrgency.summary.atRiskOkrCount +
+              cockpitUrgency.summary.highOpenIssueCount;
+
+            const commandMatrixSection = (
+              <CockpitCommandMatrix
+                requirements={requirements}
+                okrNodes={okrNodes}
+                probationPlans={probationPlans}
+                performanceRecords={performanceRecords}
+                members={members}
+                dossiers={memberDossiers}
+                knowledgeLayers={knowledgeLayers}
+                aiAgents={aiAgents}
+                issues={issues}
+                dispatchLogs={dispatchLogs}
+                tasks={tasks}
+                autoOrganized={cockpitAutoOrganized}
+                matrixScores={cockpitUrgency.matrixScores}
+                onToggleAutoOrganize={handleToggleCockpitAutoOrganize}
+                onOpenDispatch={handleOpenDispatch}
+                onNavigateView={(view) => setActiveView(view)}
+                onLocateInCockpit={handleLocateInCockpit}
+                onRunAiAgentCycle={handleRunAiAgentCycle}
+                onOpenContextMenu={openGlobalContextMenu}
+              />
+            );
+
+            const dailyReportMonitorSection = (
+              <DailyReportMonitorPanel
+                reports={dailyReports}
+                projects={projects}
+                members={members}
+                aiAgents={aiAgents}
+                collectorAgent={aiAgents.find((a) => a.domain === 'reports')}
+                onToggleTodo={handleToggleTodo}
+                onToggleRiskResolved={handleToggleRiskResolved}
+                onLocateInCockpit={handleLocateInCockpit}
+                onOpenReportModal={handleOpenReportModal}
+                onOpenContextMenu={openGlobalContextMenu}
+              />
+            );
+
+            const stageSection = (
+              <div className="w-full min-w-0">
+                <IsometricCockpitStage
+                  projects={projects}
+                  memberMetrics={memberMetrics}
+                  aiAgents={aiAgents}
+                  tasks={tasks}
+                  dailyReports={dailyReports}
+                  vacantBpSlots={vacantBpSlots}
+                  knowledgeLayers={knowledgeLayers}
+                  perspective={perspective}
+                  onChangePerspective={setPerspective}
+                  selected={selected}
+                  onSelect={handleSelectEntity}
+                  highlightBottlenecksOnly={highlightBottlenecksOnly}
+                  onToggleBottleneckHighlight={handleToggleBottleneckHighlight}
+                  onQuickDispatchFromEntity={handleQuickDispatchFromEntity}
+                  onRunAiAgentCycle={handleRunAiAgentCycle}
+                  onToggleAiAgentStatus={handleToggleAiAgentStatus}
+                  spatialEvents={spatialEvents}
+                  activeTransferBeam={activeTransferBeam}
+                  activeCrystalShipments={activeCrystalShipments}
+                  onTriggerPulse={emitLivePulse}
+                  onDispatchCrystalDemo={handleDispatchCrystalDemo}
+                  cheerCounts={cheerCounts}
+                  onCheerMember={handleCheerMember}
+                  isFullscreen={isStageFullscreen}
+                  onToggleFullscreen={handleToggleFullscreen}
+                  inspectorOpen={inspectorOpen}
+                  onToggleInspector={handleToggleInspector}
+                  bottleneckCount={bottlenecks.length}
+                  inspectorSlot={
+                    inspectorOpen ? (
+                      <InspectorPanel
+                        selected={selected}
+                        onSelect={setSelected}
+                        projects={projects}
+                        memberMetrics={memberMetrics}
+                        aiAgents={aiAgents}
+                        onRunAiAgentCycle={handleRunAiAgentCycle}
+                        onToggleAiAgentStatus={handleToggleAiAgentStatus}
+                        tasks={tasks}
+                        dailyReports={dailyReports}
+                        vacantBpSlots={vacantBpSlots}
+                        onAssignVacantBp={handleAssignVacantBp}
+                        knowledgeLayers={knowledgeLayers}
+                        onAddKnowledgeTowerItem={handleAddKnowledgeTowerItem}
+                        bottlenecks={bottlenecks}
+                        onOpenDispatch={handleOpenDispatch}
+                        onToggleMilestone={handleToggleMilestone}
+                        onResolveProjectBlocker={handleResolveProjectBlocker}
+                        requirements={requirements}
+                        okrNodes={okrNodes}
+                        probationPlans={probationPlans}
+                        dossiers={memberDossiers}
+                        performanceRecords={performanceRecords}
+                        issues={issues}
+                        onNavigateView={(view) => setActiveView(view)}
+                      />
+                    ) : null
+                  }
+                />
+              </div>
+            );
+
+            return (
+              <>
+                {/* Compact Cockpit Auto-Organize Toolbar + 6-Column KPI Strip */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-3 px-0.5">
+                    <div className="flex items-center gap-2.5 text-[11px] text-slate-500 min-w-0 truncate">
+                      <span className="font-semibold text-slate-700 whitespace-nowrap">
+                        全局态势 KPI
+                      </span>
+                      <span className="text-slate-300">|</span>
+                      <span className="font-mono-tabular truncate">
+                        阻塞任务 {cockpitUrgency.summary.bottleneckTaskCount} · 未解风险{' '}
+                        {cockpitUrgency.summary.unresolvedRiskCount} · 超载{' '}
+                        {cockpitUrgency.summary.overloadedMemberCount} 人 · 风险OKR{' '}
+                        {cockpitUrgency.summary.atRiskOkrCount}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleToggleCockpitAutoOrganize}
+                      data-testid="cockpit-auto-organize-btn"
+                      aria-pressed={cockpitAutoOrganized}
+                      title="按当前任务与风险的阻塞优先级，自动置顶最紧急的指标卡与指挥矩阵"
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        cockpitAutoOrganized
+                          ? 'bg-slate-900 text-white border-slate-900 hover:bg-slate-800'
+                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50 hover:border-slate-300'
+                      }`}
+                    >
+                      <ArrowDownWideNarrow className="w-3.5 h-3.5" />
+                      <span>{cockpitAutoOrganized ? '已按阻塞置顶' : '自动整理'}</span>
+                      {urgentIssueCount > 0 && !cockpitAutoOrganized && (
+                        <span className="font-mono-tabular text-red-600 font-semibold">
+                          {urgentIssueCount}
+                        </span>
+                      )}
+                    </button>
+                  </div>
+
+                  <div
+                    className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 bg-white border border-slate-200 rounded-xl divide-y sm:divide-y-0 sm:divide-x divide-slate-200 overflow-hidden"
+                    data-testid="cockpit-kpi-strip"
+                  >
+                    {orderedKpiKeys.map((kpiKey, idx) => {
+                      const tile = kpiTileMeta[kpiKey];
+                      const urgencyScore = cockpitUrgency.kpiScores[kpiKey];
+                      const showUrgentRank = cockpitAutoOrganized && urgencyScore > 0;
+                      return (
+                        <button
+                          key={kpiKey}
+                          type="button"
+                          onClick={tile.onClick}
+                          onContextMenu={tile.onContextMenu}
+                          className={`p-3.5 text-left hover:bg-slate-50/80 transition-colors cursor-pointer ${
+                            showUrgentRank && idx === 0
+                              ? 'bg-red-50/40 border-t-2 border-t-red-500 xl:border-t-2'
+                              : ''
+                          }`}
+                          data-kpi={kpiKey}
+                          data-value={tile.dataValue}
+                        >
+                          <div className="flex items-center justify-between gap-1.5">
+                            <span className="text-xs text-slate-500 truncate">
+                              {tile.label}
+                            </span>
+                            {showUrgentRank && (
+                              <span
+                                className={`text-[10px] font-mono-tabular font-semibold whitespace-nowrap ${
+                                  idx === 0 ? 'text-red-600' : 'text-amber-700'
+                                }`}
+                              >
+                                {idx === 0 ? '#1 紧急' : `#${idx + 1}`}
+                              </span>
+                            )}
+                          </div>
+                          <div className="mt-1.5 flex items-baseline justify-between gap-2">
+                            <span
+                              className={`text-xl font-bold font-mono-tabular ${tile.valueClassName}`}
+                            >
+                              {tile.valueText}
+                            </span>
+                            <span
+                              className={`text-xs font-mono-tabular ${tile.subClassName}`}
+                            >
+                              {tile.subText}
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* When auto-organized, elevate Command Matrix & Daily Report Monitor directly beneath KPI Strip */}
+                {cockpitAutoOrganized ? (
+                  <>
+                    {commandMatrixSection}
+                    {dailyReportMonitorSection}
+                    {stageSection}
+                  </>
+                ) : (
+                  <>
+                    {stageSection}
+                    {commandMatrixSection}
+                    {dailyReportMonitorSection}
+                  </>
+                )}
+
+                {/* Real-Time Data Visualizations */}
+                <RealtimeChartsPanel
+                  projects={projects}
+                  memberMetrics={memberMetrics}
+                  tasks={tasks}
+                  throughputSeries={throughputSeries}
+                  selected={selected}
+                  onSelect={handleSelectEntity}
+                  onNavigateView={(view) => setActiveView(view)}
+                  onOpenContextMenu={openGlobalContextMenu}
+                  onOpenDispatch={handleOpenDispatch}
+                />
+              </>
+            );
+          })()}
+
+          {activeView !== 'cockpit' && (
+            <Suspense fallback={<div className="p-6 text-xs text-slate-500">加载中...</div>}>
+              {activeView === 'requirements' && (
+                <RequirementsWorkbenchView
+                  requirements={requirements}
+                  goals={workGoals}
+                  members={members}
+                  aiAgents={aiAgents}
+                  projects={projects}
+                  onAddRequirement={handleAddRequirement}
+                  onUpdateRequirement={handleUpdateRequirement}
+                  onDeleteRequirement={handleDeleteRequirement}
+                  onPlanToNewGoal={handlePlanRequirementToNewGoal}
+                  onLinkToExistingGoal={handleLinkRequirementToExistingGoal}
+                  onGoToGoals={() => setActiveView('goals')}
+                  onOpenContextMenu={openGlobalContextMenu}
+                />
+              )}
+
+              {activeView === 'goals' && (
+                <GoalsWorkbenchView
+                  goals={workGoals}
+                  okrNodes={okrNodes}
+                  probationPlans={probationPlans}
+                  members={members}
+                  aiAgents={aiAgents}
+                  projects={projects}
+                  requirements={requirements}
+                  onAddOkrNode={handleAddOkrNode}
+                  onUpdateOkrNode={handleUpdateOkrNode}
+                  onUpdateOkrNodesPositions={handleUpdateOkrNodesPositions}
+                  onDeleteOkrNode={handleDeleteOkrNode}
+                  onUpdateProbationPlan={handleUpdateProbationPlan}
+                  onAddGoalsBatch={handleAddGoalsBatch}
+                  onUpdateGoal={handleUpdateGoal}
+                  onBulkUpdateGoals={handleBulkUpdateGoals}
+                  onDuplicateGoals={handleDuplicateGoals}
+                  onBulkDeleteGoals={handleBulkDeleteGoals}
+                  onToggleKeyResult={handleToggleKeyResult}
+                  onAddKeyResult={handleAddKeyResult}
+                  onDeleteKeyResult={handleDeleteKeyResult}
+                  onLocateInCockpit={handleLocateInCockpit}
+                  onNavigateToRequirements={() => setActiveView('requirements')}
+                  onNotify={(text) => setToastMessage({ text })}
+                  onOpenContextMenu={openGlobalContextMenu}
+                  onCloseContextMenu={closeGlobalContextMenu}
+                />
+              )}
+
+              {activeView === 'reports' && (
+                <DailyReportsView
+                  reports={dailyReports}
+                  members={members}
+                  aiAgents={aiAgents}
+                  projects={projects}
+                  onOpenReportModal={handleOpenReportModal}
+                  onGenerateAiAgentReports={handleGenerateAiAgentReports}
+                  onLocateInCockpit={handleLocateInCockpit}
+                  onOpenContextMenu={openGlobalContextMenu}
+                  onNotify={(text) => setToastMessage({ text })}
+                />
+              )}
+
+              {activeView === 'projects' && (
+                <ProjectsMatrixView
+                  projects={projects}
+                  tasks={tasks}
+                  memberMetrics={memberMetrics}
+                  vacantBpSlots={vacantBpSlots}
+                  onLocateInCockpit={handleLocateInCockpit}
+                  onOpenContextMenu={openGlobalContextMenu}
+                />
+              )}
+
+              {activeView === 'knowledge' && (
+                <KnowledgeBaseView
+                  knowledgeLayers={knowledgeLayers}
+                  members={members}
+                  projects={projects}
+                  curatorAgent={aiAgents.find((a) => a.domain === 'knowledge')}
+                  onAddKnowledgeItem={handleAddKnowledgeTowerItem}
+                  onRunCuratorAgent={handleRunAiAgentCycle}
+                  onLocateInCockpit={handleLocateInCockpit}
+                  onOpenContextMenu={openGlobalContextMenu}
+                  onNotify={(text) => setToastMessage({ text })}
+                />
+              )}
+
+              {activeView === 'members' && (
+                <MembersWorkbenchView
+                  memberMetrics={memberMetrics}
+                  aiAgents={aiAgents}
+                  projects={projects}
+                  goals={workGoals}
+                  dossiers={memberDossiers}
+                  knowledgeLayers={knowledgeLayers}
+                  dispatchLogs={dispatchLogs}
+                  onToggleStudyItem={handleToggleStudyItem}
+                  onAddStudyItem={handleAddStudyItem}
+                  onTogglePracticalItem={handleTogglePracticalItem}
+                  onAddPracticalItem={handleAddPracticalItem}
+                  onAddEvaluation={handleAddEvaluation}
+                  onAddCrystalRecord={handleAddCrystalRecord}
+                  onUpdateDossierRank={handleUpdateDossierRank}
+                  onLocateInCockpit={handleLocateInCockpit}
+                  onOpenDispatch={handleOpenDispatch}
+                  onRunAiAgentCycle={handleRunAiAgentCycle}
+                  onToggleAiAgentStatus={handleToggleAiAgentStatus}
+                  onRevertDispatch={handleRevertDispatch}
+                  onNavigateView={(view) => setActiveView(view)}
+                  onOpenContextMenu={openGlobalContextMenu}
+                />
+              )}
+
+              {activeView === 'performance' && (
+                <PerformanceWorkbenchView
+                  records={performanceRecords}
+                  members={members}
+                  goals={workGoals}
+                  dossiers={memberDossiers}
+                  dailyReports={dailyReports}
+                  currentUser={currentUser}
+                  onUpsertRecord={handleUpsertPerformanceRecord}
+                  onLocateInCockpit={handleLocateInCockpit}
+                  onOpenContextMenu={openGlobalContextMenu}
+                  onNotify={(text) => setToastMessage({ text })}
+                />
+              )}
+
+              {activeView === 'issue' && (
+                <IssueWorkbenchView
+                  issues={issues}
+                  currentUser={currentUser}
+                  members={members}
+                  onAddIssue={handleAddIssue}
+                  onUpdateIssue={handleUpdateIssue}
+                  onDeleteIssue={handleDeleteIssue}
+                  onMockPushIssue={handleMockPushIssue}
+                  onAddComment={handleAddIssueComment}
+                  onOpenContextMenu={openGlobalContextMenu}
+                  onNotify={(text) => setToastMessage({ text })}
+                />
+              )}
+
+              {activeView === 'help' && (
+                <HelpManualView
+                  currentUser={currentUser}
+                  projects={projects}
+                  memberMetrics={memberMetrics}
+                  aiAgents={aiAgents}
+                  requirements={requirements}
+                  workGoals={workGoals}
+                  dailyReports={dailyReports}
+                  knowledgeLayers={knowledgeLayers}
+                  onNavigateView={(view) => setActiveView(view)}
+                  onNotify={(text) => setToastMessage({ text })}
+                />
+              )}
+            </Suspense>
+          )}
+        </main>
+      </div>
+
+      {/* Resource Reallocation Modal (lazy-loaded on demand) */}
+      {dispatchModalState.open && (
+        <Suspense fallback={null}>
+          <DispatchModal
+            isOpen={dispatchModalState.open}
+            onClose={() => setDispatchModalState({ open: false })}
+            tasks={tasks}
+            projects={projects}
+            memberMetrics={memberMetrics}
+            initialTaskId={dispatchModalState.taskId}
+            initialToMemberId={dispatchModalState.toMemberId}
+            initialReason={dispatchModalState.reason}
+            onConfirmDispatch={handleConfirmDispatch}
+          />
+        </Suspense>
+      )}
+
+      {/* Daily Report Parsing Modal (lazy-loaded on demand) */}
+      {reportModalOpen && (
+        <Suspense fallback={null}>
+          <DailyReportModal
+            isOpen={reportModalOpen}
+            onClose={() => setReportModalOpen(false)}
+            members={members}
+            aiAgents={aiAgents}
+            projects={projects}
+            onSubmitReport={handleSubmitDailyReport}
+          />
+        </Suspense>
+      )}
+
+      {/* Personal Settings Modal */}
+      {settingsModalOpen && (
+        <Suspense fallback={null}>
+          <PersonalSettingsModal
+            isOpen={settingsModalOpen}
+            onClose={() => setSettingsModalOpen(false)}
+            currentUser={currentUser}
+            linkedMember={linkedAuthMember}
+            settings={userSettings}
+            onSaveProfile={handleSaveProfile}
+            onSaveSettings={(next) => {
+              setUserSettings(next);
+              setPerspective(next.defaultPerspective);
+              setIsLiveStreaming(next.autoLiveStreaming);
+            }}
+            onTriggerTestNotification={() => {
+              pushNotification({
+                title: `个人设置测试提醒（${currentUser.name}）`,
+                description: `日报提醒时间 ${userSettings.dailyReportReminderTime} · 过载阈值 ${userSettings.overloadThresholdPct}%`,
+                category: 'system',
+                targetView: 'cockpit',
+              });
+              setToastMessage({ text: '已向通知中心发送一条测试提醒' });
+            }}
+            onLocateSelfInCockpit={
+              linkedAuthMember
+                ? () =>
+                    handleLocateInCockpit(
+                      { type: 'member', id: linkedAuthMember.id },
+                      'isometric',
+                    )
+                : undefined
+            }
+            onNotify={(text) => setToastMessage({ text })}
+          />
+        </Suspense>
+      )}
+
+      {/* In-App Notification Center Drawer */}
+      {notificationsOpen && (
+        <Suspense fallback={null}>
+          <NotificationCenterPanel
+            isOpen={notificationsOpen}
+            onClose={() => setNotificationsOpen(false)}
+            notifications={notifications}
+            onMarkRead={handleMarkNotificationRead}
+            onMarkAllRead={handleMarkAllNotificationsRead}
+            onSelectNotification={handleSelectNotification}
+          />
+        </Suspense>
+      )}
+
+      {/* Global Right-Click Context Menu Portal (Fixed Viewport Coordinates, Scroll-Stable) */}
+      {globalContextMenu.visible &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            ref={globalContextMenuRef}
+            role="menu"
+            data-testid="global-context-menu"
+            style={{
+              left: Math.min(
+                Math.max(10, globalContextMenu.x),
+                (typeof window !== 'undefined' ? window.innerWidth : 1200) - 256,
+              ),
+              top: Math.min(
+                Math.max(10, globalContextMenu.y),
+                (typeof window !== 'undefined' ? window.innerHeight : 800) - 340,
+              ),
+            }}
+            onContextMenu={(e) => e.preventDefault()}
+            className="fixed z-[70] w-60 bg-white border border-slate-200 rounded-xl shadow-2xl py-1.5 text-xs text-slate-700 select-none"
+          >
+            <div className="px-3 py-1.5 border-b border-slate-100">
+              {globalContextMenu.subtitle && (
+                <div className="text-[10px] font-semibold text-slate-400 truncate">
+                  {globalContextMenu.subtitle}
+                </div>
+              )}
+              <div className="font-semibold text-slate-900 truncate mt-0.5">
+                {globalContextMenu.title}
+              </div>
+            </div>
+
+            {globalContextMenu.quickGroups?.map((group, gIdx) => (
+              <div
+                key={gIdx}
+                className="px-2.5 py-2 border-b border-slate-100 space-y-1"
+              >
+                {group.label && (
+                  <div className="text-[10px] font-semibold text-slate-400 px-0.5">
+                    {group.label}
+                  </div>
+                )}
+                <div
+                  className={`grid gap-1 ${
+                    group.columns === 3 ? 'grid-cols-3' : 'grid-cols-4'
+                  }`}
+                >
+                  {group.options.map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        opt.onSelect();
+                        closeGlobalContextMenu();
+                      }}
+                      className={`px-1 py-1 rounded text-[10px] font-medium border cursor-pointer transition-colors ${
+                        opt.active
+                          ? opt.tone === 'amber'
+                            ? 'bg-amber-600 text-white border-amber-600'
+                            : opt.tone === 'blue'
+                            ? 'bg-blue-600 text-white border-blue-600'
+                            : 'bg-slate-900 text-white border-slate-900'
+                          : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+
+            {globalContextMenu.actions.map((action) => (
+              <React.Fragment key={action.id}>
+                {action.dividerBefore && (
+                  <div className="my-1 border-t border-slate-100" />
+                )}
+                <button
+                  type="button"
+                  role="menuitem"
+                  data-context-action={action.id}
+                  onClick={() => {
+                    action.onSelect();
+                    closeGlobalContextMenu();
+                  }}
+                  className={`w-full px-3 py-2 text-left transition-colors cursor-pointer flex items-center justify-between gap-2 ${
+                    action.tone === 'danger'
+                      ? 'text-red-600 hover:bg-red-50'
+                      : action.tone === 'primary'
+                      ? 'text-blue-700 font-medium hover:bg-slate-50'
+                      : 'text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  <span>{action.label}</span>
+                </button>
+              </React.Fragment>
+            ))}
+          </div>,
+          document.body,
+        )}
+
+      {/* Non-blocking Toast Feedback */}
+      {toastMessage && (
+        <div
+          role="status"
+          className="fixed bottom-5 right-5 z-50 flex items-center gap-3 px-4 py-2.5 bg-slate-900 text-white text-xs rounded-lg shadow-lg border border-slate-800"
+        >
+          <span>{toastMessage.text}</span>
+          {toastMessage.logId && (
+            <button
+              type="button"
+              onClick={() => handleRevertDispatch(toastMessage.logId!)}
+              className="font-semibold text-blue-300 hover:text-blue-200 underline cursor-pointer whitespace-nowrap"
+            >
+              撤销
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setToastMessage(null)}
+            aria-label="关闭提示"
+            className="text-slate-400 hover:text-white cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
