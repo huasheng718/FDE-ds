@@ -302,7 +302,7 @@ export function GoalsWorkbenchView({
       {/* TAB 1: OKR 无限拆解画布 */}
       {activeTab === 'okr-canvas' && (
         <div
-          className="w-full max-w-7xl mx-auto h-[calc(100vh-160px)] min-h-[480px] flex flex-col"
+          className="w-full flex-1 min-h-0 flex flex-col"
           data-testid="okr-canvas-container"
         >
           <OkrCanvasView

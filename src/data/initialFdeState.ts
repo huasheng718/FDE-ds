@@ -2522,7 +2522,7 @@ export const INITIAL_OKR_NODES: OkrCanvasNode[] = [
       },
     ],
     linkedRequirementIds: [],
-    position: { x: 60, y: 180 },
+    position: { x: 32, y: 230 },
   },
   {
     id: 'okr-c-2',
@@ -2558,7 +2558,7 @@ export const INITIAL_OKR_NODES: OkrCanvasNode[] = [
       },
     ],
     linkedRequirementIds: [],
-    position: { x: 60, y: 690 },
+    position: { x: 32, y: 1040 },
   },
 
   // Tier 2: 部门 OKR + KPI（12个月）
@@ -2596,7 +2596,7 @@ export const INITIAL_OKR_NODES: OkrCanvasNode[] = [
       },
     ],
     linkedRequirementIds: [],
-    position: { x: 480, y: 60 },
+    position: { x: 492, y: 20 },
   },
   {
     id: 'okr-d-ai-1',
@@ -2633,7 +2633,7 @@ export const INITIAL_OKR_NODES: OkrCanvasNode[] = [
       },
     ],
     linkedRequirementIds: [],
-    position: { x: 480, y: 360 },
+    position: { x: 492, y: 462 },
   },
   {
     id: 'okr-d-bp-2',
@@ -2660,7 +2660,7 @@ export const INITIAL_OKR_NODES: OkrCanvasNode[] = [
       },
     ],
     linkedRequirementIds: [],
-    position: { x: 480, y: 630 },
+    position: { x: 492, y: 890 },
   },
   {
     id: 'okr-d-ai-2',
@@ -2696,7 +2696,7 @@ export const INITIAL_OKR_NODES: OkrCanvasNode[] = [
       },
     ],
     linkedRequirementIds: [],
-    position: { x: 480, y: 890 },
+    position: { x: 492, y: 1246 },
   },
 
   // Tier 3: 个人 OKR + KPI（12个月）+ 关联需求
@@ -2726,7 +2726,7 @@ export const INITIAL_OKR_NODES: OkrCanvasNode[] = [
       },
     ],
     linkedRequirementIds: ['req-01', 'req-08'],
-    position: { x: 920, y: 20 },
+    position: { x: 952, y: 20 },
   },
   {
     id: 'okr-p-cunzhong',
@@ -2753,7 +2753,7 @@ export const INITIAL_OKR_NODES: OkrCanvasNode[] = [
       },
     ],
     linkedRequirementIds: ['req-02'],
-    position: { x: 920, y: 230 },
+    position: { x: 1352, y: 20 },
   },
   {
     id: 'okr-p-moke',
@@ -2780,7 +2780,7 @@ export const INITIAL_OKR_NODES: OkrCanvasNode[] = [
       },
     ],
     linkedRequirementIds: ['req-07'],
-    position: { x: 920, y: 440 },
+    position: { x: 952, y: 462 },
   },
   {
     id: 'okr-p-jiding',
@@ -2807,7 +2807,7 @@ export const INITIAL_OKR_NODES: OkrCanvasNode[] = [
       },
     ],
     linkedRequirementIds: ['req-04'],
-    position: { x: 920, y: 650 },
+    position: { x: 1352, y: 462 },
   },
   {
     id: 'okr-p-tianheng',
@@ -2834,7 +2834,7 @@ export const INITIAL_OKR_NODES: OkrCanvasNode[] = [
       },
     ],
     linkedRequirementIds: ['req-06'],
-    position: { x: 920, y: 860 },
+    position: { x: 952, y: 854 },
   },
   {
     id: 'okr-p-mingan',
@@ -2861,7 +2861,7 @@ export const INITIAL_OKR_NODES: OkrCanvasNode[] = [
       },
     ],
     linkedRequirementIds: ['req-03', 'req-09'],
-    position: { x: 920, y: 1070 },
+    position: { x: 952, y: 1246 },
   },
   {
     id: 'okr-p-lifu',
@@ -2888,7 +2888,7 @@ export const INITIAL_OKR_NODES: OkrCanvasNode[] = [
       },
     ],
     linkedRequirementIds: ['req-05'],
-    position: { x: 920, y: 1280 },
+    position: { x: 1352, y: 1246 },
   },
 ];
 

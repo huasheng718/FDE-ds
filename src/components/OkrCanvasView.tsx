@@ -1,6 +1,7 @@
 import React, {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -52,7 +53,17 @@ interface OkrCanvasViewProps {
 
 const NODE_WIDTH = 368;
 const PORT_OFFSET_Y = 74;
+const MIN_ZOOM = 0.16;
+const MAX_ZOOM = 1.45;
 const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
+
+function estimateNodeHeight(node: OkrCanvasNode): number {
+  const krHeight = Math.max(1, node.keyResults.length) * 26;
+  const kpiHeight = Math.min(2, node.kpis.length) * 52;
+  const reqHeight =
+    node.level === 'personal' ? 42 + node.linkedRequirementIds.length * 26 : 0;
+  return 185 + krHeight + kpiHeight + reqHeight;
+}
 
 const STATUS_LABEL: Record<GoalStatus, string> = {
   planned: '已规划',
@@ -162,9 +173,13 @@ export function OkrCanvasView({
   onOpenContextMenu,
   onCloseContextMenu,
 }: OkrCanvasViewProps) {
+  const rootRef = useRef<HTMLDivElement | null>(null);
   const viewportRef = useRef<HTMLDivElement | null>(null);
+  const nodeElMapRef = useRef<Record<string, HTMLDivElement | null>>({});
+  const legacyUpgradeAppliedRef = useRef(false);
+
   const [pan, setPan] = useState({ x: 24, y: 44 });
-  const [zoom, setZoom] = useState(0.84);
+  const [zoom, setZoom] = useState(0.65);
   const [autoFitEnabled, setAutoFitEnabled] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [activeMonth, setActiveMonth] = useState<number | 'all'>(12);
@@ -172,6 +187,11 @@ export function OkrCanvasView({
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
   const [ownerFilter, setOwnerFilter] = useState<string>('ALL');
   const [viewportSize, setViewportSize] = useState({ width: 1200, height: 680 });
+  const [availableHeight, setAvailableHeight] = useState<number | null>(null);
+  const [isXlScreen, setIsXlScreen] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1280 : true,
+  );
+  const [nodeHeights, setNodeHeights] = useState<Record<string, number>>({});
 
   // Inline card editing state
   const [editingTitleNodeId, setEditingTitleNodeId] = useState<string | null>(null);
@@ -262,6 +282,11 @@ export function OkrCanvasView({
     return related;
   }, [activeFocusNodeId, visibleNodeIds, visibleNodes, nodeMap]);
 
+  const getNodeHeight = useCallback(
+    (node: OkrCanvasNode) => nodeHeights[node.id] ?? estimateNodeHeight(node),
+    [nodeHeights],
+  );
+
   const edges = useMemo(() => {
     return visibleNodes
       .filter((n) => n.parentId && visibleNodeIds.has(n.parentId))
@@ -271,8 +296,32 @@ export function OkrCanvasView({
         const y1 = parent.position.y + PORT_OFFSET_Y;
         const x2 = child.position.x;
         const y2 = child.position.y + PORT_OFFSET_Y;
-        const dx = Math.max(84, Math.abs(x2 - x1) * 0.48);
-        const path = `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
+
+        // Detect if another card sits in the horizontal corridor between parent and child
+        const blockingNode = visibleNodes.find((other) => {
+          if (other.id === parent.id || other.id === child.id) return false;
+          const otherLeft = other.position.x;
+          const otherRight = other.position.x + NODE_WIDTH;
+          if (otherRight <= x1 + 12 || otherLeft >= x2 - 12) return false;
+          const otherTop = other.position.y;
+          const otherBottom = other.position.y + getNodeHeight(other);
+          return (
+            otherTop <= Math.max(y1, y2) + 24 &&
+            otherBottom >= Math.min(y1, y2) - 24
+          );
+        });
+
+        let path: string;
+        if (blockingNode) {
+          const corridorY = Math.min(blockingNode.position.y, child.position.y) - 14;
+          const entryX = Math.max(x1 + 28, blockingNode.position.x - 16);
+          const exitX = Math.max(entryX + 20, x2 - 20);
+          path = `M ${x1} ${y1} C ${x1 + 36} ${y1}, ${entryX - 28} ${corridorY}, ${entryX} ${corridorY} L ${exitX} ${corridorY} C ${exitX + 12} ${corridorY}, ${x2 - 14} ${y2}, ${x2} ${y2}`;
+        } else {
+          const dx = Math.max(76, Math.abs(x2 - x1) * 0.48);
+          path = `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
+        }
+
         const highlighted = focusedLineageIds
           ? focusedLineageIds.has(parent.id) && focusedLineageIds.has(child.id)
           : false;
@@ -289,7 +338,7 @@ export function OkrCanvasView({
           dimmed,
         };
       });
-  }, [visibleNodes, visibleNodeIds, nodeMap, focusedLineageIds]);
+  }, [visibleNodes, visibleNodeIds, nodeMap, focusedLineageIds, getNodeHeight]);
 
   const inspectorNode = useMemo(
     () => (inspectorNodeId ? nodeMap.get(inspectorNodeId) ?? null : null),
@@ -321,22 +370,70 @@ export function OkrCanvasView({
     [nodes],
   );
 
+  const tierLanes = useMemo(() => {
+    const buildLane = (
+      level: OkrLevel,
+      defaultLeft: number,
+      defaultWidth: number,
+    ) => {
+      const list = visibleNodes.filter((n) => n.level === level);
+      if (list.length === 0) {
+        return {
+          left: defaultLeft,
+          width: defaultWidth,
+          headerLeft: defaultLeft + 12,
+          headerWidth: defaultWidth - 24,
+        };
+      }
+      let minX = Infinity;
+      let maxX = -Infinity;
+      list.forEach((n) => {
+        minX = Math.min(minX, n.position.x);
+        maxX = Math.max(maxX, n.position.x + NODE_WIDTH);
+      });
+      const left = Math.round(minX - 12);
+      const width = Math.max(NODE_WIDTH + 24, Math.round(maxX - minX + 24));
+      return {
+        left,
+        width,
+        headerLeft: left + 12,
+        headerWidth: width - 24,
+      };
+    };
+
+    return {
+      center: buildLane('center', 20, 392),
+      department: buildLane('department', 480, 392),
+      personal: buildLane('personal', 940, 392),
+    };
+  }, [visibleNodes]);
+
   const worldBounds = useMemo(() => {
     if (visibleNodes.length === 0) {
-      return { minX: 0, minY: 0, maxX: 1400, maxY: 820 };
+      return { minX: 0, minY: -52, maxX: 1400, maxY: 820 };
     }
     let minX = Infinity;
     let minY = Infinity;
     let maxX = -Infinity;
     let maxY = -Infinity;
     visibleNodes.forEach((n) => {
-      minX = Math.min(minX, n.position.x - 24);
+      const h = getNodeHeight(n);
+      minX = Math.min(minX, n.position.x - 16);
       minY = Math.min(minY, n.position.y - 54);
-      maxX = Math.max(maxX, n.position.x + NODE_WIDTH + 24);
-      maxY = Math.max(maxY, n.position.y + 360);
+      maxX = Math.max(maxX, n.position.x + NODE_WIDTH + 16);
+      maxY = Math.max(maxY, n.position.y + h + 24);
     });
+    if (ownerFilter === 'ALL') {
+      minX = Math.min(minX, tierLanes.center.left);
+      maxX = Math.max(
+        maxX,
+        tierLanes.personal.left + tierLanes.personal.width,
+        tierLanes.department.left + tierLanes.department.width,
+      );
+      minY = Math.min(minY, -48);
+    }
     return { minX, minY, maxX, maxY };
-  }, [visibleNodes]);
+  }, [visibleNodes, getNodeHeight, ownerFilter, tierLanes]);
 
   const computeFitTransform = useCallback(
     (rect: { width: number; height: number }, targetNodes: OkrCanvasNode[]) => {
@@ -346,31 +443,48 @@ export function OkrCanvasView({
       let maxX = -Infinity;
       let maxY = -Infinity;
       targetNodes.forEach((n) => {
-        minX = Math.min(minX, n.position.x);
-        minY = Math.min(minY, n.position.y - 38);
-        maxX = Math.max(maxX, n.position.x + NODE_WIDTH);
-        maxY = Math.max(maxY, n.position.y + 340);
+        const h = getNodeHeight(n);
+        minX = Math.min(minX, n.position.x - 12);
+        minY = Math.min(minY, n.position.y - 48);
+        maxX = Math.max(maxX, n.position.x + NODE_WIDTH + 12);
+        maxY = Math.max(maxY, n.position.y + h + 12);
       });
-      const padX = 48;
-      const padY = 32;
-      const contentW = Math.max(420, maxX - minX);
-      const contentH = Math.max(360, maxY - minY);
-      const availW = Math.max(240, rect.width - padX * 2);
-      const availH = Math.max(240, rect.height - padY * 2);
+      if (ownerFilter === 'ALL' && targetNodes.length === visibleNodes.length) {
+        minX = Math.min(minX, tierLanes.center.left);
+        maxX = Math.max(
+          maxX,
+          tierLanes.personal.left + tierLanes.personal.width,
+        );
+        minY = Math.min(minY, -48);
+      }
+
+      const padX = Math.max(20, Math.min(44, Math.round(rect.width * 0.03)));
+      const padTop = Math.max(16, Math.min(28, Math.round(rect.height * 0.035)));
+      const padBottom = rect.width >= 640 ? 64 : 52;
+
+      const contentW = Math.max(380, maxX - minX);
+      const contentH = Math.max(280, maxY - minY);
+      const availW = Math.max(200, rect.width - padX * 2);
+      const availH = Math.max(180, rect.height - padTop - padBottom);
+
       const nextZoom = Number(
-        Math.max(0.36, Math.min(1.15, Math.min(availW / contentW, availH / contentH))).toFixed(3),
+        Math.max(
+          MIN_ZOOM,
+          Math.min(1.15, Math.min(availW / contentW, availH / contentH)),
+        ).toFixed(3),
       );
+
       const renderedW = contentW * nextZoom;
       const renderedH = contentH * nextZoom;
       const offsetX = Math.round((rect.width - renderedW) / 2 - minX * nextZoom);
-      const offsetY = Math.round((rect.height - renderedH) / 2 - minY * nextZoom);
-      const minSafeOffsetY = Math.round(padY - minY * nextZoom);
+      const centeredTop = padTop + Math.max(0, (availH - renderedH) / 2);
+      const offsetY = Math.round(centeredTop - minY * nextZoom);
       return {
         zoom: nextZoom,
-        pan: { x: offsetX, y: Math.max(minSafeOffsetY, offsetY) },
+        pan: { x: offsetX, y: offsetY },
       };
     },
-    [],
+    [getNodeHeight, ownerFilter, visibleNodes.length, tierLanes],
   );
 
   const handleFitView = useCallback(() => {
@@ -384,25 +498,144 @@ export function OkrCanvasView({
     }
   }, [visibleNodes, computeFitTransform]);
 
+  const computeSmartLayoutPositions = useCallback(
+    (
+      sourceNodes: OkrCanvasNode[],
+      twoColPersonal: boolean,
+    ): Array<{ id: string; position: { x: number; y: number } }> => {
+      const centerNodes = sourceNodes.filter((n) => n.level === 'center');
+      const deptNodes = sourceNodes.filter((n) => n.level === 'department');
+      const personalNodes = sourceNodes.filter((n) => n.level === 'personal');
+
+      const ROW_GAP = 32;
+      const COL_GAP = 32;
+      const TIER_GAP = 92;
+      const CENTER_X = 32;
+      const DEPT_X = CENTER_X + NODE_WIDTH + TIER_GAP;
+      const PERSONAL_X_A = DEPT_X + NODE_WIDTH + TIER_GAP;
+      const PERSONAL_X_B = PERSONAL_X_A + NODE_WIDTH + COL_GAP;
+
+      const posMap = new Map<string, { x: number; y: number }>();
+
+      // Group personal nodes under their parent department in order
+      const groupedPersonal: OkrCanvasNode[][] = [];
+      const assignedPersonalIds = new Set<string>();
+      deptNodes.forEach((d) => {
+        const children = personalNodes.filter((p) => p.parentId === d.id);
+        if (children.length > 0) {
+          groupedPersonal.push(children);
+          children.forEach((c) => assignedPersonalIds.add(c.id));
+        }
+      });
+      const orphanPersonal = personalNodes.filter(
+        (p) => !assignedPersonalIds.has(p.id),
+      );
+      if (orphanPersonal.length > 0) {
+        groupedPersonal.push(orphanPersonal);
+      }
+
+      const useTwoCols = twoColPersonal && personalNodes.length >= 4;
+      let cursorY = 20;
+      const deptTargetY = new Map<string, number>();
+
+      groupedPersonal.forEach((group) => {
+        const parentId = group[0]?.parentId;
+        if (parentId && !deptTargetY.has(parentId)) {
+          deptTargetY.set(parentId, cursorY);
+        }
+        if (useTwoCols) {
+          for (let i = 0; i < group.length; i += 2) {
+            const leftNode = group[i];
+            const rightNode = group[i + 1];
+            posMap.set(leftNode.id, { x: PERSONAL_X_A, y: cursorY });
+            let rowHeight = getNodeHeight(leftNode);
+            if (rightNode) {
+              posMap.set(rightNode.id, { x: PERSONAL_X_B, y: cursorY });
+              rowHeight = Math.max(rowHeight, getNodeHeight(rightNode));
+            }
+            cursorY += rowHeight + ROW_GAP;
+          }
+        } else {
+          group.forEach((p) => {
+            posMap.set(p.id, { x: PERSONAL_X_A, y: cursorY });
+            cursorY += getNodeHeight(p) + ROW_GAP;
+          });
+        }
+      });
+
+      // Place department nodes cleanly without vertical overlap
+      let deptCursorY = 20;
+      deptNodes.forEach((d) => {
+        const preferredY = deptTargetY.get(d.id);
+        const y =
+          preferredY !== undefined ? Math.max(deptCursorY, preferredY) : deptCursorY;
+        posMap.set(d.id, { x: DEPT_X, y });
+        deptCursorY = y + getNodeHeight(d) + ROW_GAP;
+      });
+
+      // Center each center node vertically against its department children
+      let centerCursorY = 20;
+      centerNodes.forEach((c) => {
+        const children = deptNodes.filter((d) => d.parentId === c.id);
+        let y = centerCursorY;
+        if (children.length > 0) {
+          const firstPos = posMap.get(children[0].id);
+          const lastChild = children[children.length - 1];
+          const lastPos = posMap.get(lastChild.id);
+          if (firstPos && lastPos) {
+            const spanMid =
+              (firstPos.y + lastPos.y + getNodeHeight(lastChild)) / 2;
+            const idealY = Math.round(spanMid - getNodeHeight(c) / 2);
+            y = Math.max(centerCursorY, idealY);
+          }
+        }
+        posMap.set(c.id, { x: CENTER_X, y });
+        centerCursorY = y + getNodeHeight(c) + ROW_GAP * 2;
+      });
+
+      return sourceNodes.map((n) => ({
+        id: n.id,
+        position: posMap.get(n.id) ?? n.position,
+      }));
+    },
+    [getNodeHeight],
+  );
+
   const handleAutoLayout = useCallback(() => {
-    const centerNodes = nodes.filter((n) => n.level === 'center');
-    const deptNodes = nodes.filter((n) => n.level === 'department');
-    const personalNodes = nodes.filter((n) => n.level === 'personal');
-
-    const updates: Array<{ id: string; position: { x: number; y: number } }> = [];
-    personalNodes.forEach((n, idx) => {
-      updates.push({ id: n.id, position: { x: 960, y: 20 + idx * 330 } });
-    });
-    deptNodes.forEach((n, idx) => {
-      updates.push({ id: n.id, position: { x: 495, y: 40 + idx * 360 } });
-    });
-    centerNodes.forEach((n, idx) => {
-      updates.push({ id: n.id, position: { x: 32, y: 170 + idx * 540 } });
-    });
-
+    const useTwoCols =
+      ownerFilter === 'ALL' &&
+      viewportSize.width >= 720 &&
+      viewportSize.width / Math.max(1, viewportSize.height) >= 1.1;
+    const updates = computeSmartLayoutPositions(nodes, useTwoCols);
     onUpdateNodesPositions(updates);
     setAutoFitEnabled(true);
-  }, [nodes, onUpdateNodesPositions]);
+  }, [
+    nodes,
+    ownerFilter,
+    viewportSize.width,
+    viewportSize.height,
+    computeSmartLayoutPositions,
+    onUpdateNodesPositions,
+  ]);
+
+  // One-time seamless upgrade for legacy overlapping localStorage coordinates
+  useEffect(() => {
+    if (legacyUpgradeAppliedRef.current) return;
+    legacyUpgradeAppliedRef.current = true;
+    const chuke = nodes.find((n) => n.id === 'okr-p-chuke');
+    const cunzhong = nodes.find((n) => n.id === 'okr-p-cunzhong');
+    if (
+      chuke &&
+      cunzhong &&
+      chuke.position.x === 920 &&
+      chuke.position.y === 20 &&
+      cunzhong.position.x === 920 &&
+      cunzhong.position.y === 230
+    ) {
+      const updates = computeSmartLayoutPositions(nodes, true);
+      onUpdateNodesPositions(updates);
+    }
+  }, [nodes, computeSmartLayoutPositions, onUpdateNodesPositions]);
 
   const handleFocusTier = useCallback(
     (level: OkrLevel) => {
@@ -420,18 +653,82 @@ export function OkrCanvasView({
     [visibleNodes, computeFitTransform],
   );
 
-  // Track viewport size continuously for minimap + responsive fit via ResizeObserver
+  // Dynamically size outer canvas container to fill exact remaining screen height
+  useLayoutEffect(() => {
+    if (isFullscreen) {
+      setAvailableHeight(null);
+      return;
+    }
+
+    const measureContainer = () => {
+      const xl = window.innerWidth >= 1280;
+      setIsXlScreen(xl);
+      const rootEl = rootRef.current;
+      if (!rootEl) return;
+      const rect = rootEl.getBoundingClientRect();
+      const mainEl = rootEl.closest('main');
+      const bottomPad = mainEl
+        ? Math.max(12, Math.round(parseFloat(getComputedStyle(mainEl).paddingBottom) || 16))
+        : 16;
+      const nextH = Math.max(
+        380,
+        Math.floor(window.innerHeight - Math.max(0, rect.top) - bottomPad),
+      );
+      setAvailableHeight((prev) => (prev !== nextH ? nextH : prev));
+    };
+
+    measureContainer();
+    window.addEventListener('resize', measureContainer);
+    const ro = new ResizeObserver(measureContainer);
+    ro.observe(document.body);
+    return () => {
+      window.removeEventListener('resize', measureContainer);
+      ro.disconnect();
+    };
+  }, [isFullscreen, inspectorNodeId, activeMonth, ownerFilter]);
+
+  // Measure real rendered card heights so bounds & auto-fit stay exact regardless of zoom
   useEffect(() => {
+    const els = visibleNodes
+      .map((n) => ({ id: n.id, el: nodeElMapRef.current[n.id] }))
+      .filter((item): item is { id: string; el: HTMLDivElement } => Boolean(item.el));
+
+    if (els.length === 0) return;
+
+    const syncHeights = () => {
+      setNodeHeights((prev) => {
+        let changed = false;
+        const next: Record<string, number> = { ...prev };
+        els.forEach(({ id, el }) => {
+          const h = el.offsetHeight;
+          if (h > 0 && Math.abs((prev[id] ?? 0) - h) >= 2) {
+            next[id] = h;
+            changed = true;
+          }
+        });
+        return changed ? next : prev;
+      });
+    };
+
+    syncHeights();
+    const ro = new ResizeObserver(syncHeights);
+    els.forEach(({ el }) => ro.observe(el));
+    return () => ro.disconnect();
+  }, [visibleNodes]);
+
+  // Track viewport size continuously for minimap + responsive auto-fit via ResizeObserver
+  useLayoutEffect(() => {
     const el = viewportRef.current;
     if (!el) return;
 
     const handleResize = () => {
       const rect = el.getBoundingClientRect();
       if (rect.width > 0 && rect.height > 0) {
-        setViewportSize({
-          width: Math.round(rect.width),
-          height: Math.round(rect.height),
-        });
+        const w = Math.round(rect.width);
+        const h = Math.round(rect.height);
+        setViewportSize((prev) =>
+          prev.width === w && prev.height === h ? prev : { width: w, height: h },
+        );
       }
       if (autoFitEnabled) {
         const fit = computeFitTransform(rect, visibleNodes);
@@ -446,7 +743,7 @@ export function OkrCanvasView({
     const ro = new ResizeObserver(handleResize);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [autoFitEnabled, visibleNodes, inspectorNodeId, isFullscreen, computeFitTransform]);
+  }, [autoFitEnabled, visibleNodes, inspectorNodeId, isFullscreen, availableHeight, computeFitTransform]);
 
   // Cursor-anchored non-passive wheel zoom
   const zoomRef = useRef(zoom);
@@ -464,7 +761,9 @@ export function OkrCanvasView({
       const curZoom = zoomRef.current;
       const curPan = panRef.current;
       const factor = e.deltaY > 0 ? -0.07 : 0.07;
-      const nextZoom = Number(Math.max(0.36, Math.min(1.45, curZoom + factor)).toFixed(3));
+      const nextZoom = Number(
+        Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, curZoom + factor)).toFixed(3),
+      );
       if (nextZoom === curZoom) return;
 
       const cursorX = e.clientX - rect.left;
@@ -548,6 +847,7 @@ export function OkrCanvasView({
       const dy = (e.clientY - drag.startClientY) / zoom;
       if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
         drag.moved = true;
+        setAutoFitEnabled(false);
       }
       if (drag.moved) {
         onUpdateNode(drag.nodeId, {
@@ -769,6 +1069,14 @@ export function OkrCanvasView({
 
   return (
     <div
+      ref={rootRef}
+      style={
+        !isFullscreen && availableHeight
+          ? isXlScreen || !inspectorNode
+            ? { height: `${availableHeight}px` }
+            : { minHeight: `${availableHeight}px` }
+          : undefined
+      }
       className={
         isFullscreen
           ? 'fixed inset-0 z-50 bg-[#F4F6F9] p-4 flex flex-col gap-3'
@@ -861,7 +1169,7 @@ export function OkrCanvasView({
               aria-label="缩小画布"
               onClick={() => {
                 setAutoFitEnabled(false);
-                setZoom((z) => Number(Math.max(0.36, z - 0.1).toFixed(2)));
+                setZoom((z) => Number(Math.max(MIN_ZOOM, z - 0.1).toFixed(2)));
               }}
               className="px-2 py-1.5 hover:bg-slate-50 text-slate-600 cursor-pointer"
             >
@@ -875,7 +1183,7 @@ export function OkrCanvasView({
               aria-label="放大画布"
               onClick={() => {
                 setAutoFitEnabled(false);
-                setZoom((z) => Number(Math.min(1.45, z + 0.1).toFixed(2)));
+                setZoom((z) => Number(Math.min(MAX_ZOOM, z + 0.1).toFixed(2)));
               }}
               className="px-2 py-1.5 hover:bg-slate-50 text-slate-600 cursor-pointer"
             >
@@ -982,12 +1290,12 @@ export function OkrCanvasView({
           data-testid="okr-canvas-viewport"
           className={`${
             inspectorNode ? 'xl:col-span-8' : 'xl:col-span-12'
-          } relative ${
+          } relative min-h-0 ${
             isFullscreen
-              ? 'h-full min-h-0'
+              ? 'h-full'
               : inspectorNode
-              ? 'h-[clamp(440px,60vh,720px)] xl:h-full xl:min-h-[440px]'
-              : 'min-h-[440px] h-full'
+              ? 'h-[clamp(360px,56vh,680px)] xl:h-full'
+              : 'h-full'
           } bg-slate-50 border border-slate-200 rounded-xl overflow-hidden select-none cursor-grab active:cursor-grabbing`}
           style={{
             backgroundImage: 'radial-gradient(#cbd5e1 1px, transparent 1px)',
@@ -997,41 +1305,71 @@ export function OkrCanvasView({
         >
           {/* Transformed World */}
           <div
-            className="absolute inset-0 origin-top-left"
+            className="absolute top-0 left-0 w-0 h-0 origin-top-left"
             style={{
               transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
             }}
           >
-            {/* Architectural Tier Lanes & Headers inside Canvas */}
+            {/* Dynamic Architectural Tier Lanes & Headers inside Canvas */}
             <div
-              className="absolute top-[-44px] left-[20px] w-[392px] rounded-2xl border border-slate-200/70 bg-white/40 pointer-events-none"
-              style={{ height: `${Math.max(760, worldBounds.maxY + 40)}px` }}
+              className="absolute top-[-44px] rounded-2xl border border-slate-200/70 bg-white/40 pointer-events-none"
+              style={{
+                left: `${tierLanes.center.left}px`,
+                width: `${tierLanes.center.width}px`,
+                height: `${Math.max(760, worldBounds.maxY + 40)}px`,
+              }}
               aria-hidden="true"
             />
             <div
-              className="absolute top-[-44px] left-[483px] w-[392px] rounded-2xl border border-blue-200/70 bg-blue-50/20 pointer-events-none"
-              style={{ height: `${Math.max(760, worldBounds.maxY + 40)}px` }}
+              className="absolute top-[-44px] rounded-2xl border border-blue-200/70 bg-blue-50/20 pointer-events-none"
+              style={{
+                left: `${tierLanes.department.left}px`,
+                width: `${tierLanes.department.width}px`,
+                height: `${Math.max(760, worldBounds.maxY + 40)}px`,
+              }}
               aria-hidden="true"
             />
             <div
-              className="absolute top-[-44px] left-[948px] w-[392px] rounded-2xl border border-cyan-200/70 bg-cyan-50/20 pointer-events-none"
-              style={{ height: `${Math.max(760, worldBounds.maxY + 40)}px` }}
+              className="absolute top-[-44px] rounded-2xl border border-cyan-200/70 bg-cyan-50/20 pointer-events-none"
+              style={{
+                left: `${tierLanes.personal.left}px`,
+                width: `${tierLanes.personal.width}px`,
+                height: `${Math.max(760, worldBounds.maxY + 40)}px`,
+              }}
               aria-hidden="true"
             />
 
-            <div className="absolute top-[-34px] left-[32px] w-[368px] flex items-center justify-between text-xs pointer-events-none">
+            <div
+              className="absolute top-[-34px] flex items-center justify-between text-xs pointer-events-none"
+              style={{
+                left: `${tierLanes.center.headerLeft}px`,
+                width: `${tierLanes.center.headerWidth}px`,
+              }}
+            >
               <span className="font-bold text-slate-900">01. 中心 OKR（2026 年度）</span>
               <span className="font-mono-tabular text-[11px] text-slate-500">
                 {tierStats.center.count} 项 · 均 {tierStats.center.avg}%
               </span>
             </div>
-            <div className="absolute top-[-34px] left-[495px] w-[368px] flex items-center justify-between text-xs pointer-events-none">
+            <div
+              className="absolute top-[-34px] flex items-center justify-between text-xs pointer-events-none"
+              style={{
+                left: `${tierLanes.department.headerLeft}px`,
+                width: `${tierLanes.department.headerWidth}px`,
+              }}
+            >
               <span className="font-bold text-blue-900">02. 部门 OKR + KPI（12个月）</span>
               <span className="font-mono-tabular text-[11px] text-blue-700">
                 {tierStats.department.count} 项 · 均 {tierStats.department.avg}%
               </span>
             </div>
-            <div className="absolute top-[-34px] left-[960px] w-[368px] flex items-center justify-between text-xs pointer-events-none">
+            <div
+              className="absolute top-[-34px] flex items-center justify-between text-xs pointer-events-none"
+              style={{
+                left: `${tierLanes.personal.headerLeft}px`,
+                width: `${tierLanes.personal.headerWidth}px`,
+              }}
+            >
               <span className="font-bold text-cyan-900">03. 个人 OKR + 关联需求</span>
               <span className="font-mono-tabular text-[11px] text-cyan-700">
                 {tierStats.personal.count} 项 · 均 {tierStats.personal.avg}%
@@ -1041,8 +1379,8 @@ export function OkrCanvasView({
             {/* SVG Bezier Alignment Edges & Anchor Ports */}
             <svg
               className="absolute top-0 left-0 overflow-visible pointer-events-none"
-              width={2600}
-              height={2600}
+              width={1}
+              height={1}
             >
               {edges.map((edge) => {
                 const strokeColor = edge.highlighted
@@ -1103,6 +1441,9 @@ export function OkrCanvasView({
               return (
                 <div
                   key={node.id}
+                  ref={(el) => {
+                    nodeElMapRef.current[node.id] = el;
+                  }}
                   data-okr-node-id={node.id}
                   data-okr-level={node.level}
                   onMouseEnter={() => setHoveredNodeId(node.id)}
@@ -1769,7 +2110,7 @@ export function OkrCanvasView({
                     const nx = (n.position.x - worldBounds.minX) * scale + padLeft;
                     const ny = (n.position.y - worldBounds.minY) * scale + padTop;
                     const nw = Math.max(6, NODE_WIDTH * scale);
-                    const nh = Math.max(4, 240 * scale);
+                    const nh = Math.max(4, getNodeHeight(n) * scale);
                     const fill =
                       n.level === 'center'
                         ? '#0f172a'
