@@ -520,6 +520,8 @@ export interface UserSettings {
   wecomWebhookAlias: string;
   mcpPersonalToken: string;
   mcpAutoApproveRead: boolean;
+  apiBaseUrl?: string;
+  defaultRepoUrl?: string;
 }
 
 export type NotificationCategory =

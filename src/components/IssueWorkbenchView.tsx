@@ -34,6 +34,7 @@ export interface NewIssuePayload {
   description: string;
   targetModule: string;
   targetFilePath?: string;
+  repoUrl?: string;
   targetBranch: string;
   featureBranch: string;
   proposedChange?: string;
@@ -45,6 +46,7 @@ interface IssueWorkbenchViewProps {
   issues: ProjectIssue[];
   currentUser: AuthUser;
   members: FdeMember[];
+  defaultRepoUrl?: string;
   onAddIssue: (payload: NewIssuePayload) => ProjectIssue;
   onUpdateIssue: (issueId: string, patch: Partial<ProjectIssue>) => void;
   onDeleteIssue: (issueId: string) => void;
@@ -57,7 +59,7 @@ interface IssueWorkbenchViewProps {
   onNotify: (text: string) => void;
 }
 
-const DEFAULT_REPO_URL = 'git@code.fde-workbench.internal:fde/fde-ops-cockpit.git';
+const DEFAULT_REPO_URL = 'https://github.com/huasheng718/FDE-ds.git';
 
 const TARGET_MODULES = [
   '驾驶舱 · 2.5D 舞台',
@@ -161,6 +163,7 @@ function slugifyBranch(kind: IssueKind, title: string): string {
 export function IssueWorkbenchView({
   issues,
   currentUser,
+  defaultRepoUrl,
   onAddIssue,
   onUpdateIssue,
   onDeleteIssue,
@@ -169,6 +172,7 @@ export function IssueWorkbenchView({
   onOpenContextMenu,
   onNotify,
 }: IssueWorkbenchViewProps) {
+  const effectiveDefaultRepoUrl = defaultRepoUrl?.trim() || DEFAULT_REPO_URL;
   const [kindFilter, setKindFilter] = useState<'ALL' | IssueKind>('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | IssueStatus>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
@@ -179,12 +183,15 @@ export function IssueWorkbenchView({
   const [draftTitle, setDraftTitle] = useState('');
   const [draftModule, setDraftModule] = useState(TARGET_MODULES[0]);
   const [draftFilePath, setDraftFilePath] = useState('src/App.tsx');
+  const [draftRepoUrl, setDraftRepoUrl] = useState(effectiveDefaultRepoUrl);
   const [draftTargetBranch, setDraftTargetBranch] = useState('main');
   const [draftFeatureBranch, setDraftFeatureBranch] = useState('feat/workbench-improvement');
   const [draftPriority, setDraftPriority] = useState<TaskPriority>('中');
   const [draftDescription, setDraftDescription] = useState('');
   const [draftProposedChange, setDraftProposedChange] = useState('');
 
+  const [editingRepoId, setEditingRepoId] = useState<string | null>(null);
+  const [repoDraftText, setRepoDraftText] = useState('');
   const [editingPatchId, setEditingPatchId] = useState<string | null>(null);
   const [patchDraftText, setPatchDraftText] = useState('');
   const [commentText, setCommentText] = useState('');
@@ -243,6 +250,7 @@ export function IssueWorkbenchView({
     setDraftTitle('');
     setDraftModule(TARGET_MODULES[0]);
     setDraftFilePath('src/App.tsx');
+    setDraftRepoUrl(effectiveDefaultRepoUrl);
     setDraftTargetBranch('main');
     setDraftFeatureBranch(
       kind === 'repo_change' ? 'feat/workbench-update' : 'opt/experience-polish',
@@ -265,6 +273,7 @@ export function IssueWorkbenchView({
       description: draftDescription.trim() || draftTitle.trim(),
       targetModule: draftModule,
       targetFilePath: draftFilePath.trim() || undefined,
+      repoUrl: draftRepoUrl.trim() || effectiveDefaultRepoUrl,
       targetBranch: draftTargetBranch.trim() || 'main',
       featureBranch:
         draftFeatureBranch.trim() || slugifyBranch(draftKind, draftTitle.trim()),
@@ -713,9 +722,52 @@ export function IssueWorkbenchView({
                 </div>
 
                 <div className="space-y-1 text-[11px] font-mono-tabular text-slate-600">
-                  <div className="truncate">
-                    仓库：<span className="text-slate-800">{activeIssue.repoUrl}</span>
-                  </div>
+                  {editingRepoId === activeIssue.id ? (
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="text"
+                        value={repoDraftText}
+                        onChange={(e) => setRepoDraftText(e.target.value)}
+                        placeholder={effectiveDefaultRepoUrl}
+                        className="flex-1 px-2 py-1 text-[11px] font-mono bg-white border border-blue-400 rounded focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const nextUrl = repoDraftText.trim() || effectiveDefaultRepoUrl;
+                          onUpdateIssue(activeIssue.id, { repoUrl: nextUrl });
+                          setEditingRepoId(null);
+                          onNotify('已更新 Issue 代码仓地址');
+                        }}
+                        className="px-2 py-1 text-[11px] font-sans font-medium text-white bg-blue-600 hover:bg-blue-700 rounded cursor-pointer"
+                      >
+                        保存
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingRepoId(null)}
+                        className="px-2 py-1 text-[11px] font-sans text-slate-600 bg-white border border-slate-300 rounded cursor-pointer"
+                      >
+                        取消
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="truncate">
+                        仓库：<span className="text-slate-800">{activeIssue.repoUrl}</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingRepoId(activeIssue.id);
+                          setRepoDraftText(activeIssue.repoUrl);
+                        }}
+                        className="shrink-0 font-sans text-[11px] font-medium text-blue-600 hover:underline cursor-pointer"
+                      >
+                        修改
+                      </button>
+                    </div>
+                  )}
                   <div className="flex flex-wrap items-center gap-2">
                     <span>
                       分支：<span className="text-slate-900">{activeIssue.featureBranch}</span> →{' '}
@@ -1087,6 +1139,17 @@ export function IssueWorkbenchView({
                 </div>
 
                 <label className="block space-y-1">
+                  <span className="font-semibold text-slate-700">代码仓地址</span>
+                  <input
+                    type="text"
+                    value={draftRepoUrl}
+                    onChange={(e) => setDraftRepoUrl(e.target.value)}
+                    placeholder={effectiveDefaultRepoUrl}
+                    className="w-full px-2.5 py-2 font-mono bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500"
+                  />
+                </label>
+
+                <label className="block space-y-1">
                   <span className="font-semibold text-slate-700">详细优化背景与问题描述</span>
                   <textarea
                     rows={3}
@@ -1106,7 +1169,7 @@ export function IssueWorkbenchView({
                     data-testid="issue-patch-input"
                     value={draftProposedChange}
                     onChange={(e) => setDraftProposedChange(e.target.value)}
-                    placeholder={`仓库地址：${DEFAULT_REPO_URL}\n可贴入拟修改的 diff、组件 props 调整或实现思路...`}
+                    placeholder={`仓库地址：${effectiveDefaultRepoUrl}\n可贴入拟修改的 diff、组件 props 调整或实现思路...`}
                     className="w-full px-3 py-2 font-mono text-[11px] bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500 focus:bg-white"
                   />
                 </label>

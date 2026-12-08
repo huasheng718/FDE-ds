@@ -39,6 +39,7 @@ interface HelpManualViewProps {
   workGoals: WorkGoal[];
   dailyReports: DailyReportEntry[];
   knowledgeLayers: KnowledgeTowerLayer[];
+  apiBaseUrl?: string;
   onNavigateView: (view: WorkbenchView) => void;
   onNotify: (text: string) => void;
 }
@@ -91,7 +92,7 @@ const CLIENT_META: Record<
     label: 'HTTP / SSE',
     configPath: 'streamable-http',
     transport: 'SSE + Bearer',
-    command: 'https://mcp.fde-workbench.internal/v1/sse',
+    command: '/api/mcp/sse',
   },
 };
 
@@ -357,6 +358,7 @@ export function HelpManualView({
   workGoals,
   dailyReports,
   knowledgeLayers,
+  apiBaseUrl,
   onNavigateView,
   onNotify,
 }: HelpManualViewProps) {
@@ -389,13 +391,18 @@ export function HelpManualView({
     }, 2000);
   };
 
+  const resolvedBaseUrl = (
+    apiBaseUrl?.trim() ||
+    (typeof window !== 'undefined' ? window.location.origin : '')
+  ).replace(/\/+$/, '');
+
   const mcpConfigJson = useMemo(() => {
     const tokenPlaceholder = `fde_${currentUser.role}_${currentUser.id.replace(/[^a-z0-9]/gi, '')}_token`;
     const workspaceSlug = 'fde-ops-prod';
     if (clientType === 'sse') {
       return JSON.stringify(
         {
-          endpoint: 'https://mcp.fde-workbench.internal/v1/sse',
+          endpoint: resolvedBaseUrl ? `${resolvedBaseUrl}/api/mcp/sse` : '/api/mcp/sse',
           transport: 'streamable-http',
           headers: {
             Authorization: `Bearer ${tokenPlaceholder}`,
@@ -411,7 +418,7 @@ export function HelpManualView({
       command: 'npx',
       args: ['-y', '@fde-ops/mcp-server@latest'],
       env: {
-        FDE_API_ENDPOINT: 'https://api.fde-workbench.internal',
+        FDE_API_ENDPOINT: resolvedBaseUrl,
         FDE_API_TOKEN: tokenPlaceholder,
         FDE_WORKSPACE_ID: workspaceSlug,
         FDE_DEFAULT_ROLE: currentUser.role,

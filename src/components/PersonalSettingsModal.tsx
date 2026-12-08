@@ -172,6 +172,12 @@ export function PersonalSettingsModal({
     onNotify(message);
   };
 
+  const runtimeOrigin =
+    typeof window !== 'undefined' ? window.location.origin : '';
+  const resolvedApiBaseUrl = (prefState.apiBaseUrl?.trim() || runtimeOrigin).replace(/\/+$/, '');
+  const resolvedDefaultRepoUrl =
+    prefState.defaultRepoUrl?.trim() || 'https://github.com/huasheng718/FDE-ds.git';
+
   const mcpSnippetJson = JSON.stringify(
     {
       mcpServers: {
@@ -179,6 +185,7 @@ export function PersonalSettingsModal({
           command: 'npx',
           args: ['-y', '@fde-ops/mcp-server@latest'],
           env: {
+            FDE_API_ENDPOINT: resolvedApiBaseUrl,
             FDE_API_TOKEN: prefState.mcpPersonalToken,
             FDE_USER_EMAIL: email || currentUser.email,
             FDE_AUTO_APPROVE_READ: String(prefState.mcpAutoApproveRead),
@@ -739,6 +746,56 @@ export function PersonalSettingsModal({
                       <RefreshCw className="w-3 h-3" />
                       <span>重置</span>
                     </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-2.5 pt-1">
+                    <label className="block space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-medium text-slate-700">服务访问地址</span>
+                        {runtimeOrigin && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPrefState((p) => ({
+                                ...p,
+                                apiBaseUrl: runtimeOrigin,
+                              }))
+                            }
+                            className="text-[11px] font-medium text-blue-600 hover:underline cursor-pointer"
+                          >
+                            填入当前地址
+                          </button>
+                        )}
+                      </div>
+                      <input
+                        type="url"
+                        value={prefState.apiBaseUrl ?? ''}
+                        onChange={(e) =>
+                          setPrefState((p) => ({
+                            ...p,
+                            apiBaseUrl: e.target.value,
+                          }))
+                        }
+                        placeholder={runtimeOrigin || 'https://your-workspace-domain'}
+                        className="w-full px-2.5 py-1.5 font-mono text-[11px] bg-white border border-slate-200 rounded-md focus:outline-none focus:border-blue-600"
+                      />
+                    </label>
+
+                    <label className="block space-y-1">
+                      <span className="font-medium text-slate-700">默认代码仓地址</span>
+                      <input
+                        type="text"
+                        value={prefState.defaultRepoUrl ?? resolvedDefaultRepoUrl}
+                        onChange={(e) =>
+                          setPrefState((p) => ({
+                            ...p,
+                            defaultRepoUrl: e.target.value,
+                          }))
+                        }
+                        placeholder="https://github.com/huasheng718/FDE-ds.git"
+                        className="w-full px-2.5 py-1.5 font-mono text-[11px] bg-white border border-slate-200 rounded-md focus:outline-none focus:border-blue-600"
+                      />
+                    </label>
                   </div>
 
                   <label className="flex items-center justify-between gap-3 pt-1 cursor-pointer">

@@ -1004,6 +1004,9 @@ export function getDb(): DatabaseSync {
     }
   } else {
     seedUsersIfNeeded(db);
+    db.prepare(
+      "UPDATE issues SET repo_url = 'https://github.com/huasheng718/FDE-ds.git' WHERE repo_url = 'git@code.fde-workbench.internal:fde/fde-ops-cockpit.git'",
+    ).run();
   }
 
   globalForSqlite.__fdeSqliteDb = db;

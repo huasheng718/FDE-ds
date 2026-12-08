@@ -2501,7 +2501,10 @@ export default function App() {
         description: payload.description,
         targetModule: payload.targetModule,
         targetFilePath: payload.targetFilePath,
-        repoUrl: 'git@code.fde-workbench.internal:fde/fde-ops-cockpit.git',
+        repoUrl:
+          payload.repoUrl?.trim() ||
+          userSettings.defaultRepoUrl?.trim() ||
+          'https://github.com/huasheng718/FDE-ds.git',
         targetBranch: payload.targetBranch,
         featureBranch: payload.featureBranch,
         proposedChange: payload.proposedChange,
@@ -3775,6 +3778,7 @@ export default function App() {
                   issues={issues}
                   currentUser={currentUser}
                   members={members}
+                  defaultRepoUrl={userSettings.defaultRepoUrl}
                   onAddIssue={handleAddIssue}
                   onUpdateIssue={handleUpdateIssue}
                   onDeleteIssue={handleDeleteIssue}
@@ -3795,6 +3799,7 @@ export default function App() {
                   workGoals={workGoals}
                   dailyReports={dailyReports}
                   knowledgeLayers={knowledgeLayers}
+                  apiBaseUrl={userSettings.apiBaseUrl}
                   onNavigateView={(view) => setActiveView(view)}
                   onNotify={(text) => setToastMessage({ text })}
                 />
