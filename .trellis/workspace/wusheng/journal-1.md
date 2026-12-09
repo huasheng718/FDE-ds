@@ -497,3 +497,40 @@ branch/commit/PR/merge 四个独立 API 均写入 issue_sync_events；lint/test/
 ### Next Steps
 
 - 完成 App.tsx 持久化迁移、E2E 与 Trellis 任务归档
+
+
+## Session 15: 第十二轮：E2E 与阶段归档
+
+**Date**: 2026-12-09
+**Task**: 第十二轮：E2E 与阶段归档
+**Branch**: `main`
+
+### Summary
+
+AI usage API 改为 SQLite 查询，新增 Playwright health E2E 并通过；M4-M7 Trellis 任务已归档
+
+### Main Changes
+
+- 新增 usageQuery SQLite 查询
+- 新增 Playwright 配置与 health smoke test
+- 归档 M4/M5/M6/M7 Trellis 任务
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `360ebfb` | (see git log) |
+| `5ac185f` | (see git log) |
+
+### Testing
+
+- [OK] npm test、lint、build 全部通过
+- [OK] Playwright 1 test passed
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- 完成最终全量验证并归档 bootstrap 指引任务
