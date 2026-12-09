@@ -3,7 +3,6 @@ import { getAuthFromRequest } from '@/src/server/auth';
 import { getGitHubClient } from '@/src/server/integrations/github/client';
 import { parseGitHubRepositoryUrl } from '@/src/server/integrations/github/repository';
 import { recordIssueSyncEvent } from '@/src/server/db';
-import { recordIssueSyncEvent } from '@/src/server/db';
 
 type SyncBody = { repoUrl?: string; sourceSha?: string; featureBranch?: string; targetBranch?: string; filePath?: string; patch?: string; commitMessage?: string; title?: string; description?: string };
 
