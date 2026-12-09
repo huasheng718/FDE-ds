@@ -1,4 +1,5 @@
 import { GoogleGenAI } from '@google/genai';
+import { recordAiUsage } from './usage';
 
 export function getGeminiClient(): GoogleGenAI | null {
   const key = process.env.GEMINI_API_KEY?.trim();
@@ -18,6 +19,13 @@ export async function generateText(prompt: string, rateLimitKey = 'global'): Pro
   const client = getGeminiClient();
   if (!client) throw new Error('AI_NOT_CONFIGURED');
   const model = process.env.GEMINI_MODEL?.trim() || 'gemini-2.0-flash';
-  const response = await client.models.generateContent({ model, contents: prompt });
-  return response.text?.trim() || '';
+  const started = Date.now();
+  try {
+    const response = await client.models.generateContent({ model, contents: prompt });
+    recordAiUsage({ endpoint: 'generateText', durationMs: Date.now() - started, status: 'success' });
+    return response.text?.trim() || '';
+  } catch (error) {
+    recordAiUsage({ endpoint: 'generateText', durationMs: Date.now() - started, status: 'error' });
+    throw error;
+  }
 }
