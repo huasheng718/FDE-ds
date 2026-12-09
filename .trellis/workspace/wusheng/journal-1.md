@@ -574,3 +574,39 @@ App.tsx 持久化迁移到 useWorkspacePersistence，db.ts 抽出 issuesReposito
 ### Next Steps
 
 - 最终验收并归档 bootstrap 指引任务
+
+
+## Session 17: 第十四轮：Issue handlers 抽取
+
+**Date**: 2026-12-09
+**Task**: 第十四轮：Issue handlers 抽取
+**Branch**: `main`
+
+### Summary
+
+App.tsx 的 Issue 增删改、同步、评论逻辑抽取到 src/app/handlers/issues.ts，新增 3 个 handler 测试；14 个测试文件/21 个测试通过
+
+### Main Changes
+
+- 新增 createIssueHandlers 工厂
+- App.tsx 缩减到 3896 行
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `66d15ed` | (see git log) |
+| `c888431` | (see git log) |
+
+### Testing
+
+- [OK] npm test：14 files / 21 tests passed
+- [OK] lint/build/Playwright passed
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- 继续抽取 goals/requirements/results handlers
