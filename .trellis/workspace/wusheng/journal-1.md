@@ -712,3 +712,36 @@ App.tsx 的 Issue 增删改、同步、评论逻辑抽取到 src/app/handlers/is
 ### Next Steps
 
 - 继续抽取成员/调度 handlers，或根据剩余轮次完成目标验收
+
+
+## Session 21: 第十八轮：成员 handlers 抽取
+
+**Date**: 2026-12-09
+**Task**: 第十八轮：成员 handlers 抽取
+**Branch**: `main`
+
+### Summary
+
+成员职级档案和在职状态更新逻辑抽取到 app/handlers/members.ts；App.tsx 降至 3785 行，测试 24 个保持通过
+
+### Main Changes
+
+- 新增 createMemberHandlers
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `14e8db5` | (see git log) |
+
+### Testing
+
+- [OK] npm test、lint、build 通过
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- 完成最终验收；继续抽取调度逻辑可作为后续优化

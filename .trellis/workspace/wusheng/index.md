@@ -8,7 +8,7 @@
 
 <!-- @@@auto:current-status -->
 - **Active File**: `journal-1.md`
-- **Total Sessions**: 20
+- **Total Sessions**: 21
 - **Last Active**: 2026-12-09
 <!-- @@@/auto:current-status -->
 
@@ -19,7 +19,7 @@
 <!-- @@@auto:active-documents -->
 | File | Lines | Status |
 |------|-------|--------|
-| `journal-1.md` | ~714 | Active |
+| `journal-1.md` | ~747 | Active |
 <!-- @@@/auto:active-documents -->
 
 ---
@@ -29,6 +29,7 @@
 <!-- @@@auto:session-history -->
 | # | Date | Title | Commits | Branch |
 |---|------|-------|---------|--------|
+| 21 | 2026-12-09 | 第十八轮：成员 handlers 抽取 | `14e8db5` | `main` |
 | 20 | 2026-12-09 | 第十七轮：需求与任务 handlers 抽取 | `20727b8`, `4c1f13b` | `main` |
 | 19 | 2026-12-09 | 第十六轮：需求 handlers 抽取 | `20727b8` | `main` |
 | 18 | 2026-12-09 | 第十五轮：Goal handlers 抽取与进度联动测试 | `59c9231` | `main` |
