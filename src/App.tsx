@@ -91,6 +91,7 @@ import type { WorkspaceCollections } from './server/db';
 import { useWorkspacePersistence } from './app/hooks/useWorkspacePersistence';
 import { createIssueHandlers } from './app/handlers/issues';
 import { createGoalHandlers } from './app/handlers/goals';
+import { createRequirementHandlers } from './app/handlers/requirements';
 import {
   NewTaskPayload,
   mapTaskTypeToCategory,
@@ -1763,44 +1764,19 @@ export default function App() {
       }),
     );
   }, []);
-
-  const handleAddRequirement = useCallback(
-    (payload: NewRequirementPayload): RawRequirement => {
-      const seq = requirementsRef.current.length + 1;
-      const code = `REQ-2026-${String(seq).padStart(2, '0')}`;
-      const newReq: RawRequirement = {
-        id: `req-${Date.now()}`,
-        code,
-        ...payload,
-        status: 'new',
-        plannedGoalIds: [],
-      };
-      setRequirements((prev) => [newReq, ...prev]);
-      setToastMessage({ text: `已登记原始需求 ${code}：「${payload.title}」` });
-      pushNotification({
-        title: `新原始需求登记：${code}`,
-        description: `${payload.requesterDept} · ${payload.requesterName} 提出「${payload.title}」。`,
-        category: 'requirement',
-        targetView: 'requirements',
-      });
-      return newReq;
-    },
+  const requirementHandlers = useMemo(
+    () => createRequirementHandlers({
+      setRequirements,
+      notify: (text) => setToastMessage({ text }),
+      pushNotification: (payload) => pushNotification(payload),
+    }),
     [pushNotification],
   );
 
-  const handleUpdateRequirement = useCallback(
-    (reqId: string, patch: Partial<RawRequirement>) => {
-      setRequirements((prev) =>
-        prev.map((r) => (r.id === reqId ? { ...r, ...patch } : r)),
-      );
-    },
-    [],
-  );
+  const handleAddRequirement = requirementHandlers.addRequirement;
+  const handleUpdateRequirement = requirementHandlers.updateRequirement;
+  const handleDeleteRequirement = requirementHandlers.deleteRequirement;
 
-  const handleDeleteRequirement = useCallback((reqId: string) => {
-    setRequirements((prev) => prev.filter((r) => r.id !== reqId));
-    setToastMessage({ text: '已移除该条原始需求记录' });
-  }, []);
 
   const handlePlanRequirementToNewGoal = useCallback(
     (reqId: string, goalPayload: PlanNewGoalPayload) => {
