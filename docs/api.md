@@ -15,12 +15,14 @@
 - `POST /api/workspace/reset`
 
 ## AI
+- `GET /api/ai/usage`（lead/admin）
 - `POST /api/ai/requirement-analyze`
 - `POST /api/ai/requirement-to-tasks`
 - `POST /api/ai/daily-report-summary`
 - `POST /api/ai/issue-analysis`
 
 ## GitHub
+- `POST /api/repositories/sync`（branch → commit → PR）
 - `GET /api/repositories/validate`
 - `POST /api/repositories/branch`
 - `POST /api/repositories/commit`
