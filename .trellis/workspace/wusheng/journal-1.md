@@ -154,3 +154,36 @@
 ### Next Steps
 
 - 继续清理 Issue Mock 同步并完善 Trellis 阶段状态
+
+
+## Session 5: 第三轮补充：GitHub 仓库解析与测试
+
+**Date**: 2026-12-09
+**Task**: 第三轮补充：GitHub 仓库解析与测试
+**Branch**: `main`
+
+### Summary
+
+新增 GitHub HTTPS/SSH 仓库地址解析工具与测试；当前共 4 个测试文件、8 个测试通过，lint/build 通过
+
+### Main Changes
+
+- 新增 parseGitHubRepositoryUrl
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `f09fcd0` | (see git log) |
+
+### Testing
+
+- [OK] npm test：4 files / 8 tests passed
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- 清理前端 Mock Repository Console 并接入真实 GitHub API
