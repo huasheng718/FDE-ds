@@ -897,8 +897,8 @@ export const CockpitCommandMatrix = React.memo(function CockpitCommandMatrix({
                               : 'text-amber-700'
                           }`}
                         >
-                          {iss.mockPrNumber
-                            ? `PR #${iss.mockPrNumber}`
+                          {iss.prNumber
+                            ? `PR #${iss.prNumber}`
                             : iss.status === 'reviewing'
                             ? '评审中'
                             : '待提交'}

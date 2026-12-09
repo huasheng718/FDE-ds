@@ -2564,10 +2564,6 @@ export default function App() {
       const now = new Date().toISOString().slice(0, 16).replace('T', ' ');
       const nextIndex = issues.length + 1;
       const code = `ISS-2026-${String(nextIndex).padStart(2, '0')}`;
-      const sha = payload.pushImmediately
-        ? Math.random().toString(16).slice(2, 9)
-        : undefined;
-      const prNum = payload.pushImmediately ? 140 + nextIndex : undefined;
       const created: ProjectIssue = {
         id: `issue-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
         code,
@@ -2583,25 +2579,14 @@ export default function App() {
         targetBranch: payload.targetBranch,
         featureBranch: payload.featureBranch,
         proposedChange: payload.proposedChange,
-        mockCommitSha: sha,
-        mockPrNumber: prNum,
-        repoSyncStatus: payload.pushImmediately ? 'pr_opened' : 'local_draft',
-        status: payload.pushImmediately ? 'pr_submitted' : 'open',
+        repoSyncStatus: 'local_draft',
+        status: 'open',
         priority: payload.priority,
         authorName: currentUserRef.current?.name ?? '楚客',
         authorMemberId: currentUserRef.current?.memberId,
         createdAt: now,
         updatedAt: now,
-        comments: payload.pushImmediately
-          ? [
-              {
-                id: `ic-${Date.now()}`,
-                authorName: currentUserRef.current?.name ?? '楚客',
-                createdAt: now,
-                body: `已推送分支 ${payload.featureBranch} (${sha}) 并创建 PR #${prNum} 至 ${payload.targetBranch}。`,
-              },
-            ]
-          : [],
+        comments: [],
       };
       setIssues((prev) => [created, ...prev]);
       setToastMessage({

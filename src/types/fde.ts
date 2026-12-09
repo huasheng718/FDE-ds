@@ -571,8 +571,6 @@ export interface ProjectIssue {
   targetBranch: string;
   featureBranch: string;
   proposedChange?: string;
-  mockCommitSha?: string;
-  mockPrNumber?: number;
   commitSha?: string;
   prNumber?: number;
   repoSyncStatus: IssueRepoSyncStatus;
