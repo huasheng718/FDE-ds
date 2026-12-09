@@ -93,6 +93,7 @@ import { createIssueHandlers } from './app/handlers/issues';
 import { createGoalHandlers } from './app/handlers/goals';
 import { createRequirementHandlers } from './app/handlers/requirements';
 import { createTaskHandlers } from './app/handlers/tasks';
+import { createMemberHandlers } from './app/handlers/members';
 import {
   NewTaskPayload,
   mapTaskTypeToCategory,
@@ -2097,24 +2098,18 @@ export default function App() {
     },
     [],
   );
-
-  const handleUpdateDossierRank = useCallback(
-    (
-      memberId: string,
-      patch: Partial<
-        Pick<
-          MemberDossier,
-          'currentRank' | 'targetRank' | 'targetPromotionWindow' | 'specialtyDirection'
-        >
-      >,
-    ) => {
-      setMemberDossiers((prev) =>
-        prev.map((d) => (d.memberId === memberId ? { ...d, ...patch } : d)),
-      );
-      setToastMessage({ text: '已更新成员职级档案信息' });
-    },
+  const memberHandlers = useMemo(
+    () => createMemberHandlers({
+      setMembers,
+      setMemberDossiers,
+      setProbationPlans,
+      membersRef,
+      notify: (text) => setToastMessage({ text }),
+    }),
     [],
   );
+
+  const handleUpdateDossierRank = memberHandlers.updateDossierRank;
 
   const handleRegisterMember = useCallback(
     (payload: RegisterMemberPayload) => {
