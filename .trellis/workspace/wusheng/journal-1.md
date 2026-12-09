@@ -464,3 +464,36 @@ AI 用量落 SQLite ai_usage 表，新增 workspace persistence Hook 边界；11
 ### Next Steps
 
 - 将 App.tsx 现有持久化逻辑迁移到 Hook并完成 API 审计事件覆盖
+
+
+## Session 14: 第十二轮：GitHub 全操作审计覆盖
+
+**Date**: 2026-12-09
+**Task**: 第十二轮：GitHub 全操作审计覆盖
+**Branch**: `main`
+
+### Summary
+
+branch/commit/PR/merge 四个独立 API 均写入 issue_sync_events；lint/test/build 通过，测试 11 files/15 tests
+
+### Main Changes
+
+- 为 branch、commit、pull-request、merge 路由补充审计事件
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `8ed7250` | (see git log) |
+
+### Testing
+
+- [OK] npm test、npm run lint、npm run build 全部通过
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- 完成 App.tsx 持久化迁移、E2E 与 Trellis 任务归档
