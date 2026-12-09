@@ -255,3 +255,40 @@
 ### Next Steps
 
 - 替换 Issue Mock Repository Sync UI
+
+
+## Session 8: 第六轮：API 集成测试与 AI 管理接口
+
+**Date**: 2026-12-09
+**Task**: 第六轮：API 集成测试与 AI 管理接口
+**Branch**: `main`
+
+### Summary
+
+新增健康 API 集成测试、AI usage 管理接口和测试文档；当前 9 个测试文件、13 个测试通过
+
+### Main Changes
+
+- 新增 GET /api/ai/usage lead/admin 接口
+- 补充 /api/health 集成测试和 AI usage 路由契约测试
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `4d492ea` | (see git log) |
+| `b69c05d` | (see git log) |
+| `7a41cfa` | (see git log) |
+
+### Testing
+
+- [OK] npm test：9 files / 13 tests passed
+- [OK] npm run lint passed
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- 继续处理 Issue Mock UI、状态审计及 App/db 重构
