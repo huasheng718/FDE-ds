@@ -12,3 +12,8 @@ coverage/
 .env*
 !.env.example
 next-env.d.ts
+.memsearch/
+*.tsbuildinfo
+AGENTS.md
+.claude/
+.cursor/
