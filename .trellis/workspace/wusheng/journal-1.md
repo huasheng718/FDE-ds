@@ -429,3 +429,38 @@ Issue 工作台已改用 onSyncIssue 与 /api/repositories/sync；清理 Mock �
 ### Next Steps
 
 - 继续 AI usage SQLite 持久化、App hooks 拆分和 Trellis 任务归档
+
+
+## Session 13: 第十一轮：AI SQLite 持久化与前端 Hook 边界
+
+**Date**: 2026-12-09
+**Task**: 第十一轮：AI SQLite 持久化与前端 Hook 边界
+**Branch**: `main`
+
+### Summary
+
+AI 用量落 SQLite ai_usage 表，新增 workspace persistence Hook 边界；11 个测试文件/15 个测试通过
+
+### Main Changes
+
+- 新增 server/ai/usageStore.ts
+- 新增 useWorkspacePersistence Hook 骨架
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `843de91` | (see git log) |
+| `8c10d2e` | (see git log) |
+
+### Testing
+
+- [OK] npm test、npm run lint、npm run build 全部通过
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- 将 App.tsx 现有持久化逻辑迁移到 Hook并完成 API 审计事件覆盖
