@@ -1,11 +1,8 @@
-import { GoogleGenAI } from '@google/genai';
 import { recordAiUsage } from './usage';
 import { recordAiUsagePersistent } from './usageStore';
+import { generateTextWithOpenCode } from './opencodeClient';
 
-export function getGeminiClient(): GoogleGenAI | null {
-  const key = process.env.GEMINI_API_KEY?.trim();
-  return key ? new GoogleGenAI({ apiKey: key }) : null;
-}
+export function getGeminiClient(): null { return null; }
 
 const requestCounts = new Map<string, { count: number; resetAt: number }>();
 
@@ -17,16 +14,14 @@ export function checkAiRateLimit(key: string, limit = 10): boolean {
 
 export async function generateText(prompt: string, rateLimitKey = 'global'): Promise<string> {
   if (!checkAiRateLimit(rateLimitKey)) throw new Error('AI_RATE_LIMITED');
-  const client = getGeminiClient();
-  if (!client) throw new Error('AI_NOT_CONFIGURED');
-  const model = process.env.GEMINI_MODEL?.trim() || 'gemini-2.0-flash';
   const started = Date.now();
   try {
-    const response = await client.models.generateContent({ model, contents: prompt });
+    const result = await generateTextWithOpenCode(prompt);
     const usage = { endpoint: 'generateText', durationMs: Date.now() - started, status: 'success' as const }; recordAiUsage(usage); recordAiUsagePersistent(usage);
-    return response.text?.trim() || '';
+    return result;
   } catch (error) {
     const usage = { endpoint: 'generateText', durationMs: Date.now() - started, status: 'error' as const }; recordAiUsage(usage); recordAiUsagePersistent(usage);
+    if (error instanceof Error && error.message.startsWith('OPENCODE_UNAVAILABLE')) throw new Error('AI_NOT_CONFIGURED');
     throw error;
   }
 }
