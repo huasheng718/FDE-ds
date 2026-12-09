@@ -2589,11 +2589,7 @@ export default function App() {
         comments: [],
       };
       setIssues((prev) => [created, ...prev]);
-      setToastMessage({
-        text: payload.pushImmediately
-          ? `已提交 ${code} 并推送 PR #${prNum} 至 ${payload.targetBranch}`
-          : `已创建 Issue 草稿 ${code}`,
-      });
+      setToastMessage({ text: `已创建 Issue ${code}，可从右侧面板同步到 GitHub` });
       pushNotification({
         title: `${payload.pushImmediately ? '代码仓 PR 已提交' : '新增项目 Issue'}：${code}`,
         description: created.title,
