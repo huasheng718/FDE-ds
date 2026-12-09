@@ -682,7 +682,7 @@ export function IssueWorkbenchView({
                 {activeIssue.description}
               </div>
 
-              {/* Repository Sync Console (GitHub API) */
+              {/* Repository Sync Console (GitHub API) */}
               <div
                 className="p-3 rounded-lg border border-slate-200 bg-slate-50/70 space-y-2.5 text-xs"
                 data-testid="repo-sync-console"

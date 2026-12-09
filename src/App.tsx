@@ -2632,6 +2632,8 @@ export default function App() {
   const handleDeleteIssue = useCallback((issueId: string) => {
     setIssues((prev) => prev.filter((item) => item.id !== issueId));
     setToastMessage({ text: '已移除该 Issue 记录' });
+  }, []);
+
   const handleSyncIssue = useCallback(
     async (issueId: string, targetStage: 'pushed_branch' | 'pr_opened' | 'merged'): Promise<void> => {
       const issue = issues.find((item) => item.id === issueId);
