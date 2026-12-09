@@ -34,6 +34,7 @@ import {
   OpenGlobalContextMenuFn,
   RawRequirement,
 } from '../types/fde';
+import { GOAL_STATUS_LABEL, GOAL_STATUS_TEXT_COLOR } from '../config/enums';
 import { MoleCharacterSvg } from './MoleCharacterSvg';
 
 interface OkrCanvasViewProps {
@@ -64,20 +65,6 @@ function estimateNodeHeight(node: OkrCanvasNode): number {
     node.level === 'personal' ? 42 + node.linkedRequirementIds.length * 26 : 0;
   return 185 + krHeight + kpiHeight + reqHeight;
 }
-
-const STATUS_LABEL: Record<GoalStatus, string> = {
-  planned: '已规划',
-  in_progress: '推进中',
-  at_risk: '有风险',
-  completed: '已完成',
-};
-
-const STATUS_TEXT_COLOR: Record<GoalStatus, string> = {
-  planned: 'text-slate-600',
-  in_progress: 'text-blue-700',
-  at_risk: 'text-red-600',
-  completed: 'text-emerald-700',
-};
 
 const LEVEL_META: Record<
   OkrLevel,
@@ -1513,7 +1500,7 @@ export function OkrCanvasView({
                             ['planned', 'in_progress', 'at_risk', 'completed'] as const
                           ).map((st) => ({
                             id: `status-${st}`,
-                            label: STATUS_LABEL[st],
+                            label: GOAL_STATUS_LABEL[st],
                             active: node.status === st,
                             onSelect: () => onUpdateNode(node.id, { status: st }),
                           })),
@@ -1617,7 +1604,7 @@ export function OkrCanvasView({
                         className={`bg-transparent font-semibold focus:outline-none rounded px-1 cursor-pointer ${
                           node.level === 'center'
                             ? 'text-slate-200 [&>option]:text-slate-900'
-                            : STATUS_TEXT_COLOR[node.status]
+                            : GOAL_STATUS_TEXT_COLOR[node.status]
                         }`}
                       >
                         <option value="planned">已规划</option>

@@ -28,6 +28,7 @@ import {
   WorkGoal,
 } from '../types/fde';
 import { FDE_RANK_SYSTEM, GOAL_PROBATION_OPTIONS } from '../data/initialFdeState';
+import { GOAL_STATUS_LABEL } from '../config/enums';
 import { OkrCanvasView } from './OkrCanvasView';
 import { GoalsManagementView } from './GoalsManagementView';
 import { MoleCharacterSvg } from './MoleCharacterSvg';
@@ -66,13 +67,6 @@ interface GoalsWorkbenchViewProps {
   onOpenContextMenu: OpenGlobalContextMenuFn;
   onCloseContextMenu?: () => void;
 }
-
-const GOAL_STATUS_LABEL: Record<GoalStatus, string> = {
-  planned: '已规划',
-  in_progress: '推进中',
-  at_risk: '有风险',
-  completed: '已完成',
-};
 
 export function GoalsWorkbenchView({
   goals,

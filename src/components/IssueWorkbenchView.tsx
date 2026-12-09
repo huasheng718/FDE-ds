@@ -27,6 +27,7 @@ import {
   ProjectIssue,
   TaskPriority,
 } from '../types/fde';
+import { TASK_PRIORITY_TEXT_COLOR } from '../config/enums';
 
 export interface NewIssuePayload {
   kind: IssueKind;
@@ -102,12 +103,6 @@ const REPO_SYNC_META: Record<IssueRepoSyncStatus, { label: string; color: string
   pushed_branch: { label: '已推分支', color: 'text-blue-600' },
   pr_opened: { label: 'PR 待审', color: 'text-indigo-700' },
   merged: { label: '已合入 main', color: 'text-emerald-700' },
-};
-
-const PRIORITY_COLOR: Record<TaskPriority, string> = {
-  高: 'text-red-600',
-  中: 'text-amber-600',
-  常规: 'text-slate-500',
 };
 
 const KIND_LABEL: Record<IssueKind, string> = {
@@ -564,7 +559,7 @@ export function IssueWorkbenchView({
                         {KIND_LABEL[issue.kind]}
                       </span>
                       <span aria-hidden="true">·</span>
-                      <span className={PRIORITY_COLOR[issue.priority]}>
+                      <span className={TASK_PRIORITY_TEXT_COLOR[issue.priority]}>
                         {issue.priority}优先
                       </span>
                       <span aria-hidden="true">·</span>

@@ -5,60 +5,16 @@ import {
   TaskWorkStatus,
 } from '../types/fde';
 
-export const TASK_TYPES: TaskType[] = [
-  '调研',
-  '产品',
-  'coding',
-  '汇报',
-  '开会',
-  '学习',
-];
-
-export const TASK_TYPE_META: Record<
-  TaskType,
-  { label: string; textColor: string; hint: string }
-> = {
-  调研: {
-    label: '调研',
-    textColor: 'text-sky-700',
-    hint: '业务访谈、现场摸底与可行性调研',
-  },
-  产品: {
-    label: '产品',
-    textColor: 'text-indigo-700',
-    hint: '方案设计、原型流程与规则清单梳理',
-  },
-  coding: {
-    label: 'coding',
-    textColor: 'text-blue-700',
-    hint: '脚本开发、模型调优与系统联调实现',
-  },
-  汇报: {
-    label: '汇报',
-    textColor: 'text-emerald-700',
-    hint: '阶段复盘、交付汇报与业务方验收对齐',
-  },
-  开会: {
-    label: '开会',
-    textColor: 'text-amber-700',
-    hint: '需求评审、跨组对齐与项目例会同步',
-  },
-  学习: {
-    label: '学习',
-    textColor: 'text-slate-700',
-    hint: '知识库研读、技术预研与能力提升',
-  },
-};
-
-export const TASK_STATUS_META: Record<
-  TaskWorkStatus,
-  { label: string; textColor: string }
-> = {
-  todo: { label: '待处理', textColor: 'text-slate-600' },
-  in_progress: { label: '处理中', textColor: 'text-blue-700' },
-  blocked: { label: '已阻塞', textColor: 'text-red-600' },
-  done: { label: '已完成', textColor: 'text-emerald-700' },
-};
+// 枚举配置已集中到 src/config/enums.ts，这里保留再导出以兼容既有 import。
+export {
+  TASK_TYPES,
+  TASK_TYPE_META,
+  TASK_STATUS_META,
+  TASK_PRIORITY_META,
+  TASK_PRIORITY_ORDER,
+  TASK_PRIORITY_TEXT_COLOR,
+  TASK_PRIORITY_OPTIONS,
+} from '../config/enums';
 
 export interface NewTaskPayload {
   title: string;

@@ -35,11 +35,14 @@ import {
 } from '../data/initialFdeState';
 import {
   NewTaskPayload,
-  TASK_STATUS_META,
-  TASK_TYPE_META,
   inferTaskStatus,
   inferTaskType,
 } from '../utils/taskHelpers';
+import {
+  TASK_PRIORITY_TEXT_COLOR,
+  TASK_STATUS_META,
+  TASK_TYPE_META,
+} from '../config/enums';
 import { ConvertRequirementToTasksModal } from './ConvertRequirementToTasksModal';
 import { MoleCharacterSvg } from './MoleCharacterSvg';
 
@@ -99,12 +102,6 @@ const REQ_STATUS_META: Record<RequirementStatus, { label: string; textColor: str
   triaging: { label: '评估中', textColor: 'text-blue-600' },
   planned: { label: '已规划', textColor: 'text-emerald-700' },
   deferred: { label: '已暂缓', textColor: 'text-slate-500' },
-};
-
-const PRIORITY_COLOR: Record<TaskPriority, string> = {
-  高: 'text-red-600',
-  中: 'text-amber-600',
-  常规: 'text-slate-500',
 };
 
 const CADENCE_LABEL: Record<GoalCadence, string> = {
@@ -838,7 +835,7 @@ export function RequirementsWorkbenchView({
                                 priority: e.target.value as TaskPriority,
                               })
                             }
-                            className={`text-xs font-medium bg-transparent border border-transparent hover:border-slate-200 focus:border-blue-600 rounded px-1.5 py-1 focus:outline-none cursor-pointer ${PRIORITY_COLOR[req.priority]}`}
+                            className={`text-xs font-medium bg-transparent border border-transparent hover:border-slate-200 focus:border-blue-600 rounded px-1.5 py-1 focus:outline-none cursor-pointer ${TASK_PRIORITY_TEXT_COLOR[req.priority]}`}
                           >
                             <option value="高">高</option>
                             <option value="中">中</option>

@@ -71,6 +71,7 @@ import {
   GOAL_PROBATION_OPTIONS,
   GOAL_WEEK_OPTIONS,
 } from '../data/initialFdeState';
+import { GOAL_STATUS_META, TASK_PRIORITY_TEXT_COLOR } from '../config/enums';
 
 interface GoalsManagementViewProps {
   goals: WorkGoal[];
@@ -158,19 +159,6 @@ const goalTableFeatures = tableFeatures({
 });
 
 const goalColumnHelper = createColumnHelper<typeof goalTableFeatures, GoalTableRow>();
-
-const GOAL_STATUS_META: Record<GoalStatus, { label: string; textColor: string }> = {
-  planned: { label: '规划中', textColor: 'text-slate-600' },
-  in_progress: { label: '进行中', textColor: 'text-blue-600' },
-  at_risk: { label: '风险滞后', textColor: 'text-red-600' },
-  completed: { label: '已完成', textColor: 'text-emerald-700' },
-};
-
-const PRIORITY_TEXT_COLOR: Record<TaskPriority, string> = {
-  高: 'text-red-600',
-  中: 'text-amber-600',
-  常规: 'text-slate-500',
-};
 
 const CADENCE_META: Record<GoalCadence, { label: string; shortLabel: string; textColor: string }> = {
   weekly: { label: '周目标', shortLabel: '周目标', textColor: 'text-slate-800' },
@@ -560,7 +548,7 @@ export function GoalsManagementView({
               onChange={(e) =>
                 onUpdateGoal(goal.id, { priority: e.target.value as TaskPriority })
               }
-              className={`w-full h-10 px-2 bg-transparent text-xs font-medium focus:outline-none focus:bg-white focus:ring-1 focus:ring-inset focus:ring-blue-600 cursor-pointer ${PRIORITY_TEXT_COLOR[goal.priority]}`}
+              className={`w-full h-10 px-2 bg-transparent text-xs font-medium focus:outline-none focus:bg-white focus:ring-1 focus:ring-inset focus:ring-blue-600 cursor-pointer ${TASK_PRIORITY_TEXT_COLOR[goal.priority]}`}
             >
               <option value="高">高</option>
               <option value="中">中</option>
@@ -2509,7 +2497,7 @@ export function GoalsManagementView({
                           goal.priority === p && !isInMultiSelection
                             ? 'bg-slate-900 text-white border-slate-900 font-medium'
                             : 'bg-slate-50 hover:bg-slate-100 border-slate-200 ' +
-                              PRIORITY_TEXT_COLOR[p]
+                              TASK_PRIORITY_TEXT_COLOR[p]
                         }`}
                       >
                         {p}

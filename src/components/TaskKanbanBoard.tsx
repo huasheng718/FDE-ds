@@ -15,7 +15,6 @@ import {
   FdeProject,
   FdeTask,
   OpenGlobalContextMenuFn,
-  TaskPriority,
   TaskType,
   TaskWorkStatus,
   WorkGoal,
@@ -24,7 +23,9 @@ import {
   TASK_STATUS_META,
   TASK_TYPES,
   TASK_TYPE_META,
-} from '../utils/taskHelpers';
+  TASK_PRIORITY_ORDER,
+  TASK_PRIORITY_TEXT_COLOR,
+} from '../config/enums';
 import { MoleCharacterSvg } from './MoleCharacterSvg';
 
 export interface EnrichedTask extends FdeTask {
@@ -75,12 +76,6 @@ export const KANBAN_COLUMNS: KanbanColumnSpec[] = [
     dropRingClass: 'border-emerald-500 bg-emerald-50/75 ring-2 ring-emerald-500/30',
   },
 ];
-
-const PRIORITY_TEXT_COLOR: Record<TaskPriority, string> = {
-  高: 'text-red-600',
-  中: 'text-amber-600',
-  常规: 'text-slate-500',
-};
 
 interface TaskKanbanBoardProps {
   tasks: EnrichedTask[];
@@ -133,9 +128,10 @@ export function TaskKanbanBoard({
     for (const task of tasks) {
       map[task.resolvedStatus].push(task);
     }
-    const prioWeight: Record<TaskPriority, number> = { 高: 0, 中: 1, 常规: 2 };
     (Object.keys(map) as TaskWorkStatus[]).forEach((st) => {
-      map[st].sort((a, b) => prioWeight[a.priority] - prioWeight[b.priority]);
+      map[st].sort(
+        (a, b) => TASK_PRIORITY_ORDER[a.priority] - TASK_PRIORITY_ORDER[b.priority],
+      );
     });
     return map;
   }, [tasks]);
@@ -368,7 +364,7 @@ export function TaskKanbanBoard({
                             ·
                           </span>
                           <span
-                            className={`font-medium ${PRIORITY_TEXT_COLOR[task.priority]}`}
+                            className={`font-medium ${TASK_PRIORITY_TEXT_COLOR[task.priority]}`}
                           >
                             {task.priority}优
                           </span>

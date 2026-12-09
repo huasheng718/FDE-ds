@@ -45,6 +45,7 @@ import {
   computeWeightedPerformance,
   evaluateKnowledgeLayerMaintenance,
 } from '../utils/fdeMetrics';
+import { TASK_PRIORITY_ORDER } from '../config/enums';
 
 interface CockpitCommandMatrixProps {
   requirements: RawRequirement[];
@@ -105,13 +106,12 @@ export const CockpitCommandMatrix = React.memo(function CockpitCommandMatrix({
     const newCount = requirements.filter((r) => r.status === 'new').length;
     const triagingCount = requirements.filter((r) => r.status === 'triaging').length;
     const plannedCount = requirements.filter((r) => r.status === 'planned').length;
-    const priorityRank = { 高: 0, 中: 1, 常规: 2 } as const;
     const statusOrder = { new: 0, triaging: 1, planned: 2, deferred: 3 } as const;
     const priorityQueue = requirements
       .filter((r) => r.status !== 'deferred')
       .sort((a, b) => {
         if (autoOrganized) {
-          const pDiff = priorityRank[a.priority] - priorityRank[b.priority];
+          const pDiff = TASK_PRIORITY_ORDER[a.priority] - TASK_PRIORITY_ORDER[b.priority];
           if (pDiff !== 0) return pDiff;
         }
         return statusOrder[a.status] - statusOrder[b.status];
@@ -225,17 +225,15 @@ export const CockpitCommandMatrix = React.memo(function CockpitCommandMatrix({
 
   // 4. Blocked tasks & Active Issues
   const bottleneckTasks = useMemo(() => {
-    const priorityRank = { 高: 0, 中: 1, 常规: 2 } as const;
     return tasks
       .filter((t) => t.isBottleneck || Boolean(t.blockerNote))
       .sort(
         (a, b) =>
-          priorityRank[a.priority] - priorityRank[b.priority] || b.hours - a.hours,
+          TASK_PRIORITY_ORDER[a.priority] - TASK_PRIORITY_ORDER[b.priority] || b.hours - a.hours,
       );
   }, [tasks]);
 
   const activeIssues = useMemo(() => {
-    const priorityRank = { 高: 0, 中: 1, 常规: 2 } as const;
     const statusRank = {
       open: 0,
       reviewing: 1,
@@ -247,7 +245,7 @@ export const CockpitCommandMatrix = React.memo(function CockpitCommandMatrix({
       .filter((i) => i.status !== 'closed')
       .sort((a, b) => {
         if (autoOrganized) {
-          const pDiff = priorityRank[a.priority] - priorityRank[b.priority];
+          const pDiff = TASK_PRIORITY_ORDER[a.priority] - TASK_PRIORITY_ORDER[b.priority];
           if (pDiff !== 0) return pDiff;
           const sDiff = statusRank[a.status] - statusRank[b.status];
           if (sDiff !== 0) return sDiff;

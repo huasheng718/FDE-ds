@@ -27,12 +27,15 @@ import {
 } from '../types/fde';
 import {
   NewTaskPayload,
-  TASK_STATUS_META,
-  TASK_TYPES,
-  TASK_TYPE_META,
   inferTaskStatus,
   inferTaskType,
 } from '../utils/taskHelpers';
+import {
+  TASK_PRIORITY_TEXT_COLOR,
+  TASK_STATUS_META,
+  TASK_TYPES,
+  TASK_TYPE_META,
+} from '../config/enums';
 import { ConvertRequirementToTasksModal } from './ConvertRequirementToTasksModal';
 import { MoleCharacterSvg } from './MoleCharacterSvg';
 import { EnrichedTask, TaskKanbanBoard } from './TaskKanbanBoard';
@@ -57,12 +60,6 @@ interface TasksWorkbenchViewProps {
   onGoToProjects: () => void;
   onOpenContextMenu: OpenGlobalContextMenuFn;
 }
-
-const PRIORITY_TEXT_COLOR: Record<TaskPriority, string> = {
-  高: 'text-red-600',
-  中: 'text-amber-600',
-  常规: 'text-slate-500',
-};
 
 export function TasksWorkbenchView({
   tasks,
@@ -921,7 +918,7 @@ export function TasksWorkbenchView({
                           <div className="font-semibold text-slate-900">{task.hours}h</div>
                           <div
                             className={`text-[11px] font-sans font-medium ${
-                              PRIORITY_TEXT_COLOR[task.priority]
+                              TASK_PRIORITY_TEXT_COLOR[task.priority]
                             }`}
                           >
                             {task.priority}优
