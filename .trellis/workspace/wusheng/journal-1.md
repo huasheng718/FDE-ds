@@ -187,3 +187,38 @@
 ### Next Steps
 
 - 清理前端 Mock Repository Console 并接入真实 GitHub API
+
+
+## Session 6: 第四轮：复合同步与 AI 用量
+
+**Date**: 2026-12-09
+**Task**: 第四轮：复合同步与 AI 用量
+**Branch**: `main`
+
+### Summary
+
+新增复合 GitHub branch→commit→PR 同步接口，补充 AI 结构与内存用量记录；npm test 4 files/8 tests、lint/build通过
+
+### Main Changes
+
+- 新增 POST /api/repositories/sync
+- 新增 AI schemas 与 usage 模块
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `3efa72e` | (see git log) |
+| `108f567` | (see git log) |
+
+### Testing
+
+- [OK] npm test、npm run lint、npm run build 全部通过
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- 将 Issue 前端 Mock 面板接入复合同步 API，并拆分 App/db
