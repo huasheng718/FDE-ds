@@ -119,3 +119,38 @@
 ### Next Steps
 
 - 清理前端 Mock Repository Sync 并开始 App/db 拆分
+
+
+## Session 4: 第三轮：GitHub 与 AI 测试覆盖
+
+**Date**: 2026-12-09
+**Task**: 第三轮：GitHub 与 AI 测试覆盖
+**Branch**: `main`
+
+### Summary
+
+新增 GitHub 客户端成功/错误/鉴权测试与 Gemini 配置/限流测试；3 个测试文件、6 个测试通过，lint/build 通过
+
+### Main Changes
+
+- 新增 tests/github-client.test.ts
+- 新增 tests/ai-client.test.ts
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `25de54e` | (see git log) |
+
+### Testing
+
+- [OK] npm test：3 files / 6 tests passed
+- [OK] npm run lint/build passed
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- 继续清理 Issue Mock 同步并完善 Trellis 阶段状态
