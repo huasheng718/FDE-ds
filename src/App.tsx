@@ -89,6 +89,7 @@ import type { SaveProfilePatch } from './components/PersonalSettingsModal';
 import { apiClient, DirectoryAccountItem } from './utils/apiClient';
 import type { WorkspaceCollections } from './server/db';
 import { useWorkspacePersistence } from './app/hooks/useWorkspacePersistence';
+import { createIssueHandlers } from './app/handlers/issues';
 import {
   NewTaskPayload,
   mapTaskTypeToCategory,
@@ -2511,85 +2512,25 @@ export default function App() {
     [],
   );
 
-  const handleAddIssue = useCallback(
-    (payload: NewIssuePayload): ProjectIssue => {
-      const now = new Date().toISOString().slice(0, 16).replace('T', ' ');
-      const nextIndex = issues.length + 1;
-      const code = `ISS-2026-${String(nextIndex).padStart(2, '0')}`;
-      const created: ProjectIssue = {
-        id: `issue-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
-        code,
-        kind: payload.kind,
-        title: payload.title,
-        description: payload.description,
-        targetModule: payload.targetModule,
-        targetFilePath: payload.targetFilePath,
-        repoUrl:
-          payload.repoUrl?.trim() ||
-          userSettings.defaultRepoUrl?.trim() ||
-          'https://github.com/huasheng718/FDE-ds.git',
-        targetBranch: payload.targetBranch,
-        featureBranch: payload.featureBranch,
-        proposedChange: payload.proposedChange,
-        repoSyncStatus: 'local_draft',
-        status: 'open',
-        priority: payload.priority,
-        authorName: currentUserRef.current?.name ?? '楚客',
-        authorMemberId: currentUserRef.current?.memberId,
-        createdAt: now,
-        updatedAt: now,
-        comments: [],
-      };
-      setIssues((prev) => [created, ...prev]);
-      setToastMessage({ text: `已创建 Issue ${code}，可从右侧面板同步到 GitHub` });
-      pushNotification({
-        title: `${payload.pushImmediately ? '代码仓 PR 已提交' : '新增项目 Issue'}：${code}`,
-        description: created.title,
-        category: 'issue',
-        targetView: 'issue',
-      });
-      return created;
-    },
-    [issues.length, pushNotification],
+  const issueHandlers = useMemo(
+    () =>
+      createIssueHandlers({
+        issues,
+        userSettings,
+        getCurrentUser: () => currentUserRef.current,
+        setIssues,
+        notify: (text) => setToastMessage({ text }),
+        pushNotification,
+      }),
+    [issues, userSettings, pushNotification],
   );
 
-  const handleUpdateIssue = useCallback(
-    (issueId: string, patch: Partial<ProjectIssue>) => {
-      setIssues((prev) =>
-        prev.map((item) => (item.id === issueId ? { ...item, ...patch } : item)),
-      );
-    },
-    [],
-  );
+  const handleAddIssue = issueHandlers.addIssue;
+  const handleUpdateIssue = issueHandlers.updateIssue;
+  const handleDeleteIssue = issueHandlers.deleteIssue;
+  const handleSyncIssue = issueHandlers.syncIssue;
+  const handleAddIssueComment = issueHandlers.addComment;
 
-  const handleDeleteIssue = useCallback((issueId: string) => {
-    setIssues((prev) => prev.filter((item) => item.id !== issueId));
-    setToastMessage({ text: '已移除该 Issue 记录' });
-  }, []);
-
-  const handleSyncIssue = useCallback(
-    async (issueId: string, targetStage: 'pushed_branch' | 'pr_opened' | 'merged'): Promise<void> => {
-      const issue = issues.find((item) => item.id === issueId);
-      if (!issue) return;
-      try {
-        if (targetStage === 'merged') {
-          setToastMessage({ text: '请在 PR 页面完成合并；真实 GitHub 合并 API 已提供' });
-          return;
-        }
-        const response = await fetch('/api/repositories/sync', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, body: JSON.stringify({ repoUrl: issue.repoUrl, featureBranch: issue.featureBranch, targetBranch: issue.targetBranch, filePath: issue.targetFilePath || 'CHANGELOG.md', patch: issue.proposedChange || `Update for ${issue.code}`, title: issue.title, description: issue.description }) });
-        const data = await response.json() as { error?: string; commit?: { sha?: string }; pullRequest?: { number?: number } };
-        if (!response.ok) throw new Error(data.error || 'GitHub 同步失败');
-        setIssues((prev) => prev.map((item) => item.id === issueId ? { ...item, commitSha: data.commit?.sha, prNumber: data.pullRequest?.number, repoSyncStatus: 'pr_opened', status: 'pr_submitted', updatedAt: new Date().toISOString().slice(0,16).replace('T',' ') } : item));
-        setToastMessage({ text: `${issue.code} 已同步到 GitHub` });
-      } catch (error) { setToastMessage({ text: error instanceof Error ? error.message : 'GitHub 同步失败' }); }
-    }, [issues],
-  );
-
-
-  const handleAddIssueComment = useCallback((issueId: string, body: string) => {
-    const now = new Date().toISOString().slice(0, 16).replace('T', ' ');
-    setIssues((prev) => prev.map((item) => item.id === issueId ? { ...item, updatedAt: now, comments: [...item.comments, { id: `ic-${Date.now()}`, authorName: currentUserRef.current?.name ?? '楚客', createdAt: now, body }] } : item));
-  }, []);
 
   const handleUpsertPerformanceRecord = useCallback(
     (nextRecord: MonthlyPerformanceRecord) => {
