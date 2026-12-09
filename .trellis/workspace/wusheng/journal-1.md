@@ -534,3 +534,43 @@ AI usage API 改为 SQLite 查询，新增 Playwright health E2E 并通过；M4-
 ### Next Steps
 
 - 完成最终全量验证并归档 bootstrap 指引任务
+
+
+## Session 16: 第十三轮：持久化 Hook、Issue 仓库拆分与数据库备份
+
+**Date**: 2026-12-09
+**Task**: 第十三轮：持久化 Hook、Issue 仓库拆分与数据库备份
+**Branch**: `main`
+
+### Summary
+
+App.tsx 持久化迁移到 useWorkspacePersistence，db.ts 抽出 issuesRepository，补充 db:backup 与数据库文档；13 测试文件/18 测试与 E2E 通过
+
+### Main Changes
+
+- useWorkspacePersistence 承载 delta 计算、防抖、重试
+- 新增 src/server/repositories/issuesRepository.ts
+- 新增 db:backup 脚本与 docs/database.md
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `b6f2460` | (see git log) |
+| `d592955` | (see git log) |
+| `415bca4` | (see git log) |
+| `d120384` | (see git log) |
+
+### Testing
+
+- [OK] npm test：13 files / 18 tests passed
+- [OK] npm run lint/build passed
+- [OK] Playwright health E2E passed
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- 最终验收并归档 bootstrap 指引任务
