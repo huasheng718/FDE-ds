@@ -14,7 +14,8 @@
     "check:runtime": "node scripts/check-runtime.mjs",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "healthcheck": "node scripts/healthcheck.mjs"
   },
   "engines": {
     "node": ">=22.0.0"
