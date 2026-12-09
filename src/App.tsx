@@ -92,6 +92,7 @@ import { useWorkspacePersistence } from './app/hooks/useWorkspacePersistence';
 import { createIssueHandlers } from './app/handlers/issues';
 import { createGoalHandlers } from './app/handlers/goals';
 import { createRequirementHandlers } from './app/handlers/requirements';
+import { createTaskHandlers } from './app/handlers/tasks';
 import {
   NewTaskPayload,
   mapTaskTypeToCategory,
@@ -1924,42 +1925,18 @@ export default function App() {
     [pushNotification],
   );
 
-  const handleUpdateTask = useCallback(
-    (taskId: string, patch: Partial<FdeTask>) => {
-      setTasks((prev) =>
-        prev.map((t) => {
-          if (t.id !== taskId) return t;
-          const merged: FdeTask = { ...t, ...patch };
-          const nextType = merged.taskType ?? t.taskType;
-          const nextBlocked =
-            merged.status === 'blocked' || Boolean(merged.isBottleneck);
-          if (nextType) {
-            merged.category = mapTaskTypeToCategory(nextType, nextBlocked);
-          }
-          return merged;
-        }),
-      );
-    },
+  const taskHandlers = useMemo(
+    () => createTaskHandlers({
+      setTasks,
+      setRequirements,
+      tasksRef,
+      notify: (text) => setToastMessage({ text }),
+    }),
     [],
   );
 
-  const handleDeleteTask = useCallback((taskId: string) => {
-    const target = tasksRef.current.find((t) => t.id === taskId);
-    setTasks((prev) => prev.filter((t) => t.id !== taskId));
-    setRequirements((prev) =>
-      prev.map((r) =>
-        r.plannedTaskIds?.includes(taskId)
-          ? {
-              ...r,
-              plannedTaskIds: r.plannedTaskIds.filter((id) => id !== taskId),
-            }
-          : r,
-      ),
-    );
-    setToastMessage({
-      text: target ? `已删除任务「${target.title}」` : '已删除任务',
-    });
-  }, []);
+  const handleUpdateTask = taskHandlers.updateTask;
+  const handleDeleteTask = taskHandlers.deleteTask;
 
   const handleConvertRequirementToTasks = useCallback(
     (
