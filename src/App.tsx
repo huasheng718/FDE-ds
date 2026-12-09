@@ -88,6 +88,7 @@ import type { RegisterMemberPayload } from './components/MembersWorkbenchView';
 import type { SaveProfilePatch } from './components/PersonalSettingsModal';
 import { apiClient, DirectoryAccountItem } from './utils/apiClient';
 import type { WorkspaceCollections } from './server/db';
+import { useWorkspacePersistence } from './app/hooks/useWorkspacePersistence';
 import {
   NewTaskPayload,
   mapTaskTypeToCategory,
@@ -485,12 +486,7 @@ export default function App() {
     };
   }, [hydrateAuthenticatedSession]);
 
-  // Atomically commit changed domain collections to SQLite in batched transactions.
-  // 失败时保留 dirty 数据并指数退避重试，避免静默丢失用户修改。
-  useEffect(() => {
-    if (!workspaceHydratedRef.current || !currentUser) return;
-
-    const currentSnapshot: WorkspaceCollections = {
+  const workspaceSnapshot = useMemo<WorkspaceCollections>(
       projects,
       members,
       aiAgents,
@@ -507,87 +503,43 @@ export default function App() {
       performanceRecords,
       memberDossiers,
       notifications,
-    };
+    }),
+    [
+      projects,
+      members,
+      aiAgents,
+      tasks,
+      dailyReports,
+      vacantBpSlots,
+      knowledgeLayers,
+      dispatchLogs,
+      workGoals,
+      okrNodes,
+      probationPlans,
+      requirements,
+      issues,
+      performanceRecords,
+      memberDossiers,
+      notifications,
+    ],
+  );
 
-    const delta = { ...pendingSaveRef.current } as Partial<WorkspaceCollections>;
-    (Object.keys(currentSnapshot) as Array<keyof WorkspaceCollections>).forEach((key) => {
-      if (currentUser.role === 'bp_viewer' && key !== 'notifications') return;
-      if (currentSnapshot[key] !== lastSyncedRefs.current[key]) {
-        (delta as Record<string, unknown>)[key] = currentSnapshot[key];
-      }
-    });
-
-    const demoSnapshots = demoSnapshotsRef.current;
-    (Object.keys(demoSnapshots) as Array<keyof WorkspaceCollections>).forEach((key) => {
-      const demoSnapshot = demoSnapshots[key];
-      if (currentSnapshot[key] === demoSnapshot) {
-        (lastSyncedRefs.current as Record<string, unknown>)[key] = demoSnapshot;
-        delete (delta as Partial<Record<keyof WorkspaceCollections, unknown>>)[key];
-        delete demoSnapshots[key];
-      }
-    });
-    if (Object.keys(delta).length === 0) return;
-    pendingSaveRef.current = delta;
-    setWorkspaceSaveState('pending');
-
-    if (saveTimerRef.current !== null) window.clearTimeout(saveTimerRef.current);
-    saveTimerRef.current = window.setTimeout(() => {
-      const payload = pendingSaveRef.current;
-      if (Object.keys(payload).length === 0) return;
-      pendingSaveRef.current = {};
-      setWorkspaceSaveState('saving');
-      const payloadBytes = new Blob([JSON.stringify(payload)]).size;
-      const startedAt = performance.now();
-      void apiClient.commitWorkspace(payload)
-        .then(() => {
-          const durationMs = Math.round(performance.now() - startedAt);
-          console.info('[workspace-save]', {
-            durationMs,
-            payloadBytes,
-            collections: Object.keys(payload),
-          });
-          Object.keys(payload).forEach((key) => {
-            (lastSyncedRefs.current as Record<string, unknown>)[key] = payload[key];
-          });
-          saveAttemptRef.current = 0;
-          if (Object.keys(pendingSaveRef.current).length === 0) {
-            setWorkspaceSaveState('saved');
-          }
-        })
-        .catch(() => {
-          saveAttemptRef.current += 1;
-          pendingSaveRef.current = { ...payload, ...pendingSaveRef.current };
-          setWorkspaceSaveState('error');
-          const retryDelay = Math.min(30_000, 1_000 * 2 ** Math.min(saveAttemptRef.current - 1, 4));
-          if (saveRetryTimerRef.current !== null) window.clearTimeout(saveRetryTimerRef.current);
-          saveRetryTimerRef.current = window.setTimeout(() => {
-            setSaveRetryNonce((value) => value + 1);
-          }, retryDelay);
-        });
-    }, 500);
-
-    return () => {
-      if (saveTimerRef.current !== null) window.clearTimeout(saveTimerRef.current);
-    };
-  }, [
-    currentUser,
-    projects,
-    members,
-    aiAgents,
-    tasks,
-    dailyReports,
-    vacantBpSlots,
-    knowledgeLayers,
-    dispatchLogs,
-    workGoals,
-    okrNodes,
-    probationPlans,
-    requirements,
-    issues,
-    performanceRecords,
-    memberDossiers,
-    notifications,
-  ]);
+  useWorkspacePersistence({
+    enabled: workspaceHydratedRef.current && Boolean(currentUser),
+    snapshot: workspaceSnapshot,
+    role: currentUser?.role ?? 'member',
+    lastSyncedRef: lastSyncedRefs,
+    save: async (delta) => {
+      await apiClient.commitWorkspace(delta);
+    },
+    onSaving: () => setWorkspaceSaveState('saving'),
+    onSaved: () => setWorkspaceSaveState('saved'),
+    onFailed: (error) => {
+      console.error('工作区保存失败', error);
+      setWorkspaceSaveState('error');
+      setToastMessage({ text: '工作区保存失败，请检查网络后重试' });
+    },
+  });
 
   // 指数退避后的重试：重新提交仍处于 dirty 的集合。
   useEffect(() => {
