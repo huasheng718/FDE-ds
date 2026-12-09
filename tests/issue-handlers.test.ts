@@ -21,7 +21,7 @@ function setup(initial: ProjectIssue[] = []) {
 describe('issue handlers', () => {
   it('creates a draft issue with repo fallback', () => {
     const { handlers, getIssues } = setup();
-    const created = handlers.addIssue({ kind: 'optimization', title: '测试', description: '描述', targetModule: '全局', targetBranch: 'main', featureBranch: 'feat/x', priority: 'P1' });
+    const created = handlers.addIssue({ kind: 'optimization', title: '测试', description: '描述', targetModule: '全局', targetBranch: 'main', featureBranch: 'feat/x', priority: '高' });
     expect(created.repoUrl).toBe('https://github.com/acme/repo.git');
     expect(created.repoSyncStatus).toBe('local_draft');
     expect(getIssues()).toHaveLength(1);
@@ -29,7 +29,7 @@ describe('issue handlers', () => {
 
   it('updates and deletes issues', () => {
     const { handlers, getIssues } = setup();
-    const created = handlers.addIssue({ kind: 'optimization', title: 't', description: 'd', targetModule: 'm', targetBranch: 'main', featureBranch: 'f', priority: 'P2' });
+    const created = handlers.addIssue({ kind: 'optimization', title: 't', description: 'd', targetModule: 'm', targetBranch: 'main', featureBranch: 'f', priority: '中' });
     handlers.updateIssue(created.id, { status: 'reviewing' });
     expect(getIssues()[0].status).toBe('reviewing');
     handlers.deleteIssue(created.id);
@@ -38,7 +38,7 @@ describe('issue handlers', () => {
 
   it('appends comments', () => {
     const { handlers, getIssues } = setup();
-    const created = handlers.addIssue({ kind: 'optimization', title: 't', description: 'd', targetModule: 'm', targetBranch: 'main', featureBranch: 'f', priority: 'P2' });
+    const created = handlers.addIssue({ kind: 'optimization', title: 't', description: 'd', targetModule: 'm', targetBranch: 'main', featureBranch: 'f', priority: '中' });
     handlers.addComment(created.id, '跟进');
     expect(getIssues()[0].comments[0].body).toBe('跟进');
   });
