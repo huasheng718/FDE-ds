@@ -292,3 +292,39 @@
 ### Next Steps
 
 - 继续处理 Issue Mock UI、状态审计及 App/db 重构
+
+
+## Session 9: 第七轮：Issue Mock 清理与真实 GitHub 接入
+
+**Date**: 2026-12-09
+**Task**: 第七轮：Issue Mock 清理与真实 GitHub 接入
+**Branch**: `main`
+
+### Summary
+
+Issue 工作台已改用 onSyncIssue 与 /api/repositories/sync；清理 Mock 控件标识、Mock 字段和创建时随机 commit/PR，lint/test/build通过
+
+### Main Changes
+
+- 前端 Issue 操作接入真实 GitHub sync API
+- 删除 mockCommitSha/mockPrNumber 类型和展示引用
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `20cc5d5` | (see git log) |
+| `485e4ce` | (see git log) |
+
+### Testing
+
+- [OK] npm test：9 files / 13 tests passed
+- [OK] npm run lint/build passed
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- 完成 SQLite issue sync 审计表与 App/db 结构拆分
