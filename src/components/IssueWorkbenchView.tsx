@@ -56,10 +56,10 @@ interface IssueWorkbenchViewProps {
   onAddIssue: (payload: NewIssuePayload) => ProjectIssue;
   onUpdateIssue: (issueId: string, patch: Partial<ProjectIssue>) => void;
   onDeleteIssue: (issueId: string) => void;
-  onMockPushIssue: (
+  onSyncIssue: (
     issueId: string,
     targetStage: 'pushed_branch' | 'pr_opened' | 'merged',
-  ) => void;
+  ) => Promise<void>;
   onAddComment: (issueId: string, body: string) => void;
   onOpenContextMenu: OpenGlobalContextMenuFn;
   onNotify: (text: string) => void;
@@ -147,7 +147,7 @@ export function IssueWorkbenchView({
   onAddIssue,
   onUpdateIssue,
   onDeleteIssue,
-  onMockPushIssue,
+  onSyncIssue,
   onAddComment,
   onOpenContextMenu,
   onNotify,
@@ -274,8 +274,8 @@ export function IssueWorkbenchView({
       issue.targetFilePath ? `- 关联文件：\`${issue.targetFilePath}\`` : null,
       `- 代码仓：\`${issue.repoUrl}\``,
       `- 分支链路：\`${issue.featureBranch}\` -> \`${issue.targetBranch}\``,
-      issue.mockPrNumber ? `- PR：#${issue.mockPrNumber}` : null,
-      issue.mockCommitSha ? `- Commit：\`${issue.mockCommitSha}\`` : null,
+      issue.prNumber ? `- PR：#${issue.prNumber}` : null,
+      issue.commitSha ? `- Commit：\`${issue.commitSha}\`` : null,
       '',
       '### 问题与优化描述',
       issue.description,
@@ -328,7 +328,7 @@ export function IssueWorkbenchView({
               {
                 id: 'push-branch',
                 label: '推送分支到代码仓',
-                onSelect: () => onMockPushIssue(issue.id, 'pushed_branch'),
+                onSelect: () => void onSyncIssue(issue.id, 'pushed_branch'),
               },
             ]
           : []),
@@ -337,7 +337,7 @@ export function IssueWorkbenchView({
               {
                 id: 'open-pr',
                 label: '提交 PR 至 main',
-                onSelect: () => onMockPushIssue(issue.id, 'pr_opened'),
+                onSelect: () => void onSyncIssue(issue.id, 'pr_opened'),
               },
             ]
           : []),
@@ -346,7 +346,7 @@ export function IssueWorkbenchView({
               {
                 id: 'merge-pr',
                 label: '评审通过并合入 main',
-                onSelect: () => onMockPushIssue(issue.id, 'merged'),
+                onSelect: () => void onSyncIssue(issue.id, 'merged'),
               },
             ]
           : []),
@@ -584,14 +584,14 @@ export function IssueWorkbenchView({
                         <GitBranch className="w-3 h-3 text-slate-400 shrink-0" />
                         <span className="truncate">{issue.featureBranch}</span>
                       </span>
-                      {issue.mockPrNumber && (
+                      {issue.prNumber && (
                         <span className="text-indigo-700 font-semibold">
-                          PR #{issue.mockPrNumber}
+                          PR #{issue.prNumber}
                         </span>
                       )}
-                      {issue.mockCommitSha && (
+                      {issue.commitSha && (
                         <span className="text-slate-500">
-                          @{issue.mockCommitSha}
+                          @{issue.commitSha}
                         </span>
                       )}
                     </div>
@@ -682,10 +682,10 @@ export function IssueWorkbenchView({
                 {activeIssue.description}
               </div>
 
-              {/* Mock Repository Sync Console */}
+              {/* Repository Sync Console (GitHub API) */
               <div
                 className="p-3 rounded-lg border border-slate-200 bg-slate-50/70 space-y-2.5 text-xs"
-                data-testid="mock-repo-console"
+                data-testid="repo-sync-console"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-semibold text-slate-900 inline-flex items-center gap-1.5">
@@ -753,15 +753,15 @@ export function IssueWorkbenchView({
                       分支：<span className="text-slate-900">{activeIssue.featureBranch}</span> →{' '}
                       <span className="text-slate-900">{activeIssue.targetBranch}</span>
                     </span>
-                    {activeIssue.mockCommitSha && (
+                    {activeIssue.commitSha && (
                       <span className="inline-flex items-center gap-0.5 text-slate-700">
                         <GitCommit className="w-3 h-3" />
-                        <span>{activeIssue.mockCommitSha}</span>
+                        <span>{activeIssue.commitSha}</span>
                       </span>
                     )}
-                    {activeIssue.mockPrNumber && (
+                    {activeIssue.prNumber && (
                       <span className="text-indigo-700 font-semibold">
-                        PR #{activeIssue.mockPrNumber}
+                        PR #{activeIssue.prNumber}
                       </span>
                     )}
                   </div>
@@ -804,8 +804,8 @@ export function IssueWorkbenchView({
                   {activeIssue.repoSyncStatus === 'local_draft' && (
                     <button
                       type="button"
-                      data-testid="mock-push-branch-btn"
-                      onClick={() => onMockPushIssue(activeIssue.id, 'pushed_branch')}
+                      data-testid="push-branch-btn"
+                      onClick={() => void onSyncIssue(activeIssue.id, 'pushed_branch')}
                       className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-medium bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 rounded-md cursor-pointer"
                     >
                       <UploadCloud className="w-3.5 h-3.5 text-blue-600" />
@@ -817,8 +817,8 @@ export function IssueWorkbenchView({
                     activeIssue.repoSyncStatus !== 'merged' && (
                       <button
                         type="button"
-                        data-testid="mock-open-pr-btn"
-                        onClick={() => onMockPushIssue(activeIssue.id, 'pr_opened')}
+                        data-testid="open-pr-btn"
+                        onClick={() => void onSyncIssue(activeIssue.id, 'pr_opened')}
                         className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-medium bg-blue-600 hover:bg-blue-700 text-white rounded-md cursor-pointer"
                       >
                         <GitPullRequest className="w-3.5 h-3.5" />
@@ -829,8 +829,8 @@ export function IssueWorkbenchView({
                   {activeIssue.repoSyncStatus !== 'merged' && (
                     <button
                       type="button"
-                      data-testid="mock-merge-pr-btn"
-                      onClick={() => onMockPushIssue(activeIssue.id, 'merged')}
+                      data-testid="merge-pr-btn"
+                      onClick={() => void onSyncIssue(activeIssue.id, 'merged')}
                       className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-medium bg-emerald-700 hover:bg-emerald-800 text-white rounded-md cursor-pointer"
                     >
                       <GitMerge className="w-3.5 h-3.5" />

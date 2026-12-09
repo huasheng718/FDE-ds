@@ -573,6 +573,8 @@ export interface ProjectIssue {
   proposedChange?: string;
   mockCommitSha?: string;
   mockPrNumber?: number;
+  commitSha?: string;
+  prNumber?: number;
   repoSyncStatus: IssueRepoSyncStatus;
   status: IssueStatus;
   priority: TaskPriority;

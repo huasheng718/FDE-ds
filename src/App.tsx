@@ -2632,64 +2632,25 @@ export default function App() {
   const handleDeleteIssue = useCallback((issueId: string) => {
     setIssues((prev) => prev.filter((item) => item.id !== issueId));
     setToastMessage({ text: '已移除该 Issue 记录' });
-  }, []);
-
-  const handleMockPushIssue = useCallback(
-    (issueId: string, targetStage: 'pushed_branch' | 'pr_opened' | 'merged') => {
-      const now = new Date().toISOString().slice(0, 16).replace('T', ' ');
-      let summaryText = '';
-      setIssues((prev) =>
-        prev.map((item) => {
-          if (item.id !== issueId) return item;
-          const sha = item.mockCommitSha ?? Math.random().toString(16).slice(2, 9);
-          const prNum =
-            targetStage === 'pr_opened' || targetStage === 'merged'
-              ? item.mockPrNumber ?? Math.floor(143 + Math.random() * 40)
-              : item.mockPrNumber;
-          const nextStatus =
-            targetStage === 'merged'
-              ? 'merged'
-              : targetStage === 'pr_opened'
-              ? 'pr_submitted'
-              : item.status === 'open'
-              ? 'reviewing'
-              : item.status;
-          const logMsg =
-            targetStage === 'pushed_branch'
-              ? `已推送分支 ${item.featureBranch} (Commit ${sha}) 到代码仓。`
-              : targetStage === 'pr_opened'
-              ? `已基于 ${item.featureBranch} 提交 Pull Request #${prNum} 至 ${item.targetBranch}。`
-              : `PR #${prNum} 评审通过，已合入 ${item.targetBranch} 分支。`;
-          summaryText = `${item.code} ${logMsg}`;
-          return {
-            ...item,
-            mockCommitSha: sha,
-            mockPrNumber: prNum,
-            repoSyncStatus: targetStage,
-            status: nextStatus,
-            updatedAt: now,
-            comments: [
-              ...item.comments,
-              {
-                id: `ic-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
-                authorName: currentUserRef.current?.name ?? '系统同步',
-                createdAt: now,
-                body: logMsg,
-              },
-            ],
-          };
-        }),
-      );
-      if (summaryText) {
-        setToastMessage({ text: summaryText });
-      }
-    },
-    [],
+  const handleSyncIssue = useCallback(
+    async (issueId: string, targetStage: 'pushed_branch' | 'pr_opened' | 'merged'): Promise<void> => {
+      const issue = issues.find((item) => item.id === issueId);
+      if (!issue) return;
+      try {
+        if (targetStage === 'merged') {
+          setToastMessage({ text: '请在 PR 页面完成合并；真实 GitHub 合并 API 已提供' });
+          return;
+        }
+        const response = await fetch('/api/repositories/sync', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, body: JSON.stringify({ repoUrl: issue.repoUrl, featureBranch: issue.featureBranch, targetBranch: issue.targetBranch, filePath: issue.targetFilePath || 'CHANGELOG.md', patch: issue.proposedChange || `Update for ${issue.code}`, title: issue.title, description: issue.description }) });
+        const data = await response.json() as { error?: string; commit?: { sha?: string }; pullRequest?: { number?: number } };
+        if (!response.ok) throw new Error(data.error || 'GitHub 同步失败');
+        setIssues((prev) => prev.map((item) => item.id === issueId ? { ...item, commitSha: data.commit?.sha, prNumber: data.pullRequest?.number, repoSyncStatus: 'pr_opened', status: 'pr_submitted', updatedAt: new Date().toISOString().slice(0,16).replace('T',' ') } : item));
+        setToastMessage({ text: `${issue.code} 已同步到 GitHub` });
+      } catch (error) { setToastMessage({ text: error instanceof Error ? error.message : 'GitHub 同步失败' }); }
+    }, [issues],
   );
 
-  const handleAddIssueComment = useCallback((issueId: string, body: string) => {
-    const now = new Date().toISOString().slice(0, 16).replace('T', ' ');
-    setIssues((prev) =>
+
       prev.map((item) =>
         item.id === issueId
           ? {
@@ -4027,7 +3988,7 @@ export default function App() {
                   onAddIssue={handleAddIssue}
                   onUpdateIssue={handleUpdateIssue}
                   onDeleteIssue={handleDeleteIssue}
-                  onMockPushIssue={handleMockPushIssue}
+                  onSyncIssue={handleSyncIssue}
                   onAddComment={handleAddIssueComment}
                   onOpenContextMenu={openGlobalContextMenu}
                   onNotify={(text) => setToastMessage({ text })}
