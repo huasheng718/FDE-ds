@@ -1399,7 +1399,7 @@ export function getWorkspaceSnapshot(): WorkspaceCollections {
 }
 export { recordIssueSyncEvent } from './audit';
 
-
+export function commitWorkspaceCollections(
   collections: Partial<WorkspaceCollections>,
 ): void {
   const db = getDb();
