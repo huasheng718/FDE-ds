@@ -361,3 +361,36 @@ Issue 工作台已改用 onSyncIssue 与 /api/repositories/sync；清理 Mock �
 ### Next Steps
 
 - 在同步 API/前端 handler 中写入事件并继续拆分 App/db
+
+
+## Session 11: 第九轮：同步 API 审计接入
+
+**Date**: 2026-12-09
+**Task**: 第九轮：同步 API 审计接入
+**Branch**: `main`
+
+### Summary
+
+将 recordIssueSyncEvent 接入复合 GitHub sync API，lint/test/build 通过；事件表和旧库字段迁移已验证
+
+### Main Changes
+
+- 同步成功后写入 issue_sync_events
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `697f9fe` | (see git log) |
+
+### Testing
+
+- [OK] npm test、npm run lint、npm run build 全部通过
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- 接入 branch/commit/PR/merge 各独立 API 事件并补数据库测试
