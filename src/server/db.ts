@@ -22,6 +22,7 @@ import {
   INITIAL_WORK_GOALS,
   MOCK_AUTH_ACCOUNTS,
 } from '../data/initialFdeState';
+import { listIssues, writeIssues } from './repositories/issuesRepository';
 import type {
   AiAgentWorker,
   AppNotification,
@@ -805,43 +806,7 @@ function writeRequirements(db: DatabaseSync, items: RawRequirement[]): void {
   });
 }
 
-function writeIssues(db: DatabaseSync, items: ProjectIssue[]): void {
-  db.prepare('DELETE FROM issues').run();
-  const stmt = db.prepare(`
-    INSERT INTO issues (
-      id, code, kind, title, description, target_module, target_file_path,
-      repo_url, target_branch, feature_branch, proposed_change, commit_sha,
-      pr_number, repo_sync_status, status, priority, author_name,
-      author_member_id, created_at, updated_at, comments_json, sort_order
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `);
-  items.forEach((i, idx) => {
-    stmt.run(
-      i.id,
-      i.code,
-      i.kind,
-      i.title,
-      i.description,
-      i.targetModule,
-      i.targetFilePath ?? null,
-      i.repoUrl,
-      i.targetBranch,
-      i.featureBranch,
-      i.proposedChange ?? null,
-      i.commitSha ?? null,
-      i.prNumber ?? null,
-      i.repoSyncStatus,
-      i.status,
-      i.priority,
-      i.authorName,
-      i.authorMemberId ?? null,
-      i.createdAt,
-      i.updatedAt,
-      JSON.stringify(i.comments ?? []),
-      idx,
-    );
-  });
-}
+// Issue persistence lives in ./repositories/issuesRepository.ts
 
 function writePerformanceRecords(
   db: DatabaseSync,
@@ -1298,33 +1263,7 @@ export function getWorkspaceSnapshot(): WorkspaceCollections {
     notes: r.notes ? String(r.notes) : undefined,
   })) as RawRequirement[];
 
-  const issues = (
-    db.prepare('SELECT * FROM issues ORDER BY sort_order ASC').all() as Array<
-      Record<string, unknown>
-    >
-  ).map((r) => ({
-    id: String(r.id),
-    code: String(r.code),
-    kind: r.kind as ProjectIssue['kind'],
-    title: String(r.title),
-    description: String(r.description),
-    targetModule: String(r.target_module),
-    targetFilePath: r.target_file_path ? String(r.target_file_path) : undefined,
-    repoUrl: String(r.repo_url),
-    targetBranch: String(r.target_branch),
-    featureBranch: String(r.feature_branch),
-    proposedChange: r.proposed_change ? String(r.proposed_change) : undefined,
-    commitSha: r.commit_sha ? String(r.commit_sha) : undefined,
-    prNumber: r.pr_number !== null && r.pr_number !== undefined ? Number(r.pr_number) : undefined,
-    repoSyncStatus: r.repo_sync_status as ProjectIssue['repoSyncStatus'],
-    status: r.status as ProjectIssue['status'],
-    priority: r.priority as ProjectIssue['priority'],
-    authorName: String(r.author_name),
-    authorMemberId: r.author_member_id ? String(r.author_member_id) : undefined,
-    createdAt: String(r.created_at),
-    updatedAt: String(r.updated_at),
-    comments: JSON.parse(String(r.comments_json)),
-  })) as ProjectIssue[];
+  const issues = listIssues(db);
 
   const performanceRecords = (
     db.prepare('SELECT * FROM performance_records ORDER BY sort_order ASC').all() as Array<
