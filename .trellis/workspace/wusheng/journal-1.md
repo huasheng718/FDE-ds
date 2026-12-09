@@ -328,3 +328,36 @@ Issue 工作台已改用 onSyncIssue 与 /api/repositories/sync；清理 Mock �
 ### Next Steps
 
 - 完成 SQLite issue sync 审计表与 App/db 结构拆分
+
+
+## Session 10: 第八轮：Issue 同步审计表
+
+**Date**: 2026-12-09
+**Task**: 第八轮：Issue 同步审计表
+**Branch**: `main`
+
+### Summary
+
+增加 issue_sync_events 表、旧库字段迁移和 recordIssueSyncEvent 写入函数；清理 Mock 后 lint/test/build继续通过
+
+### Main Changes
+
+- 新增 Issue 同步审计表与 commit_sha/pr_number 字段迁移
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `f60c5d4` | (see git log) |
+
+### Testing
+
+- [OK] npm test、npm run lint、npm run build 全部通过
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- 在同步 API/前端 handler 中写入事件并继续拆分 App/db

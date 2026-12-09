@@ -8,7 +8,7 @@
 
 <!-- @@@auto:current-status -->
 - **Active File**: `journal-1.md`
-- **Total Sessions**: 9
+- **Total Sessions**: 10
 - **Last Active**: 2026-12-09
 <!-- @@@/auto:current-status -->
 
@@ -19,7 +19,7 @@
 <!-- @@@auto:active-documents -->
 | File | Lines | Status |
 |------|-------|--------|
-| `journal-1.md` | ~330 | Active |
+| `journal-1.md` | ~363 | Active |
 <!-- @@@/auto:active-documents -->
 
 ---
@@ -29,6 +29,7 @@
 <!-- @@@auto:session-history -->
 | # | Date | Title | Commits | Branch |
 |---|------|-------|---------|--------|
+| 10 | 2026-12-09 | 第八轮：Issue 同步审计表 | `f60c5d4` | `main` |
 | 9 | 2026-12-09 | 第七轮：Issue Mock 清理与真实 GitHub 接入 | `20cc5d5`, `485e4ce` | `main` |
 | 8 | 2026-12-09 | 第六轮：API 集成测试与 AI 管理接口 | `4d492ea`, `b69c05d`, `7a41cfa` | `main` |
 | 7 | 2026-12-09 | 第五轮：质量测试与同步准备 | `06516c3` | `main` |
