@@ -2651,24 +2651,9 @@ export default function App() {
   );
 
 
-      prev.map((item) =>
-        item.id === issueId
-          ? {
-              ...item,
-              updatedAt: now,
-              comments: [
-                ...item.comments,
-                {
-                  id: `ic-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
-                  authorName: currentUserRef.current?.name ?? '楚客',
-                  createdAt: now,
-                  body,
-                },
-              ],
-            }
-          : item,
-      ),
-    );
+  const handleAddIssueComment = useCallback((issueId: string, body: string) => {
+    const now = new Date().toISOString().slice(0, 16).replace('T', ' ');
+    setIssues((prev) => prev.map((item) => item.id === issueId ? { ...item, updatedAt: now, comments: [...item.comments, { id: `ic-${Date.now()}`, authorName: currentUserRef.current?.name ?? '楚客', createdAt: now, body }] } : item));
   }, []);
 
   const handleUpsertPerformanceRecord = useCallback(
