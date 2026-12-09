@@ -610,3 +610,37 @@ App.tsx 的 Issue 增删改、同步、评论逻辑抽取到 src/app/handlers/is
 ### Next Steps
 
 - 继续抽取 goals/requirements/results handlers
+
+
+## Session 18: 第十五轮：Goal handlers 抽取与进度联动测试
+
+**Date**: 2026-12-09
+**Task**: 第十五轮：Goal handlers 抽取与进度联动测试
+**Branch**: `main`
+
+### Summary
+
+目标批量新增/更新/批量更新逻辑抽取到 app/handlers/goals.ts，状态与进度联动改为纯函数 applyGoalPatch 并加 3 个测试；App.tsx 降至 3837 行
+
+### Main Changes
+
+- 新增 createGoalHandlers 与 applyGoalPatch
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `59c9231` | (see git log) |
+
+### Testing
+
+- [OK] npm test：15 files / 24 tests passed
+- [OK] lint/build/Playwright passed
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- 继续抽取 requirements/tasks/members handlers
