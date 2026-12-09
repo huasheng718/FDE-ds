@@ -677,3 +677,38 @@ App.tsx 的 Issue 增删改、同步、评论逻辑抽取到 src/app/handlers/is
 ### Next Steps
 
 - 继续抽取 tasks 与 members handlers
+
+
+## Session 20: 第十七轮：需求与任务 handlers 抽取
+
+**Date**: 2026-12-09
+**Task**: 第十七轮：需求与任务 handlers 抽取
+**Branch**: `main`
+
+### Summary
+
+抽取 requirements 与 tasks handlers；App.tsx 降至 3790 行，15 个测试文件/24 个测试通过，E2E 通过
+
+### Main Changes
+
+- 新增 app/handlers/requirements.ts
+- 新增 app/handlers/tasks.ts
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `20727b8` | (see git log) |
+| `4c1f13b` | (see git log) |
+
+### Testing
+
+- [OK] npm test、lint、build、Playwright 全部通过
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- 继续抽取成员/调度 handlers，或根据剩余轮次完成目标验收
