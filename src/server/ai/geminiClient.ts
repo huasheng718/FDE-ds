@@ -1,5 +1,6 @@
 import { GoogleGenAI } from '@google/genai';
 import { recordAiUsage } from './usage';
+import { recordAiUsagePersistent } from './usageStore';
 
 export function getGeminiClient(): GoogleGenAI | null {
   const key = process.env.GEMINI_API_KEY?.trim();
@@ -22,10 +23,10 @@ export async function generateText(prompt: string, rateLimitKey = 'global'): Pro
   const started = Date.now();
   try {
     const response = await client.models.generateContent({ model, contents: prompt });
-    recordAiUsage({ endpoint: 'generateText', durationMs: Date.now() - started, status: 'success' });
+    const usage = { endpoint: 'generateText', durationMs: Date.now() - started, status: 'success' as const }; recordAiUsage(usage); recordAiUsagePersistent(usage);
     return response.text?.trim() || '';
   } catch (error) {
-    recordAiUsage({ endpoint: 'generateText', durationMs: Date.now() - started, status: 'error' });
+    const usage = { endpoint: 'generateText', durationMs: Date.now() - started, status: 'error' as const }; recordAiUsage(usage); recordAiUsagePersistent(usage);
     throw error;
   }
 }
