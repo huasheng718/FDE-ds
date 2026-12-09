@@ -370,8 +370,8 @@ function initSchema(db: DatabaseSync): void {
       target_branch TEXT NOT NULL,
       feature_branch TEXT NOT NULL,
       proposed_change TEXT,
-      mock_commit_sha TEXT,
-      mock_pr_number INTEGER,
+      commit_sha TEXT,
+      pr_number INTEGER,
       repo_sync_status TEXT NOT NULL,
       status TEXT NOT NULL,
       priority TEXT NOT NULL,
@@ -381,6 +381,19 @@ function initSchema(db: DatabaseSync): void {
       updated_at TEXT NOT NULL,
       comments_json TEXT NOT NULL,
       sort_order INTEGER NOT NULL DEFAULT 0
+    );
+
+    CREATE TABLE IF NOT EXISTS issue_sync_events (
+      id TEXT PRIMARY KEY,
+      issue_id TEXT NOT NULL,
+      action TEXT NOT NULL,
+      from_status TEXT,
+      to_status TEXT NOT NULL,
+      external_id TEXT,
+      external_url TEXT,
+      actor TEXT,
+      error TEXT,
+      created_at TEXT NOT NULL
     );
 
     CREATE TABLE IF NOT EXISTS performance_records (
@@ -797,8 +810,8 @@ function writeIssues(db: DatabaseSync, items: ProjectIssue[]): void {
   const stmt = db.prepare(`
     INSERT INTO issues (
       id, code, kind, title, description, target_module, target_file_path,
-      repo_url, target_branch, feature_branch, proposed_change, mock_commit_sha,
-      mock_pr_number, repo_sync_status, status, priority, author_name,
+      repo_url, target_branch, feature_branch, proposed_change, commit_sha,
+      pr_number, repo_sync_status, status, priority, author_name,
       author_member_id, created_at, updated_at, comments_json, sort_order
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
@@ -984,6 +997,9 @@ export function getDb(): DatabaseSync {
 
   const db = new DatabaseSync(dbPath);
   initSchema(db);
+  const issueColumns = db.prepare('PRAGMA table_info(issues)').all() as Array<{ name: string }>;
+  if (!issueColumns.some((column) => column.name === 'commit_sha')) db.exec('ALTER TABLE issues ADD COLUMN commit_sha TEXT');
+  if (!issueColumns.some((column) => column.name === 'pr_number')) db.exec('ALTER TABLE issues ADD COLUMN pr_number INTEGER');
 
   const seededRow = db
     .prepare("SELECT value FROM app_meta WHERE key = 'seeded_v1'")
@@ -1298,8 +1314,8 @@ export function getWorkspaceSnapshot(): WorkspaceCollections {
     targetBranch: String(r.target_branch),
     featureBranch: String(r.feature_branch),
     proposedChange: r.proposed_change ? String(r.proposed_change) : undefined,
-    commitSha: r.mock_commit_sha ? String(r.mock_commit_sha) : undefined,
-    prNumber: r.mock_pr_number !== null && r.mock_pr_number !== undefined ? Number(r.mock_pr_number) : undefined,
+    commitSha: r.commit_sha ? String(r.commit_sha) : undefined,
+    prNumber: r.pr_number !== null && r.pr_number !== undefined ? Number(r.pr_number) : undefined,
     repoSyncStatus: r.repo_sync_status as ProjectIssue['repoSyncStatus'],
     status: r.status as ProjectIssue['status'],
     priority: r.priority as ProjectIssue['priority'],
@@ -1380,6 +1396,11 @@ export function getWorkspaceSnapshot(): WorkspaceCollections {
     memberDossiers,
     notifications,
   };
+}
+
+export function recordIssueSyncEvent(event: { issueId: string; action: string; fromStatus?: string; toStatus: string; externalId?: string; externalUrl?: string; actor?: string; error?: string }): void {
+  const db = getDb();
+  db.prepare('INSERT INTO issue_sync_events (id, issue_id, action, from_status, to_status, external_id, external_url, actor, error, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(`ise-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, event.issueId, event.action, event.fromStatus ?? null, event.toStatus, event.externalId ?? null, event.externalUrl ?? null, event.actor ?? null, event.error ?? null, new Date().toISOString());
 }
 
 export function commitWorkspaceCollections(
