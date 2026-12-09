@@ -4,6 +4,8 @@ build/
 dist/
 coverage/
 /data/
+test-results/
+playwright-report/
 *.db
 *.db-shm
 *.db-wal
