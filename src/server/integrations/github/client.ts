@@ -8,6 +8,9 @@ export class GitHubClient {
     return data as T;
   }
   async validateRepository(owner: string, repo: string) { return this.request(`/repos/${owner}/${repo}`); }
+  async getBranch(owner: string, repo: string, branch: string) { return this.request(`/repos/${owner}/${repo}/branches/${encodeURIComponent(branch)}`); }
+  async createBranch(owner: string, repo: string, branch: string, sha: string) { return this.request(`/repos/${owner}/${repo}/git/refs`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ref: `refs/heads/${branch}`, sha }) }); }
+  async createPullRequest(owner: string, repo: string, head: string, base: string, title: string, body: string) { return this.request(`/repos/${owner}/${repo}/pulls`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ head, base, title, body }) }); }
   async getPullRequest(owner: string, repo: string, number: number) { return this.request(`/repos/${owner}/${repo}/pulls/${number}`); }
 }
 
