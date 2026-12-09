@@ -3,6 +3,12 @@
 - `src/app`：Next.js 页面与 API Route。
 - `src/components`：工作台 UI。
 - `src/server`：认证、SQLite、AI 与外部服务。
+  - `db.ts`：连接、建表与工作区快照
+  - `repositories/`：领域读写（含 `issuesRepository`）
+  - `audit.ts`：Issue 同步审计事件
+  - `ai/`：Gemini、限流与用量
+  - `integrations/github/`：GitHub API 与仓库解析
+- `src/app/hooks/`：前端状态与持久化 Hook（含 `useWorkspacePersistence`）
 - `src/utils`：前端 API 客户端与领域工具。
 - `src/data`：初始化种子数据。
 
