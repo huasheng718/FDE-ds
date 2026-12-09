@@ -394,3 +394,38 @@ Issue 工作台已改用 onSyncIssue 与 /api/repositories/sync；清理 Mock �
 ### Next Steps
 
 - 接入 branch/commit/PR/merge 各独立 API 事件并补数据库测试
+
+
+## Session 12: 第十轮：服务端审计仓库拆分与测试
+
+**Date**: 2026-12-09
+**Task**: 第十轮：服务端审计仓库拆分与测试
+**Branch**: `main`
+
+### Summary
+
+将 Issue 审计写入函数抽取到 server/audit.ts，db 保留兼容导出；新增审计契约测试，10 个测试文件/14 个测试通过
+
+### Main Changes
+
+- 抽取 src/server/audit.ts
+- 新增 issue audit contract 测试
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `9d49738` | (see git log) |
+| `4400e4d` | (see git log) |
+
+### Testing
+
+- [OK] npm test、npm run lint、npm run build 全部通过
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- 继续 AI usage SQLite 持久化、App hooks 拆分和 Trellis 任务归档
