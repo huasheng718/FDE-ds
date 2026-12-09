@@ -745,3 +745,41 @@ App.tsx 的 Issue 增删改、同步、评论逻辑抽取到 src/app/handlers/is
 ### Next Steps
 
 - 完成最终验收；继续抽取调度逻辑可作为后续优化
+
+
+## Session 22: M2-M7 全阶段最终验收
+
+**Date**: 2026-12-09
+**Task**: M2-M7 全阶段最终验收
+**Branch**: `main`
+
+### Summary
+
+M2-M7 核心交付完成：认证持久化、测试、GitHub同步与审计、Gemini AI、文档部署、前端与服务端结构拆分；所有阶段 Trellis 已归档
+
+### Main Changes
+
+- 完成 issues/goals/requirements/tasks/members handlers 抽取
+- 完成 SQLite 审计、AI usage、备份、Docker、CI、E2E
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `14e8db5` | (see git log) |
+| `4c1f13` | (see git log) |
+| `20727b8` | (see git log) |
+
+### Testing
+
+- [OK] npm test：15 files / 24 tests passed
+- [OK] npm run lint/build passed
+- [OK] Playwright health E2E passed
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- bootstrap-guidelines 为可选规范维护任务，不属于 M2-M7 目标
