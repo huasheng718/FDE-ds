@@ -79,3 +79,43 @@
 ### Next Steps
 
 - 启动 M2 认证与持久化可靠性
+
+
+## Session 3: M4-M7 第二轮增量实现
+
+**Date**: 2026-12-09
+**Task**: M4-M7 第二轮增量实现
+**Branch**: `main`
+
+### Summary
+
+补齐 GitHub Commit/PR 查询/合并 API，扩展四类 Gemini API与限流，补充 Compose/API文档，并增加统一错误模型；lint/test/build通过，仍需前端 Mock 清理与深度重构
+
+### Main Changes
+
+- GitHub 客户端支持内容提交、PR 查询、合并
+- AI 四类接口与限流已完成
+- Docker Compose、API 文档与部署资料已补充
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `396a8ec` | (see git log) |
+| `8aac218` | (see git log) |
+| `d007e3d` | (see git log) |
+| `45d9783` | (see git log) |
+| `6ae2f92` | (see git log) |
+| `959b051` | (see git log) |
+
+### Testing
+
+- [OK] npm run lint/test/build 全部通过
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- 清理前端 Mock Repository Sync 并开始 App/db 拆分
