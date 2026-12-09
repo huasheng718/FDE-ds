@@ -534,8 +534,6 @@ export default function App() {
     saveTimerRef.current = window.setTimeout(() => {
       const payload = pendingSaveRef.current;
       if (Object.keys(payload).length === 0) return;
-      // 把本次请求从 dirty 队列中取出；请求期间的新修改会进入新的队列，
-      // 防止旧请求成功后覆盖或丢掉用户刚刚产生的变更。
       pendingSaveRef.current = {};
       setWorkspaceSaveState('saving');
       const payloadBytes = new Blob([JSON.stringify(payload)]).size;
@@ -558,7 +556,6 @@ export default function App() {
         })
         .catch(() => {
           saveAttemptRef.current += 1;
-          // 失败：把 payload 放回 dirty 队列等待退避重试，不更新同步基线
           pendingSaveRef.current = { ...payload, ...pendingSaveRef.current };
           setWorkspaceSaveState('error');
           const retryDelay = Math.min(30_000, 1_000 * 2 ** Math.min(saveAttemptRef.current - 1, 4));

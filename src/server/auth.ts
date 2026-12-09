@@ -546,42 +546,19 @@ export function updateUserProfileInDb(
   return rowToAuthUser(updated);
 }
 
-export function attachSessionCookie(
-  res: NextResponse,
-  token: string,
-  req: NextRequest,
-): void {
-  const isHttps =
-    req.headers.get('x-forwarded-proto') === 'https' ||
-    req.nextUrl.protocol === 'https:';
-  if (!isHttps) return;
-  const parts = [
-    `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}`,
-    'Path=/',
-    `Max-Age=${SESSION_TTL_DAYS * 24 * 60 * 60}`,
-    'HttpOnly',
-    'Secure',
-    'SameSite=None',
-    'Partitioned',
-  ];
-  res.headers.append('Set-Cookie', parts.join('; '));
+function sessionCookieAttributes(req: NextRequest): string[] {
+  const mode = (process.env.FDE_COOKIE_SECURE ?? 'auto').trim().toLowerCase();
+  const isHttps = req.nextUrl.protocol === 'https:' || req.headers.get('x-forwarded-proto') === 'https';
+  const secure = mode === 'true' || (mode !== 'false' && isHttps);
+  return ['Path=/', `Max-Age=${SESSION_TTL_DAYS * 24 * 60 * 60}`, 'HttpOnly', ...(secure ? ['Secure', 'SameSite=None'] : ['SameSite=Lax'])];
+}
+
+export function attachSessionCookie(res: NextResponse, token: string, req: NextRequest): void {
+  res.headers.append('Set-Cookie', [`${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}`, ...sessionCookieAttributes(req)].join('; '));
 }
 
 export function clearSessionCookie(res: NextResponse, req: NextRequest): void {
-  const isHttps =
-    req.headers.get('x-forwarded-proto') === 'https' ||
-    req.nextUrl.protocol === 'https:';
-  if (!isHttps) return;
-  const parts = [
-    `${SESSION_COOKIE_NAME}=`,
-    'Path=/',
-    'Max-Age=0',
-    'HttpOnly',
-    'Secure',
-    'SameSite=None',
-    'Partitioned',
-  ];
-  res.headers.append('Set-Cookie', parts.join('; '));
+  res.headers.append('Set-Cookie', [`${SESSION_COOKIE_NAME}=`, 'Max-Age=0', ...sessionCookieAttributes(req)].join('; '));
 }
 
 export function listDirectoryEmails(): Array<{
