@@ -90,6 +90,7 @@ import { apiClient, DirectoryAccountItem } from './utils/apiClient';
 import type { WorkspaceCollections } from './server/db';
 import { useWorkspacePersistence } from './app/hooks/useWorkspacePersistence';
 import { createIssueHandlers } from './app/handlers/issues';
+import { createGoalHandlers } from './app/handlers/goals';
 import {
   NewTaskPayload,
   mapTaskTypeToCategory,
@@ -1657,75 +1658,15 @@ export default function App() {
     [vacantBpSlots, pushSpatialEvent],
   );
 
-  const handleAddGoalsBatch = useCallback((newGoals: Array<Omit<WorkGoal, 'id'>>) => {
-    if (newGoals.length === 0) return;
-    const baseTs = Date.now();
-    const created: WorkGoal[] = newGoals.map((goal, idx) => ({
-      ...goal,
-      id: `goal-${baseTs}-${idx}`,
-    }));
-    setWorkGoals((prev) => [...prev, ...created]);
-    setToastMessage({
-      text:
-        created.length === 1
-          ? `已新增目标：「${created[0].title}」`
-          : `已批量新增 ${created.length} 条工作目标`,
-    });
-  }, []);
-
-  const handleUpdateGoal = useCallback((goalId: string, patch: Partial<WorkGoal>) => {
-    setWorkGoals((prev) =>
-      prev.map((g) => {
-        if (g.id !== goalId) return g;
-        const next: WorkGoal = { ...g, ...patch };
-        if (patch.status === 'completed' && g.status !== 'completed') {
-          next.progressPct = 100;
-          if (next.keyResults.length > 0) {
-            next.keyResults = next.keyResults.map((kr) => ({ ...kr, done: true }));
-          }
-        } else if (patch.status && patch.status !== 'completed' && g.status === 'completed') {
-          if (next.keyResults.length > 0) {
-            const doneCount = next.keyResults.filter((kr) => kr.done).length;
-            next.progressPct = Math.round((doneCount / next.keyResults.length) * 100);
-          } else if (patch.status === 'planned') {
-            next.progressPct = 0;
-          }
-        }
-        if (patch.progressPct !== undefined) {
-          const clamped = Math.max(0, Math.min(100, Math.round(patch.progressPct)));
-          next.progressPct = clamped;
-          if (clamped === 100 && patch.status === undefined) {
-            next.status = 'completed';
-          } else if (clamped > 0 && clamped < 100 && next.status === 'completed') {
-            next.status = 'in_progress';
-          }
-        }
-        return next;
-      }),
-    );
-  }, []);
-
-  const handleBulkUpdateGoals = useCallback(
-    (goalIds: string[], patch: Partial<WorkGoal>) => {
-      if (goalIds.length === 0) return;
-      const idSet = new Set(goalIds);
-      setWorkGoals((prev) =>
-        prev.map((g) => {
-          if (!idSet.has(g.id)) return g;
-          const next: WorkGoal = { ...g, ...patch };
-          if (patch.status === 'completed') {
-            next.progressPct = 100;
-            if (next.keyResults.length > 0) {
-              next.keyResults = next.keyResults.map((kr) => ({ ...kr, done: true }));
-            }
-          }
-          return next;
-        }),
-      );
-      setToastMessage({ text: `已批量更新 ${goalIds.length} 条目标` });
-    },
+  const goalHandlers = useMemo(
+    () => createGoalHandlers({ setWorkGoals, notify: (text) => setToastMessage({ text }) }),
     [],
   );
+
+  const handleAddGoalsBatch = goalHandlers.addGoalsBatch;
+  const handleUpdateGoal = goalHandlers.updateGoal;
+  const handleBulkUpdateGoals = goalHandlers.bulkUpdateGoals;
+
 
   const handleDuplicateGoals = useCallback((goalIds: string[]) => {
     if (goalIds.length === 0) return;
