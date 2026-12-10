@@ -36,25 +36,10 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import {
-  DEFAULT_USER_SETTINGS,
-  INITIAL_AI_AGENTS,
-  INITIAL_DAILY_REPORTS,
-  INITIAL_DISPATCH_LOGS,
-  INITIAL_ISSUES,
-  INITIAL_KNOWLEDGE_TOWER_LAYERS,
-  INITIAL_MEMBERS,
-  INITIAL_MEMBER_DOSSIERS,
-  INITIAL_MONTHLY_PERFORMANCE_RECORDS,
-  INITIAL_NOTIFICATIONS,
-  INITIAL_OKR_NODES,
-  INITIAL_PROBATION_PLANS,
-  INITIAL_PROJECTS,
-  INITIAL_REQUIREMENTS,
-  INITIAL_TASKS,
-  INITIAL_VACANT_BP_SLOTS,
-  INITIAL_WORK_GOALS,
-} from './data/initialFdeState';
+// 客户端不再打包 3300 行种子数据：工作区集合在登录后由
+// /api/workspace 返回的服务端快照（SQLite 持久化）完整填充，
+// 挂载期的本地占位只需空数组。
+import { DEFAULT_USER_SETTINGS } from './config/workspaceConfig';
 import {
   AiAgentWorker,
   AppNotification,
@@ -197,7 +182,7 @@ export default function App() {
   const [authDirectory, setAuthDirectory] = useState<DirectoryAccountItem[]>([]);
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
   const [userSettings, setUserSettings] = useState<UserSettings>(DEFAULT_USER_SETTINGS);
-  const [notifications, setNotifications] = useState<AppNotification[]>(INITIAL_NOTIFICATIONS);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
 
   const [activeView, setActiveView] = useState<WorkbenchView>(DEFAULT_USER_SETTINGS.defaultView);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -205,27 +190,21 @@ export default function App() {
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
 
-  const [projects, setProjects] = useState<FdeProject[]>(INITIAL_PROJECTS);
-  const [members, setMembers] = useState<FdeMember[]>(INITIAL_MEMBERS);
-  const [aiAgents, setAiAgents] = useState<AiAgentWorker[]>(INITIAL_AI_AGENTS);
-  const [tasks, setTasks] = useState<FdeTask[]>(INITIAL_TASKS);
-  const [dailyReports, setDailyReports] = useState<DailyReportEntry[]>(INITIAL_DAILY_REPORTS);
-  const [vacantBpSlots, setVacantBpSlots] = useState<VacantBpSlot[]>(INITIAL_VACANT_BP_SLOTS);
-  const [knowledgeLayers, setKnowledgeLayers] = useState<KnowledgeTowerLayer[]>(
-    INITIAL_KNOWLEDGE_TOWER_LAYERS,
-  );
-  const [dispatchLogs, setDispatchLogs] = useState<DispatchRecord[]>(INITIAL_DISPATCH_LOGS);
-  const [workGoals, setWorkGoals] = useState<WorkGoal[]>(INITIAL_WORK_GOALS);
-  const [okrNodes, setOkrNodes] = useState<OkrCanvasNode[]>(INITIAL_OKR_NODES);
-  const [probationPlans, setProbationPlans] = useState<MemberProbationPlan[]>(
-    INITIAL_PROBATION_PLANS,
-  );
-  const [requirements, setRequirements] = useState<RawRequirement[]>(INITIAL_REQUIREMENTS);
-  const [issues, setIssues] = useState<ProjectIssue[]>(INITIAL_ISSUES);
-  const [performanceRecords, setPerformanceRecords] = useState<MonthlyPerformanceRecord[]>(
-    INITIAL_MONTHLY_PERFORMANCE_RECORDS,
-  );
-  const [memberDossiers, setMemberDossiers] = useState<MemberDossier[]>(INITIAL_MEMBER_DOSSIERS);
+  const [projects, setProjects] = useState<FdeProject[]>([]);
+  const [members, setMembers] = useState<FdeMember[]>([]);
+  const [aiAgents, setAiAgents] = useState<AiAgentWorker[]>([]);
+  const [tasks, setTasks] = useState<FdeTask[]>([]);
+  const [dailyReports, setDailyReports] = useState<DailyReportEntry[]>([]);
+  const [vacantBpSlots, setVacantBpSlots] = useState<VacantBpSlot[]>([]);
+  const [knowledgeLayers, setKnowledgeLayers] = useState<KnowledgeTowerLayer[]>([]);
+  const [dispatchLogs, setDispatchLogs] = useState<DispatchRecord[]>([]);
+  const [workGoals, setWorkGoals] = useState<WorkGoal[]>([]);
+  const [okrNodes, setOkrNodes] = useState<OkrCanvasNode[]>([]);
+  const [probationPlans, setProbationPlans] = useState<MemberProbationPlan[]>([]);
+  const [requirements, setRequirements] = useState<RawRequirement[]>([]);
+  const [issues, setIssues] = useState<ProjectIssue[]>([]);
+  const [performanceRecords, setPerformanceRecords] = useState<MonthlyPerformanceRecord[]>([]);
+  const [memberDossiers, setMemberDossiers] = useState<MemberDossier[]>([]);
 
   const [perspective, setPerspective] = useState<PerspectiveMode>(
     DEFAULT_USER_SETTINGS.defaultPerspective,

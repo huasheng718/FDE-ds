@@ -27,7 +27,12 @@ import {
   ProjectIssue,
   TaskPriority,
 } from '../types/fde';
-import { TASK_PRIORITY_TEXT_COLOR } from '../config/enums';
+import {
+  ISSUE_KIND_LABEL,
+  ISSUE_REPO_SYNC_META,
+  ISSUE_STATUS_META,
+  TASK_PRIORITY_TEXT_COLOR,
+} from '../config/enums';
 
 export interface NewIssuePayload {
   kind: IssueKind;
@@ -89,26 +94,6 @@ const REPO_FILE_SUGGESTIONS = [
   'src/data/initialFdeState.ts',
   'src/types/fde.ts',
 ];
-
-const ISSUE_STATUS_META: Record<IssueStatus, { label: string; color: string }> = {
-  open: { label: '待处理', color: 'text-amber-700' },
-  reviewing: { label: '评审中', color: 'text-blue-600' },
-  pr_submitted: { label: '已提交 PR', color: 'text-indigo-700' },
-  merged: { label: '已合入', color: 'text-emerald-700' },
-  closed: { label: '已关闭', color: 'text-slate-500' },
-};
-
-const REPO_SYNC_META: Record<IssueRepoSyncStatus, { label: string; color: string }> = {
-  local_draft: { label: '本地草稿', color: 'text-slate-500' },
-  pushed_branch: { label: '已推分支', color: 'text-blue-600' },
-  pr_opened: { label: 'PR 待审', color: 'text-indigo-700' },
-  merged: { label: '已合入 main', color: 'text-emerald-700' },
-};
-
-const KIND_LABEL: Record<IssueKind, string> = {
-  optimization: '优化建议',
-  repo_change: '代码仓修改',
-};
 
 const PRESET_ISSUES: Array<{ label: string; payload: NewIssuePayload }> = [
   {
@@ -283,8 +268,8 @@ export function IssueWorkbenchView({
   const handleCopyMarkdown = (issue: ProjectIssue) => {
     const md = [
       `## [${issue.code}] ${issue.title}`,
-      `- 类型：${KIND_LABEL[issue.kind]}`,
-      `- 状态：${ISSUE_STATUS_META[issue.status].label}（${REPO_SYNC_META[issue.repoSyncStatus].label}）`,
+      `- 类型：${ISSUE_KIND_LABEL[issue.kind]}`,
+      `- 状态：${ISSUE_STATUS_META[issue.status].label}（${ISSUE_REPO_SYNC_META[issue.repoSyncStatus].label}）`,
       `- 所属模块：${issue.targetModule}`,
       issue.targetFilePath ? `- 关联文件：\`${issue.targetFilePath}\`` : null,
       `- 代码仓：\`${issue.repoUrl}\``,
@@ -310,7 +295,7 @@ export function IssueWorkbenchView({
   const buildIssueContextMenu = (e: React.MouseEvent, issue: ProjectIssue) => {
     onOpenContextMenu(e, {
       title: issue.title,
-      subtitle: `${issue.code} · ${KIND_LABEL[issue.kind]} · ${REPO_SYNC_META[issue.repoSyncStatus].label}`,
+      subtitle: `${issue.code} · ${ISSUE_KIND_LABEL[issue.kind]} · ${ISSUE_REPO_SYNC_META[issue.repoSyncStatus].label}`,
       quickGroups: [
         {
           label: 'Issue 状态',
@@ -532,7 +517,7 @@ export function IssueWorkbenchView({
             filteredIssues.map((issue) => {
               const isSelected = activeIssue?.id === issue.id;
               const statusMeta = ISSUE_STATUS_META[issue.status];
-              const syncMeta = REPO_SYNC_META[issue.repoSyncStatus];
+              const syncMeta = ISSUE_REPO_SYNC_META[issue.repoSyncStatus];
               return (
                 <div
                   key={issue.id}
@@ -556,7 +541,7 @@ export function IssueWorkbenchView({
                             : 'text-amber-700 font-medium'
                         }
                       >
-                        {KIND_LABEL[issue.kind]}
+                        {ISSUE_KIND_LABEL[issue.kind]}
                       </span>
                       <span aria-hidden="true">·</span>
                       <span className={TASK_PRIORITY_TEXT_COLOR[issue.priority]}>
@@ -567,13 +552,13 @@ export function IssueWorkbenchView({
                     </div>
 
                     <div className="flex items-center gap-2 font-mono-tabular">
-                      <span className={`font-medium ${syncMeta.color}`}>
+                      <span className={`font-medium ${syncMeta.textColor}`}>
                         {syncMeta.label}
                       </span>
                       <span aria-hidden="true" className="text-slate-300">
                         ·
                       </span>
-                      <span className={`font-semibold ${statusMeta.color}`}>
+                      <span className={`font-semibold ${statusMeta.textColor}`}>
                         {statusMeta.label}
                       </span>
                     </div>
@@ -638,7 +623,7 @@ export function IssueWorkbenchView({
               <div className="pb-3 border-b border-slate-100 space-y-2">
                 <div className="flex items-center justify-between gap-2 text-[11px] font-mono-tabular">
                   <span className="font-semibold text-slate-800">
-                    {activeIssue.code} · {KIND_LABEL[activeIssue.kind]}
+                    {activeIssue.code} · {ISSUE_KIND_LABEL[activeIssue.kind]}
                   </span>
                   <div className="flex items-center gap-2">
                     <select
@@ -709,10 +694,10 @@ export function IssueWorkbenchView({
                   </span>
                   <span
                     className={`font-mono-tabular text-[11px] font-semibold ${
-                      REPO_SYNC_META[activeIssue.repoSyncStatus].color
+                      ISSUE_REPO_SYNC_META[activeIssue.repoSyncStatus].textColor
                     }`}
                   >
-                    {REPO_SYNC_META[activeIssue.repoSyncStatus].label}
+                    {ISSUE_REPO_SYNC_META[activeIssue.repoSyncStatus].label}
                   </span>
                 </div>
 

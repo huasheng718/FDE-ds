@@ -32,13 +32,16 @@ import {
   GOAL_MONTH_OPTIONS,
   GOAL_PROBATION_OPTIONS,
   GOAL_WEEK_OPTIONS,
-} from '../data/initialFdeState';
+} from '../config/workspaceConfig';
 import {
   NewTaskPayload,
   inferTaskStatus,
   inferTaskType,
 } from '../utils/taskHelpers';
 import {
+  GOAL_CADENCE_LABEL,
+  REQ_SOURCE_CHANNELS,
+  REQ_STATUS_META,
   TASK_PRIORITY_TEXT_COLOR,
   TASK_STATUS_META,
   TASK_TYPE_META,
@@ -97,26 +100,6 @@ interface RequirementsWorkbenchViewProps {
   onOpenContextMenu: OpenGlobalContextMenuFn;
 }
 
-const REQ_STATUS_META: Record<RequirementStatus, { label: string; textColor: string }> = {
-  new: { label: '待评审', textColor: 'text-amber-700' },
-  triaging: { label: '评估中', textColor: 'text-blue-600' },
-  planned: { label: '已规划', textColor: 'text-emerald-700' },
-  deferred: { label: '已暂缓', textColor: 'text-slate-500' },
-};
-
-const CADENCE_LABEL: Record<GoalCadence, string> = {
-  weekly: '周目标',
-  monthly: '月目标',
-  probation: '试用期',
-};
-
-const SOURCE_CHANNELS: RequirementSourceChannel[] = [
-  '业务 BP 访谈',
-  '企微群聊',
-  '项目现场',
-  '管理层交办',
-  '线上反馈',
-];
 
 const QUICK_INTAKE_PRESETS: Array<{ label: string; data: NewRequirementPayload }> = [
   {
@@ -876,9 +859,9 @@ export function RequirementsWorkbenchView({
                                   type="button"
                                   onClick={onGoToGoals}
                                   className="block text-left text-[11px] text-blue-700 hover:text-blue-900 hover:underline truncate max-w-[180px] cursor-pointer"
-                                  title={`${CADENCE_LABEL[g.cadence]} · ${g.title} (${g.progressPct}%)`}
+                                  title={`${GOAL_CADENCE_LABEL[g.cadence]} · ${g.title} (${g.progressPct}%)`}
                                 >
-                                  {CADENCE_LABEL[g.cadence]} · {g.title}
+                                  {GOAL_CADENCE_LABEL[g.cadence]} · {g.title}
                                 </button>
                               ))}
                               {linkedGoals.length > 2 && (
@@ -1083,7 +1066,7 @@ export function RequirementsWorkbenchView({
                       >
                         <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
                           <span className="font-medium text-slate-700">
-                            {CADENCE_LABEL[g.cadence]} · {g.periodLabel}
+                            {GOAL_CADENCE_LABEL[g.cadence]} · {g.periodLabel}
                           </span>
                           <span className="font-mono-tabular font-semibold text-blue-700">
                             {g.progressPct}%
@@ -1294,7 +1277,7 @@ export function RequirementsWorkbenchView({
                     }
                     className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600 cursor-pointer"
                   >
-                    {SOURCE_CHANNELS.map((ch) => (
+                    {REQ_SOURCE_CHANNELS.map((ch) => (
                       <option key={ch} value={ch}>
                         {ch}
                       </option>
@@ -1742,7 +1725,7 @@ export function RequirementsWorkbenchView({
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
                               <span className="font-semibold text-slate-700">
-                                {CADENCE_LABEL[g.cadence]}
+                                {GOAL_CADENCE_LABEL[g.cadence]}
                               </span>
                               <span aria-hidden="true">·</span>
                               <span>{g.periodLabel}</span>

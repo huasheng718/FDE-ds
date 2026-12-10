@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
+import { DEFAULT_USER_SETTINGS } from '../config/workspaceConfig';
 import {
-  DEFAULT_USER_SETTINGS,
   INITIAL_AI_AGENTS,
   INITIAL_DAILY_REPORTS,
   INITIAL_DISPATCH_LOGS,

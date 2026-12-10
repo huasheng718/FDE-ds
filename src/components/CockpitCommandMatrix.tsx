@@ -21,7 +21,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { KNOWLEDGE_CATEGORIES } from '../data/initialFdeState';
+import { KNOWLEDGE_CATEGORIES } from '../config/workspaceConfig';
 import {
   AiAgentWorker,
   DispatchRecord,

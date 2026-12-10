@@ -27,7 +27,7 @@ import {
   TaskPriority,
   WorkGoal,
 } from '../types/fde';
-import { FDE_RANK_SYSTEM, GOAL_PROBATION_OPTIONS } from '../data/initialFdeState';
+import { FDE_RANK_SYSTEM, GOAL_PROBATION_OPTIONS } from '../config/workspaceConfig';
 import { GOAL_STATUS_LABEL } from '../config/enums';
 import { OkrCanvasView } from './OkrCanvasView';
 import { GoalsManagementView } from './GoalsManagementView';

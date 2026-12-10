@@ -32,7 +32,7 @@ import {
 import {
   KNOWLEDGE_CATEGORIES,
   getKnowledgeCategoryByLayerId,
-} from '../data/initialFdeState';
+} from '../config/workspaceConfig';
 import { evaluateKnowledgeLayerMaintenance } from '../utils/fdeMetrics';
 
 interface KnowledgeBaseViewProps {

@@ -26,7 +26,7 @@ import {
   WorkMode,
   WorkbenchView,
 } from '../types/fde';
-import { DEFAULT_USER_SETTINGS } from '../data/initialFdeState';
+import { DEFAULT_USER_SETTINGS } from '../config/workspaceConfig';
 import { ActiveSessionRecord, apiClient } from '../utils/apiClient';
 
 export interface SaveProfilePatch {

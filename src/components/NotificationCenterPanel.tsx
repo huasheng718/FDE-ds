@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Bell, CheckCheck, Compass, X } from 'lucide-react';
-import { AppNotification, NotificationCategory } from '../types/fde';
+import { AppNotification } from '../types/fde';
+import { NOTIFICATION_CATEGORY_META } from '../config/enums';
 
 interface NotificationCenterPanelProps {
   isOpen: boolean;
@@ -10,18 +11,6 @@ interface NotificationCenterPanelProps {
   onMarkAllRead: () => void;
   onSelectNotification: (notif: AppNotification) => void;
 }
-
-const CATEGORY_LABELS: Record<NotificationCategory, { label: string; color: string }> = {
-  sla: { label: 'SLA 预警', color: 'text-red-600' },
-  requirement: { label: '需求协同', color: 'text-blue-600' },
-  task: { label: '任务推进', color: 'text-blue-700' },
-  goal: { label: '目标进度', color: 'text-indigo-700' },
-  dispatch: { label: '跨区调度', color: 'text-amber-700' },
-  knowledge: { label: '知识资产', color: 'text-cyan-700' },
-  performance: { label: '月度绩效', color: 'text-emerald-700' },
-  issue: { label: 'Issue 仓', color: 'text-violet-700' },
-  system: { label: '系统消息', color: 'text-slate-600' },
-};
 
 export function NotificationCenterPanel({
   isOpen,
@@ -124,7 +113,7 @@ export function NotificationCenterPanel({
             </div>
           ) : (
             visibleNotifications.map((n) => {
-              const meta = CATEGORY_LABELS[n.category];
+              const meta = NOTIFICATION_CATEGORY_META[n.category];
               return (
                 <div
                   key={n.id}
@@ -134,7 +123,7 @@ export function NotificationCenterPanel({
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2 text-[11px]">
-                    <span className={`font-semibold ${meta.color}`}>
+                    <span className={`font-semibold ${meta.textColor}`}>
                       {meta.label}
                       {!n.read && ' · 未读'}
                     </span>

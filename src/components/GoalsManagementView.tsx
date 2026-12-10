@@ -70,8 +70,12 @@ import {
   GOAL_MONTH_OPTIONS,
   GOAL_PROBATION_OPTIONS,
   GOAL_WEEK_OPTIONS,
-} from '../data/initialFdeState';
-import { GOAL_STATUS_META, TASK_PRIORITY_TEXT_COLOR } from '../config/enums';
+} from '../config/workspaceConfig';
+import {
+  GOAL_CADENCE_META,
+  GOAL_STATUS_META,
+  TASK_PRIORITY_TEXT_COLOR,
+} from '../config/enums';
 
 interface GoalsManagementViewProps {
   goals: WorkGoal[];
@@ -159,12 +163,6 @@ const goalTableFeatures = tableFeatures({
 });
 
 const goalColumnHelper = createColumnHelper<typeof goalTableFeatures, GoalTableRow>();
-
-const CADENCE_META: Record<GoalCadence, { label: string; shortLabel: string; textColor: string }> = {
-  weekly: { label: '周目标', shortLabel: '周目标', textColor: 'text-slate-800' },
-  monthly: { label: '月目标', shortLabel: '月目标', textColor: 'text-indigo-700' },
-  probation: { label: '试用期', shortLabel: '试用期', textColor: 'text-amber-700' },
-};
 
 const getPeriodOptionsByCadence = (cadence: GoalCadence) => {
   if (cadence === 'monthly') return GOAL_MONTH_OPTIONS;
@@ -364,7 +362,7 @@ export function GoalsManagementView({
                     nextCadence === 'weekly' ? goal.parentMonthlyGoalId : undefined,
                 });
               }}
-              className={`w-full h-10 px-2 bg-transparent text-xs font-medium focus:outline-none focus:bg-white focus:ring-1 focus:ring-inset focus:ring-blue-600 cursor-pointer ${CADENCE_META[goal.cadence].textColor}`}
+              className={`w-full h-10 px-2 bg-transparent text-xs font-medium focus:outline-none focus:bg-white focus:ring-1 focus:ring-inset focus:ring-blue-600 cursor-pointer ${GOAL_CADENCE_META[goal.cadence].textColor}`}
             >
               <option value="weekly">周目标</option>
               <option value="monthly">月目标</option>
@@ -917,7 +915,7 @@ export function GoalsManagementView({
       const cadence: GoalCadence = opt?.cadence ?? firstLeaf?.cadence ?? 'weekly';
       const label = opt?.label ?? firstLeaf?.periodLabel ?? valStr;
       return {
-        title: `${CADENCE_META[cadence].label} · ${label}`,
+        title: `${GOAL_CADENCE_META[cadence].label} · ${label}`,
         presetPatch: { cadence, periodKey: valStr, periodLabel: label },
       };
     }
@@ -1092,7 +1090,7 @@ export function GoalsManagementView({
       const projName = g.projectId ? projectMap.get(g.projectId)?.name ?? '' : '全局';
       const doneKrs = g.keyResults.filter((kr) => kr.done).length;
       return [
-        CADENCE_META[g.cadence].label,
+        GOAL_CADENCE_META[g.cadence].label,
         g.periodLabel,
         g.title,
         g.targetLabel,

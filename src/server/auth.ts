@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import type { NextRequest, NextResponse } from 'next/server';
 import { getDb } from './db';
-import { DEFAULT_USER_SETTINGS } from '../data/initialFdeState';
+import { DEFAULT_USER_SETTINGS } from '../config/workspaceConfig';
 import type { AuthUser, UserRole, UserSettings } from '../types/fde';
 
 export const SESSION_COOKIE_NAME = 'fde_session';

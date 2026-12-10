@@ -46,7 +46,7 @@ import {
   WorkGoal,
   WorkMode,
 } from '../types/fde';
-import { FDE_RANK_SYSTEM, TRAINING_SYSTEM_TRACKS } from '../data/initialFdeState';
+import { FDE_RANK_SYSTEM, TRAINING_SYSTEM_TRACKS } from '../config/workspaceConfig';
 import { AI_AGENT_STATUS_META, MemberMetrics } from '../utils/fdeMetrics';
 import { MoleCharacterSvg } from './MoleCharacterSvg';
 import { AgentBeeSvg } from './AgentBeeSvg';
