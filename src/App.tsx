@@ -256,6 +256,9 @@ export default function App() {
     text: string;
     logId?: string;
   } | null>(null);
+  const [workspaceSaveState, setWorkspaceSaveState] = useState<
+    'idle' | 'pending' | 'saving' | 'saved' | 'error'
+  >('idle');
 
   const [spatialEvents, setSpatialEvents] = useState<SpatialEvent[]>([]);
   const [activeTransferBeam, setActiveTransferBeam] = useState<TransferBeam | null>(null);
@@ -435,6 +438,12 @@ export default function App() {
 
   const workspaceHydratedRef = useRef(false);
   const lastSyncedRefs = useRef<Partial<WorkspaceCollections>>({});
+  const pendingSaveRef = useRef<Partial<WorkspaceCollections>>({});
+  const demoSnapshotsRef = useRef<Partial<WorkspaceCollections>>({});
+  const saveTimerRef = useRef<number | null>(null);
+  const saveRetryTimerRef = useRef<number | null>(null);
+  const saveAttemptRef = useRef(0);
+  const [saveRetryNonce, setSaveRetryNonce] = useState(0);
 
   const applyWorkspaceSnapshot = useCallback((ws: WorkspaceCollections) => {
     lastSyncedRefs.current = { ...ws };
@@ -489,7 +498,8 @@ export default function App() {
     };
   }, [hydrateAuthenticatedSession]);
 
-  // Atomically commit changed domain collections to SQLite in batched transactions
+  // Atomically commit changed domain collections to SQLite in batched transactions.
+  // 失败时保留 dirty 数据并指数退避重试，避免静默丢失用户修改。
   useEffect(() => {
     if (!workspaceHydratedRef.current || !currentUser) return;
 
@@ -512,7 +522,7 @@ export default function App() {
       notifications,
     };
 
-    const delta: Partial<WorkspaceCollections> = {};
+    const delta = { ...pendingSaveRef.current } as Partial<WorkspaceCollections>;
     (Object.keys(currentSnapshot) as Array<keyof WorkspaceCollections>).forEach((key) => {
       if (currentUser.role === 'bp_viewer' && key !== 'notifications') return;
       if (currentSnapshot[key] !== lastSyncedRefs.current[key]) {
@@ -520,17 +530,61 @@ export default function App() {
       }
     });
 
-    const changedKeys = Object.keys(delta) as Array<keyof WorkspaceCollections>;
-    if (changedKeys.length === 0) return;
+    const demoSnapshots = demoSnapshotsRef.current;
+    (Object.keys(demoSnapshots) as Array<keyof WorkspaceCollections>).forEach((key) => {
+      const demoSnapshot = demoSnapshots[key];
+      if (currentSnapshot[key] === demoSnapshot) {
+        (lastSyncedRefs.current as Record<string, unknown>)[key] = demoSnapshot;
+        delete (delta as Partial<Record<keyof WorkspaceCollections, unknown>>)[key];
+        delete demoSnapshots[key];
+      }
+    });
+    if (Object.keys(delta).length === 0) return;
+    pendingSaveRef.current = delta;
+    setWorkspaceSaveState('pending');
 
-    const timer = window.setTimeout(() => {
-      changedKeys.forEach((k) => {
-        (lastSyncedRefs.current as Record<string, unknown>)[k] = delta[k];
-      });
-      void apiClient.commitWorkspace(delta).catch(() => {});
-    }, 120);
+    if (saveTimerRef.current !== null) window.clearTimeout(saveTimerRef.current);
+    saveTimerRef.current = window.setTimeout(() => {
+      const payload = pendingSaveRef.current;
+      if (Object.keys(payload).length === 0) return;
+      // 把本次请求从 dirty 队列中取出；请求期间的新修改会进入新的队列，
+      // 防止旧请求成功后覆盖或丢掉用户刚刚产生的变更。
+      pendingSaveRef.current = {};
+      setWorkspaceSaveState('saving');
+      const payloadBytes = new Blob([JSON.stringify(payload)]).size;
+      const startedAt = performance.now();
+      void apiClient.commitWorkspace(payload)
+        .then(() => {
+          const durationMs = Math.round(performance.now() - startedAt);
+          console.info('[workspace-save]', {
+            durationMs,
+            payloadBytes,
+            collections: Object.keys(payload),
+          });
+          Object.keys(payload).forEach((key) => {
+            (lastSyncedRefs.current as Record<string, unknown>)[key] = payload[key];
+          });
+          saveAttemptRef.current = 0;
+          if (Object.keys(pendingSaveRef.current).length === 0) {
+            setWorkspaceSaveState('saved');
+          }
+        })
+        .catch(() => {
+          saveAttemptRef.current += 1;
+          // 失败：把 payload 放回 dirty 队列等待退避重试，不更新同步基线
+          pendingSaveRef.current = { ...payload, ...pendingSaveRef.current };
+          setWorkspaceSaveState('error');
+          const retryDelay = Math.min(30_000, 1_000 * 2 ** Math.min(saveAttemptRef.current - 1, 4));
+          if (saveRetryTimerRef.current !== null) window.clearTimeout(saveRetryTimerRef.current);
+          saveRetryTimerRef.current = window.setTimeout(() => {
+            setSaveRetryNonce((value) => value + 1);
+          }, retryDelay);
+        });
+    }, 500);
 
-    return () => window.clearTimeout(timer);
+    return () => {
+      if (saveTimerRef.current !== null) window.clearTimeout(saveTimerRef.current);
+    };
   }, [
     currentUser,
     projects,
@@ -550,6 +604,37 @@ export default function App() {
     memberDossiers,
     notifications,
   ]);
+
+  // 指数退避后的重试：重新提交仍处于 dirty 的集合。
+  useEffect(() => {
+    if (saveRetryNonce === 0) return;
+    if (!workspaceHydratedRef.current || !currentUser) return;
+    const snapshot = pendingSaveRef.current;
+    if (Object.keys(snapshot).length === 0) return;
+    setWorkspaceSaveState('saving');
+    pendingSaveRef.current = {};
+    void apiClient.commitWorkspace(snapshot)
+      .then(() => {
+        Object.keys(snapshot).forEach((key) => {
+          (lastSyncedRefs.current as Record<string, unknown>)[key] = snapshot[key];
+        });
+        saveAttemptRef.current = 0;
+        if (Object.keys(pendingSaveRef.current).length === 0) {
+          setWorkspaceSaveState('saved');
+        }
+      })
+      .catch(() => {
+        saveAttemptRef.current += 1;
+        pendingSaveRef.current = { ...snapshot, ...pendingSaveRef.current };
+        setWorkspaceSaveState('error');
+        const retryDelay = Math.min(30_000, 1_000 * 2 ** Math.min(saveAttemptRef.current - 1, 4));
+        if (saveRetryTimerRef.current !== null) window.clearTimeout(saveRetryTimerRef.current);
+        saveRetryTimerRef.current = window.setTimeout(() => {
+          setSaveRetryNonce((value) => value + 1);
+        }, retryDelay);
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [saveRetryNonce, currentUser]);
 
   const pushNotification = useCallback(
     (payload: {
@@ -588,6 +673,9 @@ export default function App() {
       return [...prev.slice(1), nextVal];
     });
 
+    // 本次 pulse 产生的业务状态变化（项目进度 / Agent 计数）均为演示数据，
+    // 通过同步演示基线的方式跳过自动保存，避免污染 SQLite。
+
     const activeIdSet = new Set(
       membersRef.current
         .filter((m) => m.employmentStatus !== 'resigned')
@@ -623,17 +711,15 @@ export default function App() {
           : pickedAgent.domain === 'projects'
           ? '核验矿区里程碑 SLA'
           : '测算跨区余量完成';
-      setAiAgents((prev) =>
-        prev.map((a) =>
-          a.id === pickedAgent.id
-            ? {
-                ...a,
-                tasksCompletedToday: a.tasksCompletedToday + 1,
-                lastSyncTime: nowTime,
-              }
-            : a,
-        ),
+      const nextAiAgents = aiAgentsRef.current.map((a) =>
+        a.id === pickedAgent.id
+          ? { ...a, tasksCompletedToday: a.tasksCompletedToday + 1, lastSyncTime: nowTime }
+          : a,
       );
+      setAiAgents(nextAiAgents);
+      // 演示数据：记录演示快照，自动保存时跳过该集合
+      demoSnapshotsRef.current.aiAgents = nextAiAgents;
+      lastSyncedRefs.current.aiAgents = nextAiAgents;
       pushSpatialEvent('agent', pickedAgent.id, pulseNote, 'info');
     }
 
@@ -664,6 +750,11 @@ export default function App() {
         }
         return p;
       });
+      if (changed) {
+        // 演示数据：记录演示快照，自动保存时跳过该集合
+        demoSnapshotsRef.current.projects = next;
+        lastSyncedRefs.current.projects = next;
+      }
       return changed ? next : prev;
     });
   }, [pushSpatialEvent, launchCrystalShipment]);
@@ -3060,6 +3151,26 @@ export default function App() {
               )}
               <span>{isLiveStreaming ? '实时模拟' : '已暂停'}</span>
             </button>
+
+            <span
+              data-testid="workspace-save-status"
+              aria-live="polite"
+              className={`hidden md:inline-flex items-center text-[11px] font-medium rounded-md px-2 py-1 border whitespace-nowrap ${
+                workspaceSaveState === 'saving'
+                  ? 'text-amber-700 bg-amber-50 border-amber-200'
+                  : workspaceSaveState === 'error'
+                  ? 'text-red-700 bg-red-50 border-red-200'
+                  : 'text-slate-500 bg-slate-50 border-slate-200'
+              }`}
+            >
+              {workspaceSaveState === 'saving'
+                ? '正在同步工作区…'
+                : workspaceSaveState === 'error'
+                ? '工作区保存失败 · 自动重试中'
+                : workspaceSaveState === 'saved'
+                ? '已自动同步'
+                : '自动同步已就绪'}
+            </span>
 
             <button
               type="button"
