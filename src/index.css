@@ -11,6 +11,16 @@
     background-color: #F4F6F9;
     color: #0F172A;
   }
+
+  ::selection {
+    background: rgb(37 99 235 / 0.16);
+    color: #1d4ed8;
+  }
+
+  :focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+  }
 }
 
 .font-mono-tabular {
@@ -276,6 +286,17 @@
   animation: towerScanGroundRipple 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
 }
 
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .iso-world,
   .iso-node,
@@ -295,7 +316,8 @@
   .tower-scan-sweep,
   .tower-floor-ripple,
   .tower-floor-ripple-delay,
-  .tower-scan-ground-ripple {
+  .tower-scan-ground-ripple,
+  .motion-safe\:animate-\[toast-in_220ms_ease-out\] {
     animation: none !important;
   }
 }

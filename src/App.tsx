@@ -15,6 +15,8 @@ import {
   ArrowDownWideNarrow,
   ArrowRightLeft,
   Award,
+  Command,
+  Search,
   Bell,
   BookOpen,
   ChevronDown,
@@ -186,6 +188,7 @@ export default function App() {
 
   const [activeView, setActiveView] = useState<WorkbenchView>(DEFAULT_USER_SETTINGS.defaultView);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -253,6 +256,11 @@ export default function App() {
     actions: [],
   });
   const globalContextMenuRef = useRef<HTMLDivElement | null>(null);
+  const commandInputRef = useRef<HTMLInputElement | null>(null);
+  const commandTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const commandWasOpenRef = useRef(false);
+  const [commandQuery, setCommandQuery] = useState('');
+  const [commandActiveIdx, setCommandActiveIdx] = useState(0);
 
   const closeGlobalContextMenu = useCallback(() => {
     setGlobalContextMenu((prev) =>
@@ -2890,6 +2898,119 @@ export default function App() {
     [notifications],
   );
 
+  const commandItems = useMemo(
+    () =>
+      [
+        ...navItems.map((item) => ({
+          kind: 'view' as const,
+          label: item.label,
+          keywords: `${item.label} ${viewTitleMap[item.id]}`,
+          onSelect: () => {
+            setActiveView(item.id);
+            setMobileNavOpen(false);
+          },
+        })),
+        {
+          kind: 'action' as const,
+          label: '录入日报',
+          keywords: '日报 提交 report',
+          onSelect: () => setReportModalOpen(true),
+        },
+        {
+          kind: 'action' as const,
+          label: '跨区调度',
+          keywords: '调度 跨区 dispatch',
+          onSelect: () => handleOpenDispatch(),
+        },
+        {
+          kind: 'action' as const,
+          label: '实时模拟',
+          keywords: '模拟 实时 直播 streaming',
+          onSelect: () => setIsLiveStreaming((v) => !v),
+        },
+        {
+          kind: 'action' as const,
+          label: '打开通知中心',
+          keywords: '通知 消息 notification',
+          onSelect: () => setNotificationsOpen(true),
+        },
+        {
+          kind: 'action' as const,
+          label: '打开个人设置',
+          keywords: '设置 个人 settings',
+          onSelect: () => setSettingsModalOpen(true),
+        },
+      ].filter((item) =>
+        item.keywords.toLocaleLowerCase().includes(commandQuery.trim().toLocaleLowerCase()),
+      ),
+    [
+      navItems,
+      viewTitleMap,
+      commandQuery,
+      handleOpenDispatch,
+      setReportModalOpen,
+      setNotificationsOpen,
+      setSettingsModalOpen,
+      setIsLiveStreaming,
+    ],
+  );
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCommandPaletteOpen((v) => !v);
+        return;
+      }
+      if (!commandPaletteOpen) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setCommandPaletteOpen(false);
+        return;
+      }
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setCommandActiveIdx((idx) =>
+          commandItems.length > 0 ? (idx + 1) % commandItems.length : 0,
+        );
+        return;
+      }
+      if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setCommandActiveIdx((idx) =>
+          commandItems.length > 0 ? (idx - 1 + commandItems.length) % commandItems.length : 0,
+        );
+        return;
+      }
+      if (e.key === 'Enter' && commandItems.length > 0) {
+        e.preventDefault();
+        const item = commandItems[Math.min(commandActiveIdx, commandItems.length - 1)];
+        item.onSelect();
+        setCommandPaletteOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [commandPaletteOpen, commandItems, commandActiveIdx]);
+
+  useEffect(() => {
+    if (!commandPaletteOpen) {
+      setCommandQuery('');
+      setCommandActiveIdx(0);
+      if (commandWasOpenRef.current) {
+        commandTriggerRef.current?.focus();
+      }
+      commandWasOpenRef.current = false;
+      return;
+    }
+    commandWasOpenRef.current = true;
+    commandInputRef.current?.focus();
+  }, [commandPaletteOpen]);
+
+  useEffect(() => {
+    setCommandActiveIdx(0);
+  }, [commandQuery]);
+
   if (authLoading) {
     return (
       <div className="min-h-screen bg-[#F4F6F9] flex items-center justify-center p-8 text-xs text-slate-500">
@@ -2920,13 +3041,23 @@ export default function App() {
       data-active-view={activeView}
       data-user-role={currentUser.role}
     >
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[90] focus:px-3 focus:py-2 focus:text-xs focus:font-medium focus:text-white focus:bg-slate-900 focus:rounded-lg"
+      >
+        跳到主内容
+      </a>
+
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex lg:w-56 xl:w-58 lg:flex-col lg:shrink-0 lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto bg-white border-r border-slate-200 justify-between">
         <div>
           <div className="h-14 px-5 flex items-center border-b border-slate-200">
-            <span className="text-base font-bold tracking-tight text-slate-900 whitespace-nowrap">
-              FDE 工作台
-            </span>
+            <div className="flex items-center gap-2.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-blue-600 shadow-[0_0_0_4px_rgba(37,99,235,0.12)]" aria-hidden="true" />
+              <span className="text-base font-bold tracking-tight text-slate-900 whitespace-nowrap">
+                FDE 工作台
+              </span>
+            </div>
           </div>
 
           <nav className="p-3 space-y-1" aria-label="主导航">
@@ -2940,10 +3071,10 @@ export default function App() {
                   data-nav-view={item.id}
                   aria-current={active ? 'page' : undefined}
                   onClick={() => setActiveView(item.id)}
-                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`group relative w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-medium transition-all duration-200 cursor-pointer whitespace-nowrap ${
                     active
-                      ? 'bg-slate-900 text-white'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                      ? 'bg-slate-900 text-white shadow-[0_8px_20px_rgba(15,23,42,0.12)]'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 hover:translate-x-0.5'
                   }`}
                 >
                   <span className="flex items-center gap-2.5">
@@ -2952,7 +3083,7 @@ export default function App() {
                   </span>
                   {item.count !== undefined && (
                     <span
-                      className={`font-mono-tabular text-[11px] ${
+                      className={`font-mono-tabular text-[11px] tabular-nums ${
                         active ? 'text-slate-300' : 'text-slate-400'
                       }`}
                     >
@@ -3042,10 +3173,13 @@ export default function App() {
             className="fixed inset-0 bg-slate-900/40"
             onClick={() => setMobileNavOpen(false)}
           />
-          <aside className="relative w-64 max-w-[80vw] bg-white h-full border-r border-slate-200 flex flex-col justify-between z-10">
+          <aside className="relative w-64 max-w-[80vw] bg-white h-full border-r border-slate-200 flex flex-col justify-between z-10 shadow-2xl">
             <div>
               <div className="h-14 px-4 flex items-center justify-between border-b border-slate-200">
-                <span className="text-base font-bold text-slate-900">FDE 工作台</span>
+                <div className="flex items-center gap-2.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-blue-600" aria-hidden="true" />
+                  <span className="text-base font-bold text-slate-900">FDE 工作台</span>
+                </div>
                 <button
                   type="button"
                   onClick={() => setMobileNavOpen(false)}
@@ -3100,7 +3234,7 @@ export default function App() {
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top Bar Contract */}
-        <header className="h-14 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-4 shrink-0">
+        <header className="h-14 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/80 border-b border-slate-200/80 px-4 sm:px-6 flex items-center justify-between gap-4 shrink-0 sticky top-0 z-30">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -3111,12 +3245,34 @@ export default function App() {
               <Menu className="w-4 h-4" />
             </button>
 
-            <h1 className="text-sm font-semibold text-slate-900 truncate">
-              {viewTitleMap[activeView]}
-            </h1>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <h1 className="text-sm font-semibold text-slate-900 truncate">
+                  {viewTitleMap[activeView]}
+                </h1>
+                <span className="hidden sm:inline-flex items-center gap-1 text-[10px] text-slate-400 font-mono-tabular border border-slate-200 rounded px-1.5 py-0.5">
+                  <Command className="w-2.5 h-2.5" />K
+                </span>
+              </div>
+              <div className="hidden sm:block text-[10px] text-slate-400 truncate mt-0.5">
+                FDE 交付态势 · {currentUser.roleLabel}
+              </div>
+            </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              ref={commandTriggerRef}
+              type="button"
+              onClick={() => setCommandPaletteOpen(true)}
+              aria-label="打开快捷导航"
+              className="hidden md:flex items-center gap-2 px-2.5 py-1.5 text-xs text-slate-500 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors cursor-pointer"
+            >
+              <Search className="w-3.5 h-3.5" />
+              <span>快速跳转</span>
+              <kbd className="font-mono-tabular text-[10px] text-slate-400">⌘K</kbd>
+            </button>
+
             <button
               type="button"
               aria-pressed={isLiveStreaming}
@@ -3267,8 +3423,10 @@ export default function App() {
 
         {/* Main Viewport */}
         <main
+          id="main-content"
+          tabIndex={-1}
           data-density={userSettings.compactDensity ? 'compact' : 'comfortable'}
-          className={`flex-1 w-full min-w-0 flex flex-col ${
+          className={`flex-1 w-full min-w-0 flex flex-col focus:outline-none ${
             userSettings.compactDensity ? 'p-3 sm:p-4 gap-3' : 'p-4 sm:p-5 lg:px-6 gap-4'
           }`}
         >
@@ -4088,11 +4246,78 @@ export default function App() {
           document.body,
         )}
 
+      {/* Command Palette (⌘K / Ctrl+K) */}
+      {commandPaletteOpen && (
+        <div className="fixed inset-0 z-[80] flex items-start justify-center pt-[18vh]">
+          <div
+            className="fixed inset-0 bg-slate-900/40 backdrop-blur-[2px]"
+            onClick={() => setCommandPaletteOpen(false)}
+            aria-hidden="true"
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="快捷导航"
+            className="relative w-[min(560px,92vw)] bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden"
+          >
+            <div className="flex items-center gap-2 px-4 border-b border-slate-100">
+              <Search className="w-4 h-4 text-slate-400 shrink-0" />
+              <input
+                ref={commandInputRef}
+                value={commandQuery}
+                onChange={(e) => setCommandQuery(e.target.value)}
+                placeholder="搜索视图与操作…"
+                className="flex-1 h-12 text-sm bg-transparent outline-none placeholder:text-slate-400"
+                aria-label="搜索视图与操作"
+              />
+              <kbd className="text-[10px] font-mono-tabular text-slate-400 border border-slate-200 rounded px-1.5 py-0.5">
+                Esc
+              </kbd>
+            </div>
+            <div className="max-h-[min(420px,42vh)] overflow-y-auto p-1.5" role="listbox">
+              {commandItems.length === 0 ? (
+                <div className="px-4 py-8 text-center text-xs text-slate-400">
+                  没有匹配「{commandQuery}」的视图或操作
+                </div>
+              ) : (
+                commandItems.map((item, idx) => (
+                  <button
+                    key={`${item.kind}-${item.label}`}
+                    type="button"
+                    role="option"
+                    aria-selected={idx === commandActiveIdx}
+                    onMouseEnter={() => setCommandActiveIdx(idx)}
+                    onClick={() => {
+                      item.onSelect();
+                      setCommandPaletteOpen(false);
+                    }}
+                    className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-left text-xs transition-colors cursor-pointer ${
+                      idx === commandActiveIdx
+                        ? 'bg-slate-900 text-white'
+                        : 'text-slate-700'
+                    }`}
+                  >
+                    <span>{item.label}</span>
+                    <span
+                      className={`text-[10px] ${
+                        idx === commandActiveIdx ? 'text-slate-300' : 'text-slate-400'
+                      }`}
+                    >
+                      {item.kind === 'view' ? '视图' : '操作'}
+                    </span>
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Non-blocking Toast Feedback */}
       {toastMessage && (
         <div
           role="status"
-          className="fixed bottom-5 right-5 z-50 flex items-center gap-3 px-4 py-2.5 bg-slate-900 text-white text-xs rounded-lg shadow-lg border border-slate-800"
+          className="fixed bottom-5 right-5 z-50 flex items-center gap-3 px-4 py-2.5 bg-slate-900/95 backdrop-blur text-white text-xs rounded-xl shadow-2xl border border-slate-700/80 motion-safe:animate-[toast-in_220ms_ease-out]"
         >
           <span>{toastMessage.text}</span>
           {toastMessage.logId && (
