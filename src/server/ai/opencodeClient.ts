@@ -1,4 +1,11 @@
 import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+
+export function ensurePromptArg(prompt: string): string {
+  const trimmed = prompt.trim();
+  return trimmed.startsWith('-') ? `请回答：${trimmed}` : trimmed;
+}
 
 export function isOpenCodeConfigured(): boolean {
   return Boolean((process.env.OPENCODE_BIN || 'opencode').trim());
@@ -36,9 +43,11 @@ export async function generateTextWithOpenCode(prompt: string): Promise<string> 
   const bin = process.env.OPENCODE_BIN?.trim() || 'opencode';
   const model = process.env.OPENCODE_MODEL?.trim() || 'dhf/dhf-flash';
   const timeoutMs = Number(process.env.OPENCODE_TIMEOUT_MS || 60000);
+  const cwd = path.join(process.cwd(), 'data', 'opencode');
+  fs.mkdirSync(cwd, { recursive: true });
   return await new Promise<string>((resolve, reject) => {
-    const child = spawn(bin, ['run', '--model', model, '--format', 'json', '--auto', prompt], {
-      cwd: process.cwd(),
+    const child = spawn(/* turbopackIgnore: true */ bin, ['run', '--model', model, '--format', 'json', '--auto', ensurePromptArg(prompt)], {
+      cwd,
       env: {
         ...process.env,
         OPENCODE_MODEL: model,
