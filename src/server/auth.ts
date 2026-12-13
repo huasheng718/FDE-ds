@@ -1,7 +1,11 @@
 import crypto from 'node:crypto';
+import { buildSessionCookieAttributes, hashPassword, hashSessionToken, parseDeviceLabelFromUserAgent, resolveCookieSecure, verifyPasswordHash } from './authCore';
+export { hashPassword, verifyPasswordHash } from './authCore';
 import type { NextRequest, NextResponse } from 'next/server';
 import { getDb } from './db';
 import { DEFAULT_USER_SETTINGS } from '../config/workspaceConfig';
+import { getUserSettings } from './userSettings';
+export { getUserSettings, saveUserSettings, rotateUserMcpToken, listDirectoryEmails } from './userSettings';
 import type { AuthUser, UserRole, UserSettings } from '../types/fde';
 
 export const SESSION_COOKIE_NAME = 'fde_session';
@@ -58,31 +62,6 @@ function rowToAuthUser(row: UserRow): AuthUser {
   };
 }
 
-export function hashPassword(password: string, existingSalt?: string): {
-  salt: string;
-  hash: string;
-} {
-  const salt = existingSalt ?? crypto.randomBytes(16).toString('hex');
-  const hash = crypto.scryptSync(password, salt, 64).toString('hex');
-  return { salt, hash };
-}
-
-export function verifyPasswordHash(
-  password: string,
-  salt: string | null,
-  expectedHash: string | null,
-): boolean {
-  if (!salt || !expectedHash) return false;
-  const computed = crypto.scryptSync(password, salt, 64);
-  const expectedBuf = Buffer.from(expectedHash, 'hex');
-  if (computed.length !== expectedBuf.length) return false;
-  return crypto.timingSafeEqual(computed, expectedBuf);
-}
-
-function hashSessionToken(token: string): string {
-  return crypto.createHash('sha256').update(token).digest('hex');
-}
-
 export function isBootstrapNeeded(): boolean {
   const configuredPasscode = process.env.FDE_ADMIN_PASSCODE?.trim();
   if (configuredPasscode) return false;
@@ -97,51 +76,6 @@ export function isBootstrapNeeded(): boolean {
     .prepare('SELECT COUNT(*) AS cnt FROM users WHERE password_hash IS NOT NULL')
     .get() as { cnt: number };
   return withPass.cnt === 0;
-}
-
-export function getUserSettings(userId: string): UserSettings {
-  const db = getDb();
-  const row = db
-    .prepare('SELECT data_json FROM user_settings WHERE user_id = ?')
-    .get(userId) as { data_json: string } | undefined;
-  if (!row) {
-    const generated: UserSettings = {
-      ...DEFAULT_USER_SETTINGS,
-      mcpPersonalToken: `fde_pat_${crypto.randomBytes(16).toString('hex')}`,
-    };
-    db.prepare(
-      'INSERT OR REPLACE INTO user_settings (user_id, data_json, updated_at) VALUES (?, ?, ?)',
-    ).run(userId, JSON.stringify(generated), new Date().toISOString());
-    return generated;
-  }
-  const parsed = JSON.parse(row.data_json) as Partial<UserSettings>;
-  return {
-    ...DEFAULT_USER_SETTINGS,
-    ...parsed,
-  };
-}
-
-export function saveUserSettings(userId: string, next: UserSettings): UserSettings {
-  const db = getDb();
-  const existing = getUserSettings(userId);
-  const merged: UserSettings = {
-    ...DEFAULT_USER_SETTINGS,
-    ...next,
-    mcpPersonalToken: next.mcpPersonalToken || existing.mcpPersonalToken,
-  };
-  db.prepare(
-    'INSERT OR REPLACE INTO user_settings (user_id, data_json, updated_at) VALUES (?, ?, ?)',
-  ).run(userId, JSON.stringify(merged), new Date().toISOString());
-  return merged;
-}
-
-export function rotateUserMcpToken(userId: string): UserSettings {
-  const current = getUserSettings(userId);
-  const next: UserSettings = {
-    ...current,
-    mcpPersonalToken: `fde_pat_${crypto.randomBytes(16).toString('hex')}`,
-  };
-  return saveUserSettings(userId, next);
 }
 
 function createSession(
@@ -172,11 +106,7 @@ function createSession(
 }
 
 export function parseDeviceLabel(req: NextRequest): string {
-  const ua = req.headers.get('user-agent') ?? '';
-  if (ua.includes('Chrome')) return 'Chrome · Web 工作台';
-  if (ua.includes('Safari')) return 'Safari · Web 工作台';
-  if (ua.includes('Firefox')) return 'Firefox · Web 工作台';
-  return 'Web 浏览器会话';
+  return parseDeviceLabelFromUserAgent(req.headers.get('user-agent') ?? '');
 }
 
 export function claimAdminBootstrap(params: {
@@ -547,10 +477,8 @@ export function updateUserProfileInDb(
 }
 
 function sessionCookieAttributes(req: NextRequest): string[] {
-  const mode = (process.env.FDE_COOKIE_SECURE ?? 'auto').trim().toLowerCase();
   const isHttps = req.nextUrl.protocol === 'https:' || req.headers.get('x-forwarded-proto') === 'https';
-  const secure = mode === 'true' || (mode !== 'false' && isHttps);
-  return ['Path=/', `Max-Age=${SESSION_TTL_DAYS * 24 * 60 * 60}`, 'HttpOnly', ...(secure ? ['Secure', 'SameSite=None'] : ['SameSite=Lax'])];
+  return buildSessionCookieAttributes(resolveCookieSecure(process.env.FDE_COOKIE_SECURE ?? 'auto', isHttps), SESSION_TTL_DAYS * 24 * 60 * 60);
 }
 
 export function attachSessionCookie(res: NextResponse, token: string, req: NextRequest): void {
@@ -559,30 +487,4 @@ export function attachSessionCookie(res: NextResponse, token: string, req: NextR
 
 export function clearSessionCookie(res: NextResponse, req: NextRequest): void {
   res.headers.append('Set-Cookie', [`${SESSION_COOKIE_NAME}=`, 'Max-Age=0', ...sessionCookieAttributes(req)].join('; '));
-}
-
-export function listDirectoryEmails(): Array<{
-  name: string;
-  email: string;
-  role: UserRole;
-  roleLabel: string;
-  department: string;
-}> {
-  const db = getDb();
-  const rows = db
-    .prepare('SELECT name, email, role, role_label, department FROM users ORDER BY created_at ASC')
-    .all() as Array<{
-    name: string;
-    email: string;
-    role: string;
-    role_label: string;
-    department: string;
-  }>;
-  return rows.map((r) => ({
-    name: r.name,
-    email: r.email,
-    role: r.role as UserRole,
-    roleLabel: r.role_label,
-    department: r.department,
-  }));
 }
