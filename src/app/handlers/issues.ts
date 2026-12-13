@@ -110,6 +110,7 @@ export function createIssueHandlers(deps: IssueHandlerDeps) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
         body: JSON.stringify({
+          issueId: issue.id,
           repoUrl: issue.repoUrl,
           featureBranch: issue.featureBranch,
           targetBranch: issue.targetBranch,
