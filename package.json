@@ -16,7 +16,9 @@
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
     "healthcheck": "node scripts/healthcheck.mjs",
-    "db:backup": "node scripts/db-backup.mjs"
+    "db:backup": "node scripts/db-backup.mjs",
+    "quality:report": "node scripts/quality-report.mjs",
+    "quality:check": "node scripts/quality-report.mjs --check"
   },
   "engines": {
     "node": ">=22.0.0"
