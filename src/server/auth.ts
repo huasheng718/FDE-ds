@@ -476,9 +476,9 @@ export function updateUserProfileInDb(
   return rowToAuthUser(updated);
 }
 
-function sessionCookieAttributes(req: NextRequest): string[] {
+function sessionCookieAttributes(req: NextRequest, maxAge = SESSION_TTL_DAYS * 24 * 60 * 60): string[] {
   const isHttps = req.nextUrl.protocol === 'https:' || req.headers.get('x-forwarded-proto') === 'https';
-  return buildSessionCookieAttributes(resolveCookieSecure(process.env.FDE_COOKIE_SECURE ?? 'auto', isHttps), SESSION_TTL_DAYS * 24 * 60 * 60);
+  return buildSessionCookieAttributes(resolveCookieSecure(process.env.FDE_COOKIE_SECURE ?? 'auto', isHttps), maxAge);
 }
 
 export function attachSessionCookie(res: NextResponse, token: string, req: NextRequest): void {
@@ -486,5 +486,5 @@ export function attachSessionCookie(res: NextResponse, token: string, req: NextR
 }
 
 export function clearSessionCookie(res: NextResponse, req: NextRequest): void {
-  res.headers.append('Set-Cookie', [`${SESSION_COOKIE_NAME}=`, 'Max-Age=0', ...sessionCookieAttributes(req)].join('; '));
+  res.headers.append('Set-Cookie', [`${SESSION_COOKIE_NAME}=`, ...sessionCookieAttributes(req, 0)].join('; '));
 }
