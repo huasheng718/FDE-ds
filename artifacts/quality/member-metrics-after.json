@@ -1,0 +1,13 @@
+{
+  "commit": "5f3e0f4e4bc92bde80520a28b0dff9379b2ed3b1",
+  "runtime": "v24.22.2",
+  "workload": {
+    "memberCount": 500,
+    "taskCount": 20000,
+    "iterations": 30,
+    "warmups": 10
+  },
+  "medianMs": 0.8451249999999959,
+  "p95Ms": 1.1551249999999982,
+  "checksum": 2700000
+}

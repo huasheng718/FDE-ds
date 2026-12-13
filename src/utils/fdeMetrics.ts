@@ -13,15 +13,8 @@ import {
   RawRequirement,
 } from '../types/fde';
 
-export interface MemberMetrics {
-  member: FdeMember;
-  assignedHours: number;
-  loadPct: number;
-  freeHours: number;
-  status: HealthStatus;
-  tasks: FdeTask[];
-  bottleneckCount: number;
-}
+import type { MemberMetrics } from './memberMetrics';
+export { computeMemberMetrics, type MemberMetrics } from './memberMetrics';
 
 export interface BottleneckAlert {
   id: string;
@@ -34,35 +27,7 @@ export interface BottleneckAlert {
   suggestedTargetMember?: MemberMetrics;
 }
 
-export function computeMemberMetrics(
-  members: FdeMember[],
-  tasks: FdeTask[],
-): MemberMetrics[] {
-  return members.map((member) => {
-    const memberTasks = tasks.filter((t) => t.assigneeId === member.id);
-    const assignedHours = memberTasks.reduce((sum, t) => sum + t.hours, 0);
-    const loadPct = Math.round((assignedHours / member.capacityHours) * 100);
-    const freeHours = Math.max(0, member.capacityHours - assignedHours);
-    const bottleneckCount = memberTasks.filter((t) => t.isBottleneck).length;
 
-    let status: HealthStatus = 'nominal';
-    if (loadPct > 100) {
-      status = 'critical';
-    } else if (loadPct >= 88) {
-      status = 'warning';
-    }
-
-    return {
-      member,
-      assignedHours,
-      loadPct,
-      freeHours,
-      status,
-      tasks: memberTasks,
-      bottleneckCount,
-    };
-  });
-}
 
 export function computeBottlenecks(
   projects: FdeProject[],
