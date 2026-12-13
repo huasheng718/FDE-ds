@@ -1,0 +1,997 @@
+{
+  "generatedAt": "2026-12-13T13:18:43.108Z",
+  "commit": "c42e189a1c44893df4338e2f9988c56c02577512",
+  "scope": "Application src, tests, scripts, config and docs. Excludes dependencies, builds, runtime data, locks, managed Trellis/platform assets and generated reports.",
+  "metric": "Physical lines only. Not an effective-production-code reduction measurement.",
+  "maintainedLines": 46184,
+  "sourceLines": 45282,
+  "oversized": [
+    {
+      "file": "src/App.tsx",
+      "lines": 4053,
+      "production": true
+    },
+    {
+      "file": "src/components/IsometricCockpitStage.tsx",
+      "lines": 3294,
+      "production": true
+    },
+    {
+      "file": "src/components/GoalsManagementView.tsx",
+      "lines": 2717,
+      "production": true
+    },
+    {
+      "file": "src/components/MembersWorkbenchView.tsx",
+      "lines": 2461,
+      "production": true
+    },
+    {
+      "file": "src/components/OkrCanvasView.tsx",
+      "lines": 2450,
+      "production": true
+    },
+    {
+      "file": "src/components/RequirementsWorkbenchView.tsx",
+      "lines": 1817,
+      "production": true
+    },
+    {
+      "file": "src/components/TasksWorkbenchView.tsx",
+      "lines": 1497,
+      "production": true
+    },
+    {
+      "file": "src/components/PerformanceWorkbenchView.tsx",
+      "lines": 1411,
+      "production": true
+    },
+    {
+      "file": "src/components/InspectorPanel.tsx",
+      "lines": 1233,
+      "production": true
+    },
+    {
+      "file": "src/components/KnowledgeBaseView.tsx",
+      "lines": 1212,
+      "production": true
+    },
+    {
+      "file": "src/components/IssueWorkbenchView.tsx",
+      "lines": 1192,
+      "production": true
+    },
+    {
+      "file": "src/components/HelpManualView.tsx",
+      "lines": 1144,
+      "production": true
+    },
+    {
+      "file": "src/components/GoalsWorkbenchView.tsx",
+      "lines": 1059,
+      "production": true
+    },
+    {
+      "file": "src/components/PersonalSettingsModal.tsx",
+      "lines": 1034,
+      "production": true
+    },
+    {
+      "file": "src/components/CockpitCommandMatrix.tsx",
+      "lines": 955,
+      "production": true
+    },
+    {
+      "file": "src/components/DailyReportsView.tsx",
+      "lines": 823,
+      "production": true
+    },
+    {
+      "file": "src/components/stage/KnowledgeTower3D.tsx",
+      "lines": 771,
+      "production": true
+    },
+    {
+      "file": "src/components/stage/GroundTracksSvg.tsx",
+      "lines": 683,
+      "production": true
+    },
+    {
+      "file": "src/components/stage/CityUrbanLayer.tsx",
+      "lines": 588,
+      "production": true
+    }
+  ],
+  "files": [
+    {
+      "file": "src/App.tsx",
+      "lines": 4053,
+      "production": true
+    },
+    {
+      "file": "src/components/IsometricCockpitStage.tsx",
+      "lines": 3294,
+      "production": true
+    },
+    {
+      "file": "src/components/GoalsManagementView.tsx",
+      "lines": 2717,
+      "production": true
+    },
+    {
+      "file": "src/components/MembersWorkbenchView.tsx",
+      "lines": 2461,
+      "production": true
+    },
+    {
+      "file": "src/components/OkrCanvasView.tsx",
+      "lines": 2450,
+      "production": true
+    },
+    {
+      "file": "src/components/RequirementsWorkbenchView.tsx",
+      "lines": 1817,
+      "production": true
+    },
+    {
+      "file": "src/components/TasksWorkbenchView.tsx",
+      "lines": 1497,
+      "production": true
+    },
+    {
+      "file": "src/components/PerformanceWorkbenchView.tsx",
+      "lines": 1411,
+      "production": true
+    },
+    {
+      "file": "src/components/InspectorPanel.tsx",
+      "lines": 1233,
+      "production": true
+    },
+    {
+      "file": "src/components/KnowledgeBaseView.tsx",
+      "lines": 1212,
+      "production": true
+    },
+    {
+      "file": "src/components/IssueWorkbenchView.tsx",
+      "lines": 1192,
+      "production": true
+    },
+    {
+      "file": "src/components/HelpManualView.tsx",
+      "lines": 1144,
+      "production": true
+    },
+    {
+      "file": "src/components/GoalsWorkbenchView.tsx",
+      "lines": 1059,
+      "production": true
+    },
+    {
+      "file": "src/components/PersonalSettingsModal.tsx",
+      "lines": 1034,
+      "production": true
+    },
+    {
+      "file": "src/components/CockpitCommandMatrix.tsx",
+      "lines": 955,
+      "production": true
+    },
+    {
+      "file": "src/components/DailyReportsView.tsx",
+      "lines": 823,
+      "production": true
+    },
+    {
+      "file": "src/components/stage/KnowledgeTower3D.tsx",
+      "lines": 771,
+      "production": true
+    },
+    {
+      "file": "src/components/stage/GroundTracksSvg.tsx",
+      "lines": 683,
+      "production": true
+    },
+    {
+      "file": "src/components/stage/CityUrbanLayer.tsx",
+      "lines": 588,
+      "production": true
+    },
+    {
+      "file": "src/server/db.ts",
+      "lines": 492,
+      "production": true
+    },
+    {
+      "file": "src/server/auth.ts",
+      "lines": 490,
+      "production": true
+    },
+    {
+      "file": "src/types/fde.ts",
+      "lines": 490,
+      "production": true
+    },
+    {
+      "file": "src/components/ConvertRequirementToTasksModal.tsx",
+      "lines": 489,
+      "production": true
+    },
+    {
+      "file": "src/components/AuthScreen.tsx",
+      "lines": 471,
+      "production": true
+    },
+    {
+      "file": "src/utils/fdeMetrics.ts",
+      "lines": 468,
+      "production": true
+    },
+    {
+      "file": "src/components/TaskKanbanBoard.tsx",
+      "lines": 464,
+      "production": true
+    },
+    {
+      "file": "src/components/DailyReportMonitorPanel.tsx",
+      "lines": 454,
+      "production": true
+    },
+    {
+      "file": "src/components/stage/ExtrudedPrimitives.tsx",
+      "lines": 434,
+      "production": true
+    },
+    {
+      "file": "src/data/seed/goals.ts",
+      "lines": 426,
+      "production": false
+    },
+    {
+      "file": "src/components/RealtimeChartsPanel.tsx",
+      "lines": 424,
+      "production": true
+    },
+    {
+      "file": "src/data/seed/okr.ts",
+      "lines": 407,
+      "production": false
+    },
+    {
+      "file": "src/data/seed/reports.ts",
+      "lines": 376,
+      "production": false
+    },
+    {
+      "file": "src/components/views/WorkloadMatrixView.tsx",
+      "lines": 368,
+      "production": true
+    },
+    {
+      "file": "src/components/stage/stageGeometry.ts",
+      "lines": 359,
+      "production": true
+    },
+    {
+      "file": "src/server/database/schema.ts",
+      "lines": 348,
+      "production": true
+    },
+    {
+      "file": "src/data/seed/knowledge.ts",
+      "lines": 328,
+      "production": false
+    },
+    {
+      "file": "src/index.css",
+      "lines": 323,
+      "production": true
+    },
+    {
+      "file": "src/components/DailyReportModal.tsx",
+      "lines": 303,
+      "production": true
+    },
+    {
+      "file": "src/data/seed/dossiers.ts",
+      "lines": 290,
+      "production": false
+    },
+    {
+      "file": "src/components/AgentBeeSvg.tsx",
+      "lines": 283,
+      "production": true
+    },
+    {
+      "file": "src/components/DispatchModal.tsx",
+      "lines": 260,
+      "production": true
+    },
+    {
+      "file": "src/components/views/ProjectsMatrixView.tsx",
+      "lines": 256,
+      "production": true
+    },
+    {
+      "file": "src/data/seed/performance.ts",
+      "lines": 252,
+      "production": false
+    },
+    {
+      "file": "src/components/MoleCharacterSvg.tsx",
+      "lines": 251,
+      "production": true
+    },
+    {
+      "file": "src/server/database/writeOperations.ts",
+      "lines": 244,
+      "production": true
+    },
+    {
+      "file": "src/components/stage/sceneLighting.ts",
+      "lines": 229,
+      "production": true
+    },
+    {
+      "file": "src/config/enums.ts",
+      "lines": 226,
+      "production": true
+    },
+    {
+      "file": "src/data/seed/projects.ts",
+      "lines": 220,
+      "production": false
+    },
+    {
+      "file": "src/server/database/writePlanning.ts",
+      "lines": 206,
+      "production": true
+    },
+    {
+      "file": "src/config/workspaceConfig.ts",
+      "lines": 204,
+      "production": true
+    },
+    {
+      "file": "src/components/stage/TeamWorkloadGlanceHud.tsx",
+      "lines": 196,
+      "production": true
+    },
+    {
+      "file": "src/components/stage/ProjectsGlanceHud.tsx",
+      "lines": 183,
+      "production": true
+    },
+    {
+      "file": "src/utils/apiClient.ts",
+      "lines": 182,
+      "production": true
+    },
+    {
+      "file": "src/components/NotificationCenterPanel.tsx",
+      "lines": 166,
+      "production": true
+    },
+    {
+      "file": "src/data/seed/requirements.ts",
+      "lines": 161,
+      "production": false
+    },
+    {
+      "file": "src/data/seed/development.ts",
+      "lines": 157,
+      "production": false
+    },
+    {
+      "file": "src/app/handlers/issues.ts",
+      "lines": 146,
+      "production": true
+    },
+    {
+      "file": "src/data/seed/members.ts",
+      "lines": 144,
+      "production": false
+    },
+    {
+      "file": "src/data/seed/tasks.ts",
+      "lines": 142,
+      "production": false
+    },
+    {
+      "file": "src/components/stage/BpExpansionHud.tsx",
+      "lines": 140,
+      "production": true
+    },
+    {
+      "file": "src/data/seed/issues.ts",
+      "lines": 124,
+      "production": false
+    },
+    {
+      "file": "src/components/views/DailyReportsArchiveView.tsx",
+      "lines": 101,
+      "production": true
+    },
+    {
+      "file": "src/data/seed/agents.ts",
+      "lines": 100,
+      "production": false
+    },
+    {
+      "file": "src/types/accounts.ts",
+      "lines": 100,
+      "production": true
+    },
+    {
+      "file": "src/server/database/seed.ts",
+      "lines": 92,
+      "production": true
+    },
+    {
+      "file": "src/data/seed/accounts.ts",
+      "lines": 80,
+      "production": false
+    },
+    {
+      "file": "src/components/views/DispatchLogsView.tsx",
+      "lines": 77,
+      "production": true
+    },
+    {
+      "file": "src/server/userSettings.ts",
+      "lines": 76,
+      "production": true
+    },
+    {
+      "file": "src/data/seed/probation.ts",
+      "lines": 74,
+      "production": false
+    },
+    {
+      "file": "src/utils/taskHelpers.ts",
+      "lines": 73,
+      "production": true
+    },
+    {
+      "file": "src/server/ai/opencodeClient.ts",
+      "lines": 72,
+      "production": true
+    },
+    {
+      "file": "src/server/repositories/issuesRepository.ts",
+      "lines": 71,
+      "production": true
+    },
+    {
+      "file": "src/components/taskKanbanModel.ts",
+      "lines": 67,
+      "production": true
+    },
+    {
+      "file": "src/app/api/workspace/commit/route.ts",
+      "lines": 61,
+      "production": true
+    },
+    {
+      "file": "src/app/handlers/goals.ts",
+      "lines": 61,
+      "production": true
+    },
+    {
+      "file": "src/server/database/workspaceTypes.ts",
+      "lines": 61,
+      "production": true
+    },
+    {
+      "file": "src/app/hooks/saveQueue.ts",
+      "lines": 58,
+      "production": true
+    },
+    {
+      "file": "package.json",
+      "lines": 54,
+      "production": false
+    },
+    {
+      "file": "src/app/hooks/useWorkspacePersistence.ts",
+      "lines": 53,
+      "production": true
+    },
+    {
+      "file": "src/app/api/profile/route.ts",
+      "lines": 52,
+      "production": true
+    },
+    {
+      "file": "src/app/api/auth/bootstrap/route.ts",
+      "lines": 51,
+      "production": true
+    },
+    {
+      "file": "src/app/api/auth/register/route.ts",
+      "lines": 51,
+      "production": true
+    },
+    {
+      "file": "src/data/seed/notifications.ts",
+      "lines": 50,
+      "production": false
+    },
+    {
+      "file": "src/app/api/auth/login/route.ts",
+      "lines": 47,
+      "production": true
+    },
+    {
+      "file": "src/utils/performanceDefaults.ts",
+      "lines": 47,
+      "production": true
+    },
+    {
+      "file": "tests/issue-handlers.test.ts",
+      "lines": 45,
+      "production": false
+    },
+    {
+      "file": "src/app/layout.tsx",
+      "lines": 40,
+      "production": true
+    },
+    {
+      "file": "tests/save-queue.test.ts",
+      "lines": 39,
+      "production": false
+    },
+    {
+      "file": "README.md",
+      "lines": 36,
+      "production": false
+    },
+    {
+      "file": "src/types/context.ts",
+      "lines": 36,
+      "production": true
+    },
+    {
+      "file": "src/server/authCore.ts",
+      "lines": 35,
+      "production": true
+    },
+    {
+      "file": "scripts/quality-inventory.mjs",
+      "lines": 34,
+      "production": false
+    },
+    {
+      "file": "src/app/api/settings/route.ts",
+      "lines": 34,
+      "production": true
+    },
+    {
+      "file": "src/types/performance.ts",
+      "lines": 34,
+      "production": true
+    },
+    {
+      "file": "docs/api.md",
+      "lines": 33,
+      "production": false
+    },
+    {
+      "file": "src/app/api/repositories/sync/route.ts",
+      "lines": 33,
+      "production": true
+    },
+    {
+      "file": "src/utils/memberMetrics.ts",
+      "lines": 33,
+      "production": true
+    },
+    {
+      "file": "tests/task-handlers-regression.test.ts",
+      "lines": 33,
+      "production": false
+    },
+    {
+      "file": "tests/ai-usage-route.test.ts",
+      "lines": 31,
+      "production": false
+    },
+    {
+      "file": "scripts/check-runtime.mjs",
+      "lines": 30,
+      "production": false
+    },
+    {
+      "file": "src/app/api/auth/session/route.ts",
+      "lines": 30,
+      "production": true
+    },
+    {
+      "file": "docs/database.md",
+      "lines": 29,
+      "production": false
+    },
+    {
+      "file": "scripts/benchmark-member-metrics.ts",
+      "lines": 28,
+      "production": false
+    },
+    {
+      "file": "src/app/api/auth/change-password/route.ts",
+      "lines": 28,
+      "production": true
+    },
+    {
+      "file": "src/app/api/auth/sessions/route.ts",
+      "lines": 27,
+      "production": true
+    },
+    {
+      "file": "src/server/ai/geminiClient.ts",
+      "lines": 27,
+      "production": true
+    },
+    {
+      "file": "tests/database-modules.test.ts",
+      "lines": 27,
+      "production": false
+    },
+    {
+      "file": "tests/member-metrics-equivalence.test.ts",
+      "lines": 27,
+      "production": false
+    },
+    {
+      "file": "tsconfig.json",
+      "lines": 27,
+      "production": false
+    },
+    {
+      "file": "src/app/api/auth/sessions/[id]/route.ts",
+      "lines": 25,
+      "production": true
+    },
+    {
+      "file": ".github/workflows/ci.yml",
+      "lines": 24,
+      "production": false
+    },
+    {
+      "file": "tests/auth-cookie-response.test.ts",
+      "lines": 24,
+      "production": false
+    },
+    {
+      "file": "tests/github-sync-route.test.ts",
+      "lines": 24,
+      "production": false
+    },
+    {
+      "file": "scripts/db-backup.mjs",
+      "lines": 22,
+      "production": false
+    },
+    {
+      "file": "src/app/api/ai/requirement-analyze/route.ts",
+      "lines": 21,
+      "production": true
+    },
+    {
+      "file": "src/app/api/workspace/reset/route.ts",
+      "lines": 21,
+      "production": true
+    },
+    {
+      "file": "docs/deployment.md",
+      "lines": 20,
+      "production": false
+    },
+    {
+      "file": "src/app/api/workspace/route.ts",
+      "lines": 20,
+      "production": true
+    },
+    {
+      "file": "src/app/handlers/tasks.ts",
+      "lines": 20,
+      "production": true
+    },
+    {
+      "file": "src/server/integrations/github/client.ts",
+      "lines": 20,
+      "production": true
+    },
+    {
+      "file": "tests/performance-defaults.test.ts",
+      "lines": 20,
+      "production": false
+    },
+    {
+      "file": "tests/quality-inventory.test.mjs",
+      "lines": 20,
+      "production": false
+    },
+    {
+      "file": "src/app/api/auth/logout/route.ts",
+      "lines": 18,
+      "production": true
+    },
+    {
+      "file": "AGENTS.md",
+      "lines": 17,
+      "production": false
+    },
+    {
+      "file": "src/app/api/health/route.ts",
+      "lines": 17,
+      "production": true
+    },
+    {
+      "file": "src/server/ai/usageQuery.ts",
+      "lines": 17,
+      "production": true
+    },
+    {
+      "file": "tests/scene-lighting.test.ts",
+      "lines": 17,
+      "production": false
+    },
+    {
+      "file": "src/data/initialFdeState.ts",
+      "lines": 16,
+      "production": false
+    },
+    {
+      "file": "docker-compose.yml",
+      "lines": 15,
+      "production": false
+    },
+    {
+      "file": "docs/architecture.md",
+      "lines": 15,
+      "production": false
+    },
+    {
+      "file": "scripts/quality-report.mjs",
+      "lines": 15,
+      "production": false
+    },
+    {
+      "file": "src/app/api/repositories/branch/route.ts",
+      "lines": 15,
+      "production": true
+    },
+    {
+      "file": "src/app/api/repositories/commit/route.ts",
+      "lines": 15,
+      "production": true
+    },
+    {
+      "file": "src/app/api/repositories/pull-request/route.ts",
+      "lines": 15,
+      "production": true
+    },
+    {
+      "file": "docs/testing.md",
+      "lines": 14,
+      "production": false
+    },
+    {
+      "file": "src/app/api/ai/daily-report-summary/route.ts",
+      "lines": 14,
+      "production": true
+    },
+    {
+      "file": "src/app/api/ai/requirement-to-tasks/route.ts",
+      "lines": 14,
+      "production": true
+    },
+    {
+      "file": "docs/troubleshooting.md",
+      "lines": 13,
+      "production": false
+    },
+    {
+      "file": "src/app/handlers/requirements.ts",
+      "lines": 13,
+      "production": true
+    },
+    {
+      "file": "src/app/api/repositories/validate/route.ts",
+      "lines": 12,
+      "production": true
+    },
+    {
+      "file": "tests/github-client.test.ts",
+      "lines": 12,
+      "production": false
+    },
+    {
+      "file": "tests/goal-handlers.test.ts",
+      "lines": 11,
+      "production": false
+    },
+    {
+      "file": "docs/environment.md",
+      "lines": 10,
+      "production": false
+    },
+    {
+      "file": "next.config.ts",
+      "lines": 10,
+      "production": false
+    },
+    {
+      "file": "src/app/api/repositories/pull-request/[number]/merge/route.ts",
+      "lines": 10,
+      "production": true
+    },
+    {
+      "file": "tests/workspace-delta.test.ts",
+      "lines": 10,
+      "production": false
+    },
+    {
+      "file": "src/app/api/repositories/pull-request/[number]/route.ts",
+      "lines": 9,
+      "production": true
+    },
+    {
+      "file": "tests/auth-core.test.ts",
+      "lines": 9,
+      "production": false
+    },
+    {
+      "file": "src/app/api/ai/usage/route.ts",
+      "lines": 8,
+      "production": true
+    },
+    {
+      "file": "src/app/handlers/members.ts",
+      "lines": 8,
+      "production": true
+    },
+    {
+      "file": "src/server/ai/usageStore.ts",
+      "lines": 8,
+      "production": true
+    },
+    {
+      "file": "src/server/audit.ts",
+      "lines": 8,
+      "production": true
+    },
+    {
+      "file": "src/server/integrations/github/repository.ts",
+      "lines": 8,
+      "production": true
+    },
+    {
+      "file": "tests/opencode-client.test.ts",
+      "lines": 8,
+      "production": false
+    },
+    {
+      "file": "playwright.config.ts",
+      "lines": 7,
+      "production": false
+    },
+    {
+      "file": "postcss.config.mjs",
+      "lines": 7,
+      "production": false
+    },
+    {
+      "file": "scripts/check-seed-exports.ts",
+      "lines": 7,
+      "production": false
+    },
+    {
+      "file": "tests/ai-client.test.ts",
+      "lines": 7,
+      "production": false
+    },
+    {
+      "file": "tests/repository.test.ts",
+      "lines": 7,
+      "production": false
+    },
+    {
+      "file": "tests/runtime.test.ts",
+      "lines": 7,
+      "production": false
+    },
+    {
+      "file": "vitest.config.ts",
+      "lines": 7,
+      "production": false
+    },
+    {
+      "file": "metadata.json",
+      "lines": 6,
+      "production": false
+    },
+    {
+      "file": "src/server/errors.ts",
+      "lines": 6,
+      "production": true
+    },
+    {
+      "file": "tests/ai-usage.test.ts",
+      "lines": 6,
+      "production": false
+    },
+    {
+      "file": "tests/api-health.test.ts",
+      "lines": 6,
+      "production": false
+    },
+    {
+      "file": "tests/repository-sync.test.ts",
+      "lines": 6,
+      "production": false
+    },
+    {
+      "file": "src/app/page.tsx",
+      "lines": 5,
+      "production": true
+    },
+    {
+      "file": "src/server/ai/schemas.ts",
+      "lines": 5,
+      "production": true
+    },
+    {
+      "file": "tests/ai-usage-query.test.ts",
+      "lines": 5,
+      "production": false
+    },
+    {
+      "file": "tests/audit.test.ts",
+      "lines": 5,
+      "production": false
+    },
+    {
+      "file": "tests/health.test.ts",
+      "lines": 5,
+      "production": false
+    },
+    {
+      "file": "tests/workspace-persistence-hook.test.ts",
+      "lines": 5,
+      "production": false
+    },
+    {
+      "file": "src/components/SecondaryWorkbenchViews.tsx",
+      "lines": 4,
+      "production": true
+    },
+    {
+      "file": "src/server/ai/usage.ts",
+      "lines": 4,
+      "production": true
+    },
+    {
+      "file": "scripts/healthcheck.mjs",
+      "lines": 3,
+      "production": false
+    },
+    {
+      "file": "src/components/stage/StageGlanceHuds.tsx",
+      "lines": 3,
+      "production": true
+    },
+    {
+      "file": "tests/e2e/health.spec.ts",
+      "lines": 3,
+      "production": false
+    },
+    {
+      "file": "src/app/api/ai/issue-analysis/route.ts",
+      "lines": 1,
+      "production": true
+    }
+  ]
+}
