@@ -1328,8 +1328,6 @@ export const INITIAL_AI_AGENTS: AiAgentWorker[] = [
   },
 ];
 
-<<<<<<< HEAD
-=======
 export const GOAL_MONTH_OPTIONS = [
   { key: '2026-12', label: '2026年12月 (本月)' },
   { key: '2027-01', label: '2027年01月 (下月规划)' },
@@ -1348,7 +1346,6 @@ export const GOAL_PROBATION_OPTIONS = [
   { key: 'PROB-M3', label: '试用期 M3 · 沉淀复用与转正答辩' },
 ] as const;
 
->>>>>>> eaa9988 (chore(trellis): initialize Trellis workflow with M1-M7 milestone plans; restore initial FDE seed state)
 export const INITIAL_WORK_GOALS: WorkGoal[] = [
   // 2026-12 月度核心目标
   {
@@ -1756,8 +1753,6 @@ export const INITIAL_WORK_GOALS: WorkGoal[] = [
   },
 ];
 
-<<<<<<< HEAD
-=======
 export const KNOWLEDGE_CATEGORIES: KnowledgeCategoryMeta[] = [
   {
     id: '业务',
@@ -1914,7 +1909,6 @@ export const TRAINING_SYSTEM_TRACKS: TrainingTrack[] = [
   },
 ];
 
->>>>>>> eaa9988 (chore(trellis): initialize Trellis workflow with M1-M7 milestone plans; restore initial FDE seed state)
 export const INITIAL_MEMBER_DOSSIERS: MemberDossier[] = [
   {
     memberId: 'fde-cunzhong',
@@ -2426,8 +2420,6 @@ export const MOCK_AUTH_ACCOUNTS: AuthUser[] = [
   },
 ];
 
-<<<<<<< HEAD
-=======
 export const DEFAULT_USER_SETTINGS: UserSettings = {
   defaultView: 'cockpit',
   defaultPerspective: 'isometric',
@@ -2445,7 +2437,6 @@ export const DEFAULT_USER_SETTINGS: UserSettings = {
   mcpAutoApproveRead: true,
 };
 
->>>>>>> eaa9988 (chore(trellis): initialize Trellis workflow with M1-M7 milestone plans; restore initial FDE seed state)
 export const INITIAL_NOTIFICATIONS: AppNotification[] = [
   {
     id: 'notif-01',

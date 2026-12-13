@@ -492,6 +492,7 @@ export default function App() {
   }, [hydrateAuthenticatedSession]);
 
   const workspaceSnapshot = useMemo<WorkspaceCollections>(
+    () => ({
       projects,
       members,
       aiAgents,
