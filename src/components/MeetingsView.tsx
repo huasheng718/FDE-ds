@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type Dispatch, type SetStateAction } from 'react';
-import { CalendarDays, Mic, MicOff, Pencil, Plus, Square, Trash2, X } from 'lucide-react';
+import { Bold, CalendarDays, Heading2, List, Mic, MicOff, Pencil, Plus, Quote, Square, Trash2, X } from 'lucide-react';
 import type { FdeProject, FdeTask, MeetingRecord, MeetingType } from '../types/fde';
 import { meetingLabels, validMeetingSourceUrl } from '../types/meetings';
+import { formatMarkdownSelection, type MarkdownAction } from './meetingsMarkdown';
 
 interface Props { meetings: MeetingRecord[]; projects: FdeProject[]; tasks: FdeTask[]; setMeetings: Dispatch<SetStateAction<MeetingRecord[]>>; readOnly: boolean; }
 const field = 'mt-1 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base sm:text-sm';
@@ -27,6 +28,7 @@ export default function MeetingsView({ meetings, projects, tasks, readOnly, setM
   const streamRef = useRef<MediaStream | null>(null);
   const recognitionRef = useRef<{ start: () => void; stop: () => void; onresult: ((event: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onerror: ((event: { error: string }) => void) | null } | null>(null);
   const notesRef = useRef<HTMLTextAreaElement | null>(null);
+  const [recorderError, setRecorderError] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
   const initial = editing && editing !== 'new' ? editing : null;
   const now = new Date();
@@ -56,6 +58,14 @@ export default function MeetingsView({ meetings, projects, tasks, readOnly, setM
     const title = firstLine.slice(0, 150) || '未命名会议纪要';
     const record: MeetingRecord = { id: initial?.id ?? `meeting-${stamp}-${Math.random().toString(36).slice(2)}`, title, type, date: value('date') || draftDate || stamp.slice(0, 10), startTime: value('time') || undefined, durationMinutes: Number(value('duration')) || undefined, attendees: [...new Set(value('people').split(/[,，、;；]/).map(v => v.trim()).filter(Boolean))], source, sourceUrl, sourceFileName, notes, taskId: value('task') || undefined, projectId: value('project') || undefined, createdAt: initial?.createdAt ?? stamp, updatedAt: stamp };
     setMeetings(prev => [record, ...prev.filter(m => m.id !== record.id)]); setQuery(''); if (filter !== 'all') setFilter(record.type); dialog.current?.close(); setEditing(null);
+  }
+
+  function insertMarkdown(action: MarkdownAction) {
+    const editor = notesRef.current; if (!editor) return;
+    const start = editor.selectionStart; const end = editor.selectionEnd;
+    const formatted = formatMarkdownSelection(action, draftNotes.slice(start, end));
+    setDraftNotes(draftNotes.slice(0, start) + formatted.before + formatted.selectedText + formatted.after + draftNotes.slice(end));
+    requestAnimationFrame(() => { editor.focus(); editor.setSelectionRange(start + formatted.before.length, start + formatted.before.length + formatted.selectedText.length); });
   }
 
   async function startRecording() {
@@ -112,7 +122,7 @@ export default function MeetingsView({ meetings, projects, tasks, readOnly, setM
       <form onSubmit={submit} className='grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(18rem,1fr)]'>
         <div className='flex min-w-0 flex-col gap-3'>
           <div className='flex items-center justify-between'><div><h2 id='meeting-heading' className='text-lg font-semibold'>{initial ? '编辑纪要' : '新增纪要'}</h2><p className='mt-1 text-sm text-slate-600'>标题会从纪要正文第一行自动提取</p></div><button type='button' className={button} aria-label='关闭' onClick={() => dialog.current?.close()}><X size={18}/></button></div>
-          <label className='flex min-h-72 flex-1 flex-col text-sm font-medium'>会议纪要正文（Markdown，必填）<textarea ref={notesRef} required name='notes' rows={18} className={`${field} min-h-[24rem] flex-1 resize-y leading-7 font-mono`} value={draftNotes} onChange={event => setDraftNotes(event.target.value)} placeholder={'# 会议主题\n\n## 讨论要点\n- \n\n## 决议\n- \n\n## 行动项\n- 负责人：；截止日期：'}/></label>
+          <label className='flex min-h-72 flex-1 flex-col text-sm font-medium'>会议纪要正文（Markdown，必填）<div className='mt-1 flex flex-wrap gap-1 rounded-t-lg border border-b-0 border-slate-300 bg-slate-50 p-1' role='toolbar' aria-label='Markdown 格式工具'><button type='button' className={button} aria-label='二级标题' title='二级标题' onClick={() => insertMarkdown('heading')}><Heading2 size={17}/></button><button type='button' className={button} aria-label='粗体' title='粗体' onClick={() => insertMarkdown('bold')}><Bold size={17}/></button><button type='button' className={button} aria-label='无序列表' title='无序列表' onClick={() => insertMarkdown('list')}><List size={17}/></button><button type='button' className={button} aria-label='引用' title='引用' onClick={() => insertMarkdown('quote')}><Quote size={17}/></button><button type='button' className={button} aria-label='行内代码' title='行内代码' onClick={() => insertMarkdown('code')}><code className='font-mono text-xs'>`·`</code></button><button type='button' className={`${button} ml-auto`} onClick={() => insertMarkdown('heading')}>Markdown</button></div><textarea ref={notesRef} required name='notes' rows={18} className={`${field} min-h-[24rem] flex-1 resize-y leading-7 font-mono`} value={draftNotes} onChange={event => setDraftNotes(event.target.value)} placeholder={'# 会议主题\n\n## 讨论要点\n- \n\n## 决议\n- \n\n## 行动项\n- 负责人：；截止日期：'}/></label>
         </div>
         <aside className='min-w-0 rounded-xl border border-slate-200 bg-slate-50 p-4'>
           <h3 className='text-sm font-semibold text-slate-900'>导入与可选信息</h3>
