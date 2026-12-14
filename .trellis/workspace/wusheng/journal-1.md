@@ -783,3 +783,38 @@ M2-M7 核心交付完成：认证持久化、测试、GitHub同步与审计、Ge
 ### Next Steps
 
 - bootstrap-guidelines 为可选规范维护任务，不属于 M2-M7 目标
+
+
+## Session 23: 会议默认值、Markdown 与浏览器录音
+
+**Date**: 2026-12-14
+**Task**: 会议默认值、Markdown 与浏览器录音
+**Branch**: `main`
+
+### Summary
+
+新建纪要默认周会/手动来源/当地当天；正文为 Markdown 纯文本并首行生标题；支持浏览器 MediaRecorder、本机下载及可用时 Web Speech 实时写入，不上传音频
+
+### Main Changes
+
+- 新增日期筛选不变，录入缺省为周会、手动、今天
+- 增加直接录音、停止、试听和下载；浏览器支持时语音识别文本并入正文
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `4046b8e` | (see git log) |
+
+### Testing
+
+- [OK] npm test：27 files / 60 tests passed
+- [OK] npm run lint/build passed
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- 在支持的 Chromium 浏览器验收麦克风权限、实时识别和录音生命周期
