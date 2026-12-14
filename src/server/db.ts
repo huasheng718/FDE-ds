@@ -55,6 +55,10 @@ export function getDb(): DatabaseSync {
 
   const db = new DatabaseSync(dbPath);
   initSchema(db);
+  const meetingColumns = db.prepare('PRAGMA table_info(meetings)').all() as Array<{ name: string }>;
+  if (!meetingColumns.some((column) => column.name === 'source')) db.exec("ALTER TABLE meetings ADD COLUMN source TEXT NOT NULL DEFAULT 'manual'");
+  if (!meetingColumns.some((column) => column.name === 'source_url')) db.exec('ALTER TABLE meetings ADD COLUMN source_url TEXT');
+  if (!meetingColumns.some((column) => column.name === 'source_file_name')) db.exec('ALTER TABLE meetings ADD COLUMN source_file_name TEXT');
   const issueColumns = db.prepare('PRAGMA table_info(issues)').all() as Array<{ name: string }>;
   if (!issueColumns.some((column) => column.name === 'commit_sha')) db.exec('ALTER TABLE issues ADD COLUMN commit_sha TEXT');
   if (!issueColumns.some((column) => column.name === 'pr_number')) db.exec('ALTER TABLE issues ADD COLUMN pr_number INTEGER');

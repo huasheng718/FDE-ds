@@ -6,7 +6,7 @@ import { validMeetings, type MeetingRecord } from '../src/types/meetings';
 
 const base: MeetingRecord = {
   id: '1', title: '交付复盘', date: '2026-12-14', type: 'weekly',
-  attendees: ['甲', '乙'], notes: '安排回访', createdAt: '2026-12-14', updatedAt: '2026-12-14',
+  attendees: ['甲', '乙'], source: 'manual', notes: '安排回访', createdAt: '2026-12-14', updatedAt: '2026-12-14',
 };
 it('persists independent links, edits, and deletion in SQLite', () => {
   const db = new DatabaseSync(':memory:');

@@ -4,6 +4,8 @@ export const meetingLabels: Record<MeetingType, string> = {
   daily: '日站会', project: '项目会', weekly: '周会', other: '其他会议',
 };
 
+export type MeetingSource = 'manual' | 'ima' | 'dingtalk' | 'file';
+
 export interface MeetingRecord {
   id: string;
   title: string;
@@ -14,9 +16,16 @@ export interface MeetingRecord {
   projectId?: string;
   taskId?: string;
   attendees: string[];
+  source: MeetingSource;
+  sourceUrl?: string;
+  sourceFileName?: string;
   notes: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export function validMeetingSourceUrl(value: string): boolean {
+  try { const url = new URL(value); return url.protocol === 'https:' && /(^|\.)ima\.qq\.com$|(^|\.)meeting\.dingtalk\.com$|(^|\.)alidocs\.dingtalk\.com$/.test(url.hostname); } catch { return false; }
 }
 
 export function validMeetings(items: unknown[]): boolean {
@@ -34,6 +43,9 @@ export function validMeetings(items: unknown[]): boolean {
       (m.durationMinutes === undefined || (Number.isInteger(m.durationMinutes) && m.durationMinutes > 0 && m.durationMinutes <= 1440)) &&
       [m.projectId, m.taskId].every(id => id === undefined || typeof id === 'string') &&
       Array.isArray(m.attendees) && m.attendees.every(person => typeof person === 'string') &&
+      ['manual', 'ima', 'dingtalk', 'file'].includes(m.source ?? 'manual') &&
+      (m.sourceUrl === undefined || (typeof m.sourceUrl === 'string' && validMeetingSourceUrl(m.sourceUrl))) &&
+      (m.sourceFileName === undefined || typeof m.sourceFileName === 'string') &&
       [m.notes, m.createdAt, m.updatedAt].every(text => typeof text === 'string');
   });
 }
