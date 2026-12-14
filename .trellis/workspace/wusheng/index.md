@@ -8,7 +8,7 @@
 
 <!-- @@@auto:current-status -->
 - **Active File**: `journal-1.md`
-- **Total Sessions**: 23
+- **Total Sessions**: 24
 - **Last Active**: 2026-12-14
 <!-- @@@/auto:current-status -->
 
@@ -19,7 +19,7 @@
 <!-- @@@auto:active-documents -->
 | File | Lines | Status |
 |------|-------|--------|
-| `journal-1.md` | ~820 | Active |
+| `journal-1.md` | ~854 | Active |
 <!-- @@@/auto:active-documents -->
 
 ---
@@ -29,6 +29,7 @@
 <!-- @@@auto:session-history -->
 | # | Date | Title | Commits | Branch |
 |---|------|-------|---------|--------|
+| 24 | 2026-12-14 | 会议正文 Markdown 工具栏 | `1a6f083` | `main` |
 | 23 | 2026-12-14 | 会议默认值、Markdown 与浏览器录音 | `4046b8e` | `main` |
 | 22 | 2026-12-09 | M2-M7 全阶段最终验收 | `14e8db5`, 4c1f13, `20727b8` | `main` |
 | 21 | 2026-12-09 | 第十八轮：成员 handlers 抽取 | `14e8db5` | `main` |

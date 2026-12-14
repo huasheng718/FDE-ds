@@ -818,3 +818,37 @@ M2-M7 核心交付完成：认证持久化、测试、GitHub同步与审计、Ge
 ### Next Steps
 
 - 在支持的 Chromium 浏览器验收麦克风权限、实时识别和录音生命周期
+
+
+## Session 24: 会议正文 Markdown 工具栏
+
+**Date**: 2026-12-14
+**Task**: 会议正文 Markdown 工具栏
+**Branch**: `main`
+
+### Summary
+
+会议纪要正文增加 Markdown 格式工具栏，音频转写文本进入同一正文
+
+### Main Changes
+
+- 新增 Markdown 格式插入纯函数
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `1a6f083` | (see git log) |
+
+### Testing
+
+- [OK] npm test：28 files / 66 tests passed
+- [OK] lint/build passed
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- 浏览器验证工具栏焦点和麦克风行为
