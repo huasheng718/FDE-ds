@@ -495,6 +495,7 @@ export function PersonalSettingsModal({
                       <option value="tasks">任务</option>
                       <option value="goals">目标</option>
                       <option value="reports">日报</option>
+                      <option value="meetings">会议</option>
                       <option value="projects">项目</option>
                       <option value="knowledge">知识</option>
                       <option value="members">成员</option>

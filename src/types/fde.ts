@@ -6,6 +6,7 @@ export type WorkbenchView =
   | 'tasks'
   | 'goals'
   | 'reports'
+  | 'meetings'
   | 'projects'
   | 'knowledge'
   | 'members'
@@ -487,4 +488,5 @@ export interface RawRequirement {
 
 export * from './accounts';
 export * from './performance';
+export * from './meetings';
 export * from './context';

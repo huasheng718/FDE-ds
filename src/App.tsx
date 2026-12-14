@@ -15,6 +15,7 @@ import {
   ArrowDownWideNarrow,
   ArrowRightLeft,
   Award,
+  CalendarDays,
   Command,
   Search,
   Bell,
@@ -78,6 +79,7 @@ import {
   WorkGoal,
   WorkMode,
   WorkbenchView,
+  MeetingRecord,
 } from './types/fde';
 import type {
   NewRequirementPayload,
@@ -118,6 +120,7 @@ const DispatchModal = lazy(() =>
 const DailyReportModal = lazy(() =>
   import('./components/DailyReportModal').then((m) => ({ default: m.DailyReportModal })),
 );
+const MeetingsView = lazy(() => import('./components/MeetingsView'));
 const DailyReportsView = lazy(() =>
   import('./components/DailyReportsView').then((m) => ({
     default: m.DailyReportsView,
@@ -191,6 +194,7 @@ export default function App() {
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
   const [userSettings, setUserSettings] = useState<UserSettings>(DEFAULT_USER_SETTINGS);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const [meetings, setMeetings] = useState<MeetingRecord[]>([]);
 
   const [activeView, setActiveView] = useState<WorkbenchView>(DEFAULT_USER_SETTINGS.defaultView);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -457,6 +461,7 @@ export default function App() {
     setPerformanceRecords(ws.performanceRecords);
     setMemberDossiers(ws.memberDossiers);
     setNotifications(ws.notifications);
+    setMeetings(ws.meetings);
   }, []);
 
   const hydrateAuthenticatedSession = useCallback(async () => {
@@ -509,6 +514,7 @@ export default function App() {
       performanceRecords,
       memberDossiers,
       notifications,
+      meetings,
     }),
     [
       projects,
@@ -527,6 +533,7 @@ export default function App() {
       performanceRecords,
       memberDossiers,
       notifications,
+      meetings,
     ],
   );
 
@@ -2565,6 +2572,7 @@ export default function App() {
     { id: 'tasks', label: '任务', icon: ListTodo, count: tasks.length },
     { id: 'goals', label: '目标', icon: Target, count: workGoals.length },
     { id: 'reports', label: '日报', icon: FileText, count: dailyReports.length },
+    { id: 'meetings', label: '会议', icon: CalendarDays, count: meetings.length },
     { id: 'projects', label: '项目', icon: FolderKanban, count: projects.length },
     { id: 'knowledge', label: '知识', icon: BookOpen, count: totalKnowledgeDocs },
     {
@@ -2594,6 +2602,7 @@ export default function App() {
     tasks: '任务',
     goals: '目标',
     reports: '日报',
+    meetings: '会议',
     projects: '项目',
     knowledge: '知识',
     members: '成员',
@@ -3648,6 +3657,10 @@ export default function App() {
                 />
               )}
 
+              {activeView === 'meetings' && (
+                <MeetingsView meetings={meetings} projects={projects} tasks={tasks}
+                  readOnly={currentUser.role === 'bp_viewer'} setMeetings={setMeetings} />
+              )}
               {activeView === 'reports' && (
                 <DailyReportsView
                   reports={dailyReports}

@@ -30,6 +30,7 @@ function generateMcpToken(): string {
 }
 
 export function seedWorkspaceCollections(db: DatabaseSync): void {
+  db.exec('DELETE FROM meetings');
   writeProjects(db, INITIAL_PROJECTS);
   writeMembers(db, INITIAL_MEMBERS);
   writeAiAgents(db, INITIAL_AI_AGENTS);

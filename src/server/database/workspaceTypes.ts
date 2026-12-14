@@ -17,6 +17,7 @@ import type {
   UserSettings,
   VacantBpSlot,
   WorkGoal,
+  MeetingRecord,
 } from '../../types/fde';
 
 export interface WorkspaceCollections {
@@ -36,6 +37,7 @@ export interface WorkspaceCollections {
   performanceRecords: MonthlyPerformanceRecord[];
   memberDossiers: MemberDossier[];
   notifications: AppNotification[];
+  meetings: MeetingRecord[];
 }
 
 export const WORKSPACE_COLLECTION_KEYS = [
@@ -55,6 +57,7 @@ export const WORKSPACE_COLLECTION_KEYS = [
   'performanceRecords',
   'memberDossiers',
   'notifications',
+  'meetings',
 ] as const;
 
 export type WorkspaceCollectionKey = (typeof WORKSPACE_COLLECTION_KEYS)[number];

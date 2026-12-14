@@ -9,6 +9,8 @@ import {
 
 export const dynamic = 'force-dynamic';
 
+import { validMeetings } from '@/src/types/meetings';
+
 const ALLOWLIST = new Set<string>(WORKSPACE_COLLECTION_KEYS);
 
 export async function POST(req: NextRequest) {
@@ -49,6 +51,9 @@ export async function POST(req: NextRequest) {
           { error: `集合 ${key} 格式必须为数组` },
           { status: 400 },
         );
+      }
+      if (key === 'meetings' && !validMeetings(val)) {
+        return NextResponse.json({ error: '会议记录格式错误或编号重复' }, { status: 400 });
       }
       (sanitized as Record<string, unknown>)[key] = val;
     }

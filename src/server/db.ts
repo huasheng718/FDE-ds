@@ -2,6 +2,7 @@ import { seedWorkspaceCollections, seedUsersIfNeeded } from './database/seed';
 import { initSchema } from './database/schema';
 import { writeProjects, writeMembers, writeAiAgents, writeTasks, writeDailyReports, writeVacantBpSlots, writeKnowledgeLayers, writeDispatchLogs } from './database/writeOperations';
 import { writeWorkGoals, writeOkrNodes, writeProbationPlans, writeRequirements, writePerformanceRecords, writeMemberDossiers, writeNotifications } from './database/writePlanning';
+import { listMeetings, writeMeetings } from './database/writeMeetings';
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -394,6 +395,8 @@ export function getWorkspaceSnapshot(): WorkspaceCollections {
     crystalRecords: JSON.parse(String(r.crystal_records_json)),
   })) as MemberDossier[];
 
+  const meetings = listMeetings(db);
+
   const notifications = (
     db.prepare('SELECT * FROM notifications ORDER BY sort_order ASC').all() as Array<
       Record<string, unknown>
@@ -426,6 +429,7 @@ export function getWorkspaceSnapshot(): WorkspaceCollections {
     performanceRecords,
     memberDossiers,
     notifications,
+    meetings,
   };
 }
 export { recordIssueSyncEvent } from './audit';
@@ -483,6 +487,9 @@ export function commitWorkspaceCollections(
     }
     if (Array.isArray(collections.notifications)) {
       writeNotifications(db, collections.notifications);
+    }
+    if (Array.isArray(collections.meetings)) {
+      writeMeetings(db, collections.meetings);
     }
     db.exec('COMMIT');
   } catch (err) {
