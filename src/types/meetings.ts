@@ -46,6 +46,8 @@ export function validMeetings(items: unknown[]): boolean {
       ['manual', 'ima', 'dingtalk', 'file'].includes(m.source ?? 'manual') &&
       (m.sourceUrl === undefined || (typeof m.sourceUrl === 'string' && validMeetingSourceUrl(m.sourceUrl))) &&
       (m.sourceFileName === undefined || typeof m.sourceFileName === 'string') &&
-      [m.notes, m.createdAt, m.updatedAt].every(text => typeof text === 'string');
+      typeof m.notes === 'string' && !!m.notes.trim() && m.notes.length <= 200000 &&
+      m.attendees.length <= 100 && m.attendees.every(person => person.length <= 150) &&
+      [m.createdAt, m.updatedAt].every(text => typeof text === 'string');
   });
 }
