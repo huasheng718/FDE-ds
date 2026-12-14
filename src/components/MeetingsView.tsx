@@ -15,11 +15,12 @@ export default function MeetingsView({ meetings, projects, tasks, readOnly, setM
   const [filter, setFilter] = useState<MeetingType | 'all'>('all');
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState<MeetingRecord | 'new' | null>(null);
+  const [selectedSource, setSelectedSource] = useState<MeetingRecord['source']>('manual');
   const dialog = useRef<HTMLDialogElement>(null);
   const initial = editing && editing !== 'new' ? editing : null;
   const now = new Date();
   const today = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-  useEffect(() => { if (editing) dialog.current?.showModal(); }, [editing]);
+  useEffect(() => { if (editing) { setSelectedSource(initial?.source ?? 'manual'); dialog.current?.showModal(); } }, [editing]);
   const projectNames = useMemo(() => new Map(projects.map(p => [p.id, p.name])), [projects]);
   const taskNames = useMemo(() => new Map(tasks.map(t => [t.id, t.title])), [tasks]);
   const shown = useMemo(() => meetings.filter(m =>
@@ -30,15 +31,15 @@ export default function MeetingsView({ meetings, projects, tasks, readOnly, setM
     event.preventDefault(); if (readOnly) return;
     const form = new FormData(event.currentTarget); const value = (key: string) => String(form.get(key) ?? '').trim(); const stamp = new Date().toISOString();
     const type = value('type') as MeetingType;
-    const source = value('source') as MeetingRecord['source']; const sourceUrl = value('sourceUrl') || undefined;
+    const source = selectedSource; const sourceUrl = value('sourceUrl') || undefined;
     if (!type || !meetingLabels[type]) { window.alert('请选择会议类型'); return; }
     if (sourceUrl && !validMeetingSourceUrl(sourceUrl)) { window.alert('目前仅接受受支持的 IMA 或钉钉听记 HTTPS 记录链接；其他平台请导入文字文件或直接粘贴纪要。'); return; }
-    const file = form.get('transcriptFile'); const sourceFileName = file instanceof File && file.size > 0 ? file.name : initial?.sourceFileName;
+    const file = form.get('transcriptFile'); const sourceFileName = source === 'file' && file instanceof File && file.size > 0 ? file.name : source === 'file' ? initial?.sourceFileName : undefined;
     const notes = value('notes'); if (!notes) { window.alert('会议纪要不能为空，请粘贴或导入纪要内容。'); return; }
     const firstLine = notes.split(/\r?\n/).map(line => line.trim()).find(Boolean) || '';
     const title = firstLine.slice(0, 150) || '未命名会议纪要';
     const record: MeetingRecord = { id: initial?.id ?? `meeting-${stamp}-${Math.random().toString(36).slice(2)}`, title, type, date: value('date') || stamp.slice(0, 10), startTime: value('time') || undefined, durationMinutes: Number(value('duration')) || undefined, attendees: [...new Set(value('people').split(/[,，、;；]/).map(v => v.trim()).filter(Boolean))], source, sourceUrl, sourceFileName, notes, taskId: value('task') || undefined, projectId: value('project') || undefined, createdAt: initial?.createdAt ?? stamp, updatedAt: stamp };
-    setMeetings(prev => [record, ...prev.filter(m => m.id !== record.id)]); setQuery(''); if (filter !== 'all') setFilter(record.type); dialog.current?.close();
+    setMeetings(prev => [record, ...prev.filter(m => m.id !== record.id)]); setQuery(''); if (filter !== 'all') setFilter(record.type); dialog.current?.close(); setEditing(null);
   }
 
   async function importTextFile(event: ChangeEvent<HTMLInputElement>) {
@@ -46,9 +47,7 @@ export default function MeetingsView({ meetings, projects, tasks, readOnly, setM
     if (file.size > 5 * 1024 * 1024 || !/\.(txt|md|vtt|srt)$/i.test(file.name)) { window.alert('请上传不超过 5 MB 的 TXT、MD、VTT 或 SRT 会议文字文件。音频文件暂不支持直接转写。'); event.target.value = ''; return; }
     const text = await file.text(); const form = event.target.form; if (!form) return;
     const notes = form.elements.namedItem('notes') as HTMLTextAreaElement | null; if (notes) notes.value = text;
-    const source = form.elements.namedItem('source') as HTMLSelectElement | null; if (source) source.value = 'file';
-    const name = form.elements.namedItem('sourceFileName') as HTMLInputElement | null; if (name) name.value = file.name;
-    const url = form.elements.namedItem('sourceUrl') as HTMLInputElement | null; if (url) url.value = '';
+    setSelectedSource('file');
     event.target.value = '';
   }
 
@@ -70,9 +69,9 @@ export default function MeetingsView({ meetings, projects, tasks, readOnly, setM
           <h3 className='text-sm font-semibold text-slate-900'>导入与可选信息</h3>
           <div className='mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1'>
             <label className='text-sm'>会议类型（必填）<select required name='type' className={field} defaultValue={initial?.type ?? (filter === 'all' ? 'daily' : filter)}>{types.map(t => <option key={t} value={t}>{meetingLabels[t]}</option>)}</select></label>
-            <label className='text-sm'>粘贴或导入纪要文件<input type='file' name='transcriptFile' accept='.txt,.md,.vtt,.srt,text/plain,text/markdown,text/vtt,application/x-subrip' onChange={importTextFile} className={`${field} file:mr-2 file:border-0 file:bg-transparent file:text-sm`}/><span className='mt-1 block text-xs font-normal text-slate-600'>支持 TXT、MD、VTT、SRT，最大 5 MB。</span><input type='hidden' name='sourceFileName' defaultValue={initial?.sourceFileName}/></label>
-            <label className='text-sm'>纪要来源<select name='source' className={field} defaultValue={initial?.source ?? 'manual'}>{Object.entries(sourceLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
-            <label className='text-sm'>IMA / 钉钉听记链接<input type='url' name='sourceUrl' className={field} placeholder='可选，HTTPS 分享链接' defaultValue={initial?.sourceUrl}/><span className='mt-1 block text-xs font-normal text-slate-600'>保存链接供打开查看；不会自动同步第三方内容。</span></label>
+            <label className='text-sm'>纪要来源<select name='source' className={field} value={selectedSource} onChange={event => setSelectedSource(event.target.value as MeetingRecord['source'])}>{Object.entries(sourceLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
+            {selectedSource === 'file' && <label className='text-sm'>选择纪要文件<input type='file' name='transcriptFile' accept='.txt,.md,.vtt,.srt,text/plain,text/markdown,text/vtt,application/x-subrip' onChange={importTextFile} className={`${field} file:mr-2 file:border-0 file:bg-transparent file:text-sm`}/><span className='mt-1 block text-xs font-normal text-slate-600'>支持 TXT、MD、VTT、SRT，最大 5 MB。</span><input type='hidden' name='sourceFileName' value={initial?.sourceFileName ?? ''} readOnly/></label>}
+            {(selectedSource === 'ima' || selectedSource === 'dingtalk') && <label className='text-sm'>{selectedSource === 'ima' ? 'IMA 听记链接' : '钉钉听记链接'}<input type='url' name='sourceUrl' className={field} placeholder='粘贴 HTTPS 分享链接' defaultValue={initial?.source === selectedSource ? initial.sourceUrl : ''}/><span className='mt-1 block text-xs font-normal text-slate-600'>仅保存绑定链接，系统不会自动同步听记正文。</span></label>}
             <label className='text-sm'>会议日期（可选）<input type='date' name='date' className={field} defaultValue={initial?.date ?? today}/></label>
             <div className='grid grid-cols-2 gap-3'><label className='text-sm'>开始时间<input type='time' name='time' className={field} defaultValue={initial?.startTime}/></label><label className='text-sm'>时长（分钟）<input type='number' min={1} max={1440} name='duration' className={field} defaultValue={initial?.durationMinutes}/></label></div>
             <label className='text-sm'>参会人<input name='people' className={field} placeholder='可选，多人用顿号分隔' defaultValue={initial?.attendees.join('、')}/></label>
