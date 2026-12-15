@@ -46,7 +46,20 @@ export async function PATCH(req: NextRequest) {
     });
 
     return NextResponse.json({ user });
-  } catch {
+  } catch (err) {
+    const code = err instanceof Error ? err.message : 'PROFILE_ERROR';
+    if (code === 'INVALID_PHONE') {
+      return NextResponse.json({ error: '请输入有效的手机号' }, { status: 400 });
+    }
+    if (code === 'INVALID_EMAIL') {
+      return NextResponse.json({ error: '请输入有效的联系邮箱' }, { status: 400 });
+    }
+    if (code === 'PHONE_EXISTS') {
+      return NextResponse.json({ error: '该手机号已被其他账号占用' }, { status: 409 });
+    }
+    if (code === 'EMAIL_EXISTS') {
+      return NextResponse.json({ error: '该邮箱已被其他账号使用' }, { status: 409 });
+    }
     return NextResponse.json({ error: '个人资料保存失败' }, { status: 400 });
   }
 }
