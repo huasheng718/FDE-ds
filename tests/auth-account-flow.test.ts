@@ -2,12 +2,16 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import os from 'node:os';
 import path from 'node:path';
 import fs from 'node:fs';
+import { NextRequest } from 'next/server';
 import {
   authenticateUser,
+  claimAdminBootstrap,
+  getAuthFromRequest,
   listAdminAccounts,
-  preRegisterEmail,
+  preRegisterPhone,
   registerUser,
   reviewAccount,
+  updateAccountPhone,
 } from '../src/server/auth';
 import { getDb } from '../src/server/db';
 
@@ -31,66 +35,95 @@ afterEach(() => {
   fs.rmSync(tmpDir, { recursive: true, force: true });
 });
 
-describe('account registration / approval flow', () => {
-  it('turns an unregistered email into pending without issuing a session', () => {
-    const r = registerUser({
-      name: '张三',
-      email: 'zhangsan@x.com',
-      password: 'secret1',
-      department: '',
-      role: 'member',
-      workspaceName: '',
-      deviceLabel: 'test',
-    });
+function registerPhone(phone: string, overrides: Record<string, unknown> = {}) {
+  return registerUser({
+    name: '测试用户',
+    phone,
+    password: 'secret1',
+    department: '',
+    role: 'member',
+    workspaceName: '',
+    deviceLabel: 'test',
+    ...overrides,
+  });
+}
+
+describe('account registration / approval flow (phone identity)', () => {
+  it('turns an unregistered phone into pending without issuing a session', () => {
+    const r = registerPhone('13800138000');
     expect(r.status).toBe('pending');
     expect(r.token).toBeNull();
+    expect(r.user.phone).toBe('13800138000');
 
     const auth = authenticateUser({
-      email: 'zhangsan@x.com',
+      phone: '13800138000',
       password: 'secret1',
       deviceLabel: 'test',
     });
     expect(auth).toMatchObject({ error: 'PENDING_APPROVAL' });
   });
 
-  it('auto-binds and activates a pre-registered email with a session token', () => {
-    preRegisterEmail({ email: 'lisi@x.com', memberId: 'fde-lifu', role: 'member' });
-    const r = registerUser({
-      name: '李四',
+  it('auto-binds and activates a pre-registered phone with a session token', () => {
+    const accounts = preRegisterPhone({
+      phone: '+86 139-0013-9000',
       email: 'lisi@x.com',
-      password: 'secret1',
-      department: '',
+      memberId: 'fde-lifu',
       role: 'member',
-      workspaceName: '',
-      deviceLabel: 'test',
     });
+    const invite = accounts.find((a) => a.phone === '13900139000');
+    expect(invite).toMatchObject({
+      kind: 'invite',
+      status: 'invited',
+      phone: '13900139000',
+      email: 'lisi@x.com',
+    });
+
+    const r = registerPhone('13900139000', { name: '李四', email: 'LISI@x.com' });
     expect(r.status).toBe('active');
     expect(r.token).toBeTruthy();
     expect(r.user.memberId).toBe('fde-lifu');
+    expect(r.user.phone).toBe('13900139000');
 
     const auth = authenticateUser({
-      email: 'lisi@x.com',
+      phone: '+86 139 0013 9000',
       password: 'secret1',
       deviceLabel: 'test',
     });
     expect(auth).not.toHaveProperty('error');
+    if (!('error' in auth)) {
+      expect(auth.user.id).toBe(r.user.id);
+    }
+  });
+
+  it('allows optional contact email and stores none when omitted', () => {
+    const r = registerPhone('13500135000');
+    expect(r.status).toBe('pending');
+    expect(r.user.email).toBe('');
+
+    const account = listAdminAccounts().find((a) => a.id === r.user.id);
+    expect(account).toMatchObject({ kind: 'user', status: 'pending', phone: '13500135000' });
+    expect(account?.email).toBeUndefined();
+  });
+
+  it('rejects duplicate phone registration including +86 variants', () => {
+    preRegisterPhone({ phone: '13800138000' });
+    registerPhone('13800138000');
+    expect(() => registerPhone('+86 138 0013 8000')).toThrow('PHONE_EXISTS');
+  });
+
+  it('rejects invalid phone numbers and weak passwords', () => {
+    expect(() => registerPhone('12345678901')).toThrow('INVALID_PHONE');
+    expect(() => registerPhone('23800138000')).toThrow('INVALID_PHONE');
+    expect(() => registerPhone('13800138000', { password: '123' })).toThrow('WEAK_PASSWORD');
   });
 
   it('approves a pending account into an active login', () => {
-    const r = registerUser({
-      name: '王五',
-      email: 'wangwu@x.com',
-      password: 'secret1',
-      department: '',
-      role: 'member',
-      workspaceName: '',
-      deviceLabel: 'test',
-    });
+    const r = registerPhone('13700137000');
     expect(r.status).toBe('pending');
 
     reviewAccount(r.user.id, 'approve');
     const auth = authenticateUser({
-      email: 'wangwu@x.com',
+      phone: '13700137000',
       password: 'secret1',
       deviceLabel: 'test',
     });
@@ -98,18 +131,10 @@ describe('account registration / approval flow', () => {
   });
 
   it('rejects a pending account so it cannot log in', () => {
-    const r = registerUser({
-      name: '赵六',
-      email: 'zhaoliu@x.com',
-      password: 'secret1',
-      department: '',
-      role: 'member',
-      workspaceName: '',
-      deviceLabel: 'test',
-    });
+    const r = registerPhone('13600136000');
     reviewAccount(r.user.id, 'reject');
     const auth = authenticateUser({
-      email: 'zhaoliu@x.com',
+      phone: '13600136000',
       password: 'secret1',
       deviceLabel: 'test',
     });
@@ -117,16 +142,8 @@ describe('account registration / approval flow', () => {
   });
 
   it('disabling revokes all sessions immediately and blocks login', () => {
-    preRegisterEmail({ email: 'sunqi@x.com' });
-    const r = registerUser({
-      name: '孙七',
-      email: 'sunqi@x.com',
-      password: 'secret1',
-      department: '',
-      role: 'member',
-      workspaceName: '',
-      deviceLabel: 'test',
-    });
+    preRegisterPhone({ phone: '13400134000' });
+    const r = registerPhone('13400134000');
     expect(r.status).toBe('active');
     expect(r.token).toBeTruthy();
 
@@ -138,8 +155,14 @@ describe('account registration / approval flow', () => {
       .get(r.user.id) as { cnt: number };
     expect(Number(row.cnt)).toBe(0);
 
+    // 已签发的 token 立即失效
+    const request = new NextRequest('http://localhost/api/auth/session', {
+      headers: { authorization: `Bearer ${r.token}` },
+    });
+    expect(getAuthFromRequest(request)).toBeNull();
+
     const auth = authenticateUser({
-      email: 'sunqi@x.com',
+      phone: '13400134000',
       password: 'secret1',
       deviceLabel: 'test',
     });
@@ -147,44 +170,156 @@ describe('account registration / approval flow', () => {
   });
 
   it('restores a disabled account so it can log in again', () => {
-    preRegisterEmail({ email: 'zhouba@x.com' });
-    const r = registerUser({
-      name: '周八',
-      email: 'zhouba@x.com',
-      password: 'secret1',
-      department: '',
-      role: 'member',
-      workspaceName: '',
-      deviceLabel: 'test',
-    });
+    preRegisterPhone({ phone: '13300133000' });
+    const r = registerPhone('13300133000');
     reviewAccount(r.user.id, 'disable');
     expect(
-      authenticateUser({ email: 'zhouba@x.com', password: 'secret1', deviceLabel: 'test' }),
+      authenticateUser({ phone: '13300133000', password: 'secret1', deviceLabel: 'test' }),
     ).toMatchObject({ error: 'ACCOUNT_DISABLED' });
 
     reviewAccount(r.user.id, 'restore');
     expect(
-      authenticateUser({ email: 'zhouba@x.com', password: 'secret1', deviceLabel: 'test' }),
+      authenticateUser({ phone: '13300133000', password: 'secret1', deviceLabel: 'test' }),
     ).not.toHaveProperty('error');
   });
 
-  it('lists pre-registered invites and user accounts with their statuses', () => {
-    preRegisterEmail({ email: 'invited@x.com', role: 'bp_viewer' });
-    const pending = registerUser({
-      name: '吴九',
-      email: 'wujiu@x.com',
-      password: 'secret1',
-      department: '',
-      role: 'member',
-      workspaceName: '',
-      deviceLabel: 'test',
-    });
+  it('lists pre-registered invites and user accounts with phones and statuses', () => {
+    preRegisterPhone({ phone: '13200132000', role: 'bp_viewer' });
+    const pending = registerPhone('13100131000');
 
     const accounts = listAdminAccounts();
-    const invite = accounts.find((a) => a.email === 'invited@x.com');
+    const invite = accounts.find((a) => a.phone === '13200132000');
     const pendingRow = accounts.find((a) => a.id === pending.user.id);
 
     expect(invite).toMatchObject({ kind: 'invite', status: 'invited', role: 'bp_viewer' });
-    expect(pendingRow).toMatchObject({ kind: 'user', status: 'pending' });
+    expect(pendingRow).toMatchObject({
+      kind: 'user',
+      status: 'pending',
+      phone: '13100131000',
+    });
+  });
+
+  it('rejects pre-registering a phone that already has a user account', () => {
+    registerPhone('13000130000');
+    expect(() => preRegisterPhone({ phone: '13000130000' })).toThrow('PHONE_EXISTS');
+    expect(() => preRegisterPhone({ phone: '123' })).toThrow('INVALID_PHONE');
+  });
+
+  it('lets an admin backfill or change a login phone with normalization and uniqueness', () => {
+    preRegisterPhone({ phone: '13900139000' });
+    const r = registerPhone('13900139000');
+    expect(r.status).toBe('active');
+
+    const updated = updateAccountPhone(r.user.id, '+86 138-0013-8000');
+    expect(updated.find((a) => a.id === r.user.id)?.phone).toBe('13800138000');
+
+    expect(
+      authenticateUser({ phone: '13800138000', password: 'secret1', deviceLabel: 'test' }),
+    ).not.toHaveProperty('error');
+    expect(
+      authenticateUser({ phone: '13900139000', password: 'secret1', deviceLabel: 'test' }),
+    ).toMatchObject({ error: 'INVALID_CREDENTIALS' });
+
+    // 冲突与非法输入
+    const other = registerPhone('13700137000');
+    expect(() => updateAccountPhone(other.user.id, '13800138000')).toThrow('PHONE_EXISTS');
+    expect(() => updateAccountPhone(other.user.id, '12345')).toThrow('INVALID_PHONE');
+    expect(() => updateAccountPhone('not-a-user', '13600136000')).toThrow('USER_NOT_FOUND');
+  });
+
+  it('releases an old phone after the account changes phone so it can be pre-registered again', () => {
+    preRegisterPhone({ phone: '13900139000', email: 'old@x.com' });
+    const r = registerPhone('13900139000', { email: 'old@x.com' });
+    expect(r.status).toBe('active');
+
+    updateAccountPhone(r.user.id, '13800138000');
+    const accounts = preRegisterPhone({
+      phone: '13900139000',
+      email: 'new@x.com',
+      name: '新同事',
+    });
+    expect(
+      accounts.some((a) => a.kind === 'invite' && a.phone === '13900139000'),
+    ).toBe(true);
+  });
+
+  it('lets an admin set the phone on a pending invite so it auto-activates on register', () => {
+    const accounts = preRegisterPhone({ phone: '13000130000', name: '待注册' });
+    const invite = accounts.find((a) => a.kind === 'invite' && a.phone === '13000130000');
+    expect(invite).toBeTruthy();
+
+    updateAccountPhone(invite!.id, '+86 131-0013-1000');
+    const r = registerPhone('13100131000', { name: '待注册' });
+    expect(r.status).toBe('active');
+    expect(r.token).toBeTruthy();
+  });
+
+  it('still activates a legacy email-only invite when the registrant supplies that email', () => {
+    const db = getDb();
+    const now = new Date().toISOString();
+    db.prepare(`
+      INSERT INTO account_invites (
+        id, email, phone, name, member_id, role, role_label, department,
+        workspace_name, created_at, claimed_by_user_id
+      ) VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, NULL)
+    `).run(
+      'invite_legacy',
+      'legacy@x.com',
+      '旧邀请',
+      'fde-lifu',
+      'member',
+      'FDE 工程师',
+      'AI 项目组',
+      'FDE 核心交付工作区',
+      now,
+    );
+
+    const r = registerPhone('13200132000', { name: '旧邀请', email: 'legacy@x.com' });
+    expect(r.status).toBe('active');
+    expect(r.user.memberId).toBe('fde-lifu');
+
+    const invite = db
+      .prepare('SELECT phone, claimed_by_user_id FROM account_invites WHERE id = ?')
+      .get('invite_legacy') as { phone: string; claimed_by_user_id: string };
+    expect(invite.phone).toBe('13200132000');
+    expect(invite.claimed_by_user_id).toBe(r.user.id);
+  });
+
+  it('bootstraps the admin by phone and reuses the matching seeded account', () => {
+    const result = claimAdminBootstrap({
+      phone: '+86 139-0010-8821',
+      name: '明安',
+      password: 'admin123',
+      email: 'mingan@fde-ops.io',
+      deviceLabel: 'test',
+    });
+    expect(result.user.id).toBe('user-mingan');
+    expect(result.user.phone).toBe('13900108821');
+    expect(result.user.role).toBe('admin');
+
+    expect(
+      authenticateUser({ phone: '13900108821', password: 'admin123', deviceLabel: 'test' }),
+    ).not.toHaveProperty('error');
+    expect(() =>
+      claimAdminBootstrap({
+        phone: '13000130000',
+        password: 'admin123',
+        deviceLabel: 'test',
+      }),
+    ).toThrow('BOOTSTRAP_LOCKED');
+  });
+
+  it('bootstraps a brand-new admin phone without requiring an email', () => {
+    const result = claimAdminBootstrap({
+      phone: '13000130000',
+      name: '新管理员',
+      password: 'admin123',
+      deviceLabel: 'test',
+    });
+    expect(result.user.phone).toBe('13000130000');
+    expect(result.user.email).toBe('');
+    expect(
+      authenticateUser({ phone: '13000130000', password: 'admin123', deviceLabel: 'test' }),
+    ).not.toHaveProperty('error');
   });
 });

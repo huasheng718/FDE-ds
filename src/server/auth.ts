@@ -7,6 +7,7 @@ import { DEFAULT_USER_SETTINGS } from '../config/workspaceConfig';
 import { getUserSettings } from './userSettings';
 export { getUserSettings, saveUserSettings, rotateUserMcpToken, listDirectoryEmails } from './userSettings';
 import type { AccountStatus, AdminAccountItem, AuthUser, UserRole, UserSettings } from '../types/fde';
+import { isValidChinaMobile, normalizeChinaMobile } from '../utils/phone';
 
 export const SESSION_COOKIE_NAME = 'fde_session';
 const SESSION_TTL_DAYS = 7;
@@ -22,7 +23,7 @@ export interface SessionInfoItem {
 interface UserRow {
   id: string;
   name: string;
-  email: string;
+  email: string | null;
   password_hash: string | null;
   password_salt: string | null;
   role: string;
@@ -45,11 +46,24 @@ const ROLE_LABELS: Record<UserRole, string> = {
   bp_viewer: '业务方 / 需求提出人',
 };
 
+function normalizeRequiredPhone(raw: string | null | undefined): string {
+  const normalized = normalizeChinaMobile(raw ?? '');
+  if (!isValidChinaMobile(normalized)) throw new Error('INVALID_PHONE');
+  return normalized;
+}
+
+function normalizeOptionalEmail(raw: string | null | undefined): string | null {
+  const value = (raw ?? '').trim().toLowerCase();
+  if (!value) return null;
+  if (!value.includes('@')) throw new Error('INVALID_EMAIL');
+  return value;
+}
+
 function rowToAuthUser(row: UserRow): AuthUser {
   return {
     id: row.id,
     name: row.name,
-    email: row.email,
+    email: row.email ?? '',
     role: row.role as UserRole,
     roleLabel: row.role_label,
     memberId: row.member_id ?? undefined,
@@ -112,18 +126,17 @@ export function parseDeviceLabel(req: NextRequest): string {
 }
 
 export function claimAdminBootstrap(params: {
-  email: string;
+  phone: string;
   name?: string;
+  email?: string;
   password: string;
   deviceLabel: string;
 }): { user: AuthUser; settings: UserSettings; token: string } {
   if (!isBootstrapNeeded()) {
     throw new Error('BOOTSTRAP_LOCKED');
   }
-  const email = params.email.trim().toLowerCase();
-  if (!email || !email.includes('@')) {
-    throw new Error('INVALID_EMAIL');
-  }
+  const phone = normalizeRequiredPhone(params.phone);
+  const email = normalizeOptionalEmail(params.email);
   if (params.password.length < 6) {
     throw new Error('WEAK_PASSWORD');
   }
@@ -135,28 +148,42 @@ export function claimAdminBootstrap(params: {
   db.exec('BEGIN IMMEDIATE');
   let userRow: UserRow | undefined;
   try {
+    if (email) {
+      const emailTaken = db
+        .prepare('SELECT id FROM users WHERE email = ?')
+        .get(email) as { id: string } | undefined;
+      const phoneOwner = db
+        .prepare('SELECT id FROM users WHERE phone = ?')
+        .get(phone) as { id: string } | undefined;
+      if (emailTaken && (!phoneOwner || emailTaken.id !== phoneOwner.id)) {
+        throw new Error('EMAIL_EXISTS');
+      }
+    }
+
     const existing = db
-      .prepare('SELECT * FROM users WHERE email = ?')
-      .get(email) as unknown as UserRow | undefined;
+      .prepare('SELECT * FROM users WHERE phone = ?')
+      .get(phone) as unknown as UserRow | undefined;
 
     if (existing) {
       db.prepare(`
         UPDATE users
-        SET password_hash = ?, password_salt = ?, name = COALESCE(NULLIF(?, ''), name), role = 'admin', role_label = ?
+        SET password_hash = ?, password_salt = ?, name = COALESCE(NULLIF(?, ''), name),
+            email = COALESCE(?, email), role = 'admin', role_label = ?
         WHERE id = ?
-      `).run(hash, salt, params.name?.trim() ?? '', ROLE_LABELS.admin, existing.id);
+      `).run(hash, salt, params.name?.trim() ?? '', email, ROLE_LABELS.admin, existing.id);
       userRow = db
         .prepare('SELECT * FROM users WHERE id = ?')
         .get(existing.id) as unknown as UserRow;
     } else {
       const id = `user_${crypto.randomBytes(6).toString('hex')}`;
-      const displayName = params.name?.trim() || email.split('@')[0] || '管理员';
+      const displayName =
+        params.name?.trim() || (email ? email.split('@')[0] : '') || '管理员';
       db.prepare(`
         INSERT INTO users (
-          id, name, email, password_hash, password_salt, role, role_label,
+          id, name, email, phone, password_hash, password_salt, role, role_label,
           member_id, department, workspace_name, wecom_bound, avatar_color, created_at
-        ) VALUES (?, ?, ?, ?, ?, 'admin', ?, NULL, 'FDE 核心管理', 'FDE 核心交付工作区', 0, '#0f172a', ?)
-      `).run(id, displayName, email, hash, salt, ROLE_LABELS.admin, now);
+        ) VALUES (?, ?, ?, ?, ?, ?, 'admin', ?, NULL, 'FDE 核心管理', 'FDE 核心交付工作区', 0, '#0f172a', ?)
+      `).run(id, displayName, email, phone, hash, salt, ROLE_LABELS.admin, now);
       userRow = db.prepare('SELECT * FROM users WHERE id = ?').get(id) as unknown as UserRow;
     }
 
@@ -181,19 +208,19 @@ export type AuthFailureReason =
   | 'ACCOUNT_DISABLED';
 
 export function authenticateUser(params: {
-  email: string;
+  phone: string;
   password: string;
   deviceLabel: string;
 }):
   | { user: AuthUser; settings: UserSettings; token: string }
   | { error: AuthFailureReason } {
-  const email = params.email.trim().toLowerCase();
-  if (!email || !params.password) return { error: 'INVALID_CREDENTIALS' };
+  const phone = normalizeChinaMobile(params.phone ?? '');
+  if (!isValidChinaMobile(phone) || !params.password) return { error: 'INVALID_CREDENTIALS' };
 
   const db = getDb();
   const userRow = db
-    .prepare('SELECT * FROM users WHERE email = ?')
-    .get(email) as unknown as UserRow | undefined;
+    .prepare('SELECT * FROM users WHERE phone = ?')
+    .get(phone) as unknown as UserRow | undefined;
   if (!userRow) return { error: 'INVALID_CREDENTIALS' };
 
   const envPasscode = process.env.FDE_ADMIN_PASSCODE?.trim();
@@ -230,7 +257,8 @@ export function authenticateUser(params: {
 
 interface InviteRow {
   id: string;
-  email: string;
+  email: string | null;
+  phone: string | null;
   name: string | null;
   member_id: string | null;
   role: string;
@@ -243,7 +271,8 @@ interface InviteRow {
 
 export function registerUser(params: {
   name: string;
-  email: string;
+  phone: string;
+  email?: string;
   password: string;
   department: string;
   role: 'member' | 'bp_viewer';
@@ -251,37 +280,55 @@ export function registerUser(params: {
   deviceLabel: string;
 }): { user: AuthUser; settings: UserSettings; token: string | null; status: AccountStatus } {
   const name = params.name.trim();
-  const email = params.email.trim().toLowerCase();
-
-  if (!name || !email || !email.includes('@')) {
+  if (!name) {
     throw new Error('INVALID_INPUT');
   }
+  const phone = normalizeRequiredPhone(params.phone);
+  const email = normalizeOptionalEmail(params.email);
   if (params.password.length < 6) {
     throw new Error('WEAK_PASSWORD');
   }
 
   const db = getDb();
   const existing = db
-    .prepare('SELECT id FROM users WHERE email = ?')
-    .get(email) as { id: string } | undefined;
+    .prepare('SELECT id FROM users WHERE phone = ?')
+    .get(phone) as { id: string } | undefined;
   if (existing) {
-    throw new Error('EMAIL_EXISTS');
+    throw new Error('PHONE_EXISTS');
+  }
+  if (email) {
+    const emailTaken = db
+      .prepare('SELECT id FROM users WHERE email = ?')
+      .get(email) as { id: string } | undefined;
+    if (emailTaken) {
+      throw new Error('EMAIL_EXISTS');
+    }
   }
 
-  const invite = db
-    .prepare('SELECT * FROM account_invites WHERE email = ?')
-    .get(email) as unknown as InviteRow | undefined;
+  let invite = db
+    .prepare('SELECT * FROM account_invites WHERE phone = ? AND claimed_by_user_id IS NULL')
+    .get(phone) as unknown as InviteRow | undefined;
+  // 兼容旧的“按邮箱预登记、尚无手机号”的邀请
+  if (!invite && email) {
+    invite = db
+      .prepare(
+        "SELECT * FROM account_invites WHERE email = ? AND claimed_by_user_id IS NULL AND (phone IS NULL OR TRIM(phone) = '')",
+      )
+      .get(email) as unknown as InviteRow | undefined;
+  }
 
   const preRegistered = Boolean(invite);
   const formRole: UserRole = params.role === 'bp_viewer' ? 'bp_viewer' : 'member';
-  const role: UserRole = preRegistered && invite?.role
-    ? (invite.role as UserRole)
-    : formRole;
+  const inviteRole =
+    preRegistered && invite?.role && invite.role in ROLE_LABELS
+      ? (invite.role as UserRole)
+      : null;
+  const role: UserRole = inviteRole ?? formRole;
   const roleLabel = ROLE_LABELS[role];
   const memberId = preRegistered && invite?.member_id ? invite.member_id : null;
   const department = params.department.trim() || (preRegistered ? invite!.department : '') || 'AI 项目组';
   const workspaceName = params.workspaceName.trim() || (preRegistered ? invite!.workspace_name : '') || 'FDE 核心交付工作区';
-  const displayName = name || (preRegistered && invite?.name) || email.split('@')[0];
+  const displayName = name || (preRegistered && invite?.name) || (email ? email.split('@')[0] : phone);
   const status: AccountStatus = preRegistered ? 'active' : 'pending';
 
   const { salt, hash } = hashPassword(params.password);
@@ -292,13 +339,17 @@ export function registerUser(params: {
   try {
     db.prepare(`
       INSERT INTO users (
-        id, name, email, password_hash, password_salt, role, role_label,
+        id, name, email, phone, password_hash, password_salt, role, role_label,
         member_id, department, workspace_name, wecom_bound, avatar_color, status, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, '#1d4ed8', ?, ?)
-    `).run(id, displayName, email, hash, salt, role, roleLabel, memberId, department, workspaceName, status, now);
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, '#1d4ed8', ?, ?)
+    `).run(id, displayName, email, phone, hash, salt, role, roleLabel, memberId, department, workspaceName, status, now);
 
     if (invite) {
-      db.prepare('UPDATE account_invites SET claimed_by_user_id = ? WHERE id = ?').run(id, invite.id);
+      db.prepare(`
+        UPDATE account_invites
+        SET claimed_by_user_id = ?, phone = ?, email = COALESCE(?, email)
+        WHERE id = ?
+      `).run(id, phone, email, invite.id);
     }
     db.exec('COMMIT');
   } catch (err) {
@@ -484,7 +535,36 @@ export function updateUserProfileInDb(
     .get(userId) as unknown as UserRow | undefined;
   if (!existing) throw new Error('USER_NOT_FOUND');
 
-  const nextEmail = patch.email.trim().toLowerCase() || existing.email;
+  const providedEmail = (patch.email ?? '').trim().toLowerCase();
+  let nextEmail: string | null = existing.email;
+  if (providedEmail) {
+    if (!providedEmail.includes('@')) throw new Error('INVALID_EMAIL');
+    const emailTaken = db
+      .prepare('SELECT id FROM users WHERE email = ? AND id != ?')
+      .get(providedEmail, userId) as { id: string } | undefined;
+    if (emailTaken) throw new Error('EMAIL_EXISTS');
+    nextEmail = providedEmail;
+  }
+
+  let nextPhone: string | null = existing.phone;
+  if (patch.phone !== undefined) {
+    const rawPhone = patch.phone.trim();
+    if (rawPhone) {
+      const normalizedPhone = normalizeRequiredPhone(rawPhone);
+      if (normalizedPhone !== existing.phone) {
+        const phoneTaken = db
+          .prepare('SELECT id FROM users WHERE phone = ? AND id != ?')
+          .get(normalizedPhone, userId) as { id: string } | undefined;
+        if (phoneTaken) throw new Error('PHONE_EXISTS');
+        const inviteTaken = db
+          .prepare('SELECT id FROM account_invites WHERE phone = ? AND claimed_by_user_id IS NULL')
+          .get(normalizedPhone) as { id: string } | undefined;
+        if (inviteTaken) throw new Error('PHONE_EXISTS');
+      }
+      nextPhone = normalizedPhone;
+    }
+  }
+
   db.exec('BEGIN IMMEDIATE');
   try {
     db.prepare(`
@@ -498,7 +578,7 @@ export function updateUserProfileInDb(
       patch.department.trim() || existing.department,
       patch.workspaceName.trim() || existing.workspace_name,
       patch.wecomBound ? 1 : 0,
-      patch.phone ?? null,
+      nextPhone,
       patch.title ?? null,
       patch.bio ?? null,
       patch.avatarColor ?? existing.avatar_color ?? '#0f172a',
@@ -537,12 +617,13 @@ export function listAdminAccounts(): AdminAccountItem[] {
   const db = getDb();
   const userRows = db
     .prepare(
-      'SELECT id, name, email, role, role_label, department, member_id, status, created_at FROM users ORDER BY created_at ASC',
+      'SELECT id, name, email, phone, role, role_label, department, member_id, status, created_at FROM users ORDER BY created_at ASC',
     )
     .all() as Array<{
     id: string;
     name: string;
-    email: string;
+    email: string | null;
+    phone: string | null;
     role: string;
     role_label: string;
     department: string;
@@ -552,11 +633,12 @@ export function listAdminAccounts(): AdminAccountItem[] {
   }>;
   const inviteRows = db
     .prepare(
-      'SELECT id, email, name, role, role_label, department, member_id, created_at FROM account_invites WHERE claimed_by_user_id IS NULL ORDER BY created_at ASC',
+      'SELECT id, email, phone, name, role, role_label, department, member_id, created_at FROM account_invites WHERE claimed_by_user_id IS NULL ORDER BY created_at ASC',
     )
     .all() as Array<{
     id: string;
-    email: string;
+    email: string | null;
+    phone: string | null;
     name: string | null;
     role: string;
     role_label: string | null;
@@ -569,7 +651,8 @@ export function listAdminAccounts(): AdminAccountItem[] {
     id: r.id,
     kind: 'user',
     name: r.name,
-    email: r.email,
+    phone: r.phone ?? undefined,
+    email: r.email ?? undefined,
     role: r.role as UserRole,
     roleLabel: r.role_label,
     department: r.department,
@@ -581,8 +664,9 @@ export function listAdminAccounts(): AdminAccountItem[] {
   const invites: AdminAccountItem[] = inviteRows.map((r) => ({
     id: r.id,
     kind: 'invite',
-    name: r.name ?? r.email.split('@')[0],
-    email: r.email,
+    name: r.name ?? r.email?.split('@')[0] ?? r.phone ?? '待注册账号',
+    phone: r.phone ?? undefined,
+    email: r.email ?? undefined,
     role: (r.role || 'member') as UserRole,
     roleLabel: r.role_label || ROLE_LABELS[(r.role || 'member') as UserRole],
     department: r.department,
@@ -594,52 +678,149 @@ export function listAdminAccounts(): AdminAccountItem[] {
   return [...users, ...invites];
 }
 
-export function preRegisterEmail(params: {
-  email: string;
+export function preRegisterPhone(params: {
+  phone: string;
+  email?: string;
   name?: string;
   memberId?: string;
   role?: 'member' | 'bp_viewer';
   department?: string;
   workspaceName?: string;
 }): AdminAccountItem[] {
-  const email = params.email.trim().toLowerCase();
-  if (!email || !email.includes('@')) {
-    throw new Error('INVALID_EMAIL');
-  }
+  const phone = normalizeRequiredPhone(params.phone);
+  const email = normalizeOptionalEmail(params.email);
 
   const db = getDb();
   const existingUser = db
-    .prepare('SELECT id FROM users WHERE email = ?')
-    .get(email) as { id: string } | undefined;
+    .prepare('SELECT id FROM users WHERE phone = ?')
+    .get(phone) as { id: string } | undefined;
   if (existingUser) {
-    throw new Error('EMAIL_EXISTS');
+    throw new Error('PHONE_EXISTS');
+  }
+  if (email) {
+    const emailTaken = db
+      .prepare('SELECT id FROM users WHERE email = ?')
+      .get(email) as { id: string } | undefined;
+    if (emailTaken) {
+      throw new Error('EMAIL_EXISTS');
+    }
   }
 
   const role: UserRole = params.role === 'bp_viewer' ? 'bp_viewer' : 'member';
   const roleLabel = ROLE_LABELS[role];
   const name = params.name?.trim() || null;
   const memberId = params.memberId?.trim() || null;
-  const department = params.department?.trim() || 'AI 项目组';
-  const workspaceName = params.workspaceName?.trim() || 'FDE 核心交付工作区';
+  const department = params.department?.trim() || null;
+  const workspaceName = params.workspaceName?.trim() || null;
   const now = new Date().toISOString();
 
-  const existingInvite = db
-    .prepare('SELECT id FROM account_invites WHERE email = ?')
-    .get(email) as { id: string } | undefined;
+  let existingInvite = db
+    .prepare('SELECT id FROM account_invites WHERE phone = ? AND claimed_by_user_id IS NULL')
+    .get(phone) as { id: string } | undefined;
+  // 兼容旧的按邮箱预登记邀请：补上手机号后升级为手机号邀请
+  if (!existingInvite && email) {
+    existingInvite = db
+      .prepare(
+        "SELECT id FROM account_invites WHERE email = ? AND claimed_by_user_id IS NULL AND (phone IS NULL OR TRIM(phone) = '')",
+      )
+      .get(email) as { id: string } | undefined;
+  }
+  if (email) {
+    const emailOwner = db
+      .prepare('SELECT id FROM account_invites WHERE email = ? AND claimed_by_user_id IS NULL')
+      .get(email) as { id: string } | undefined;
+    if (emailOwner && emailOwner.id !== existingInvite?.id) {
+      throw new Error('EMAIL_EXISTS');
+    }
+  }
 
   if (existingInvite) {
     db.prepare(`
       UPDATE account_invites
-      SET name = ?, member_id = ?, role = ?, role_label = ?, department = ?, workspace_name = ?
+      SET phone = ?,
+          email = COALESCE(?, email),
+          name = COALESCE(?, name),
+          member_id = COALESCE(?, member_id),
+          role = ?,
+          role_label = ?,
+          department = COALESCE(?, department),
+          workspace_name = COALESCE(?, workspace_name)
       WHERE id = ?
-    `).run(name, memberId, role, roleLabel, department, workspaceName, existingInvite.id);
+    `).run(
+      phone,
+      email,
+      name,
+      memberId,
+      role,
+      roleLabel,
+      department,
+      workspaceName,
+      existingInvite.id,
+    );
   } else {
     const id = `invite_${crypto.randomBytes(6).toString('hex')}`;
     db.prepare(`
       INSERT INTO account_invites (
-        id, email, name, member_id, role, role_label, department, workspace_name, created_at, claimed_by_user_id
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
-    `).run(id, email, name, memberId, role, roleLabel, department, workspaceName, now);
+        id, email, phone, name, member_id, role, role_label, department,
+        workspace_name, created_at, claimed_by_user_id
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
+    `).run(
+      id,
+      email,
+      phone,
+      name,
+      memberId,
+      role,
+      roleLabel,
+      department ?? 'AI 项目组',
+      workspaceName ?? 'FDE 核心交付工作区',
+      now,
+    );
+  }
+
+  return listAdminAccounts();
+}
+
+/** 旧导出名保留为别名，实际按手机号预登记 */
+export const preRegisterEmail = preRegisterPhone;
+
+/**
+ * 管理员为已有账号补录或修改登录手机号。
+ * 既支持用户账号，也支持尚未注册的预登记邀请。
+ */
+export function updateAccountPhone(accountId: string, rawPhone: string): AdminAccountItem[] {
+  const phone = normalizeRequiredPhone(rawPhone);
+  const db = getDb();
+
+  const user = db
+    .prepare('SELECT id FROM users WHERE id = ?')
+    .get(accountId) as { id: string } | undefined;
+  const invite = user
+    ? undefined
+    : (db
+        .prepare('SELECT id FROM account_invites WHERE id = ?')
+        .get(accountId) as { id: string } | undefined);
+  if (!user && !invite) {
+    throw new Error('USER_NOT_FOUND');
+  }
+
+  const phoneOwner = db
+    .prepare('SELECT id FROM users WHERE phone = ?')
+    .get(phone) as { id: string } | undefined;
+  if (phoneOwner && phoneOwner.id !== user?.id) {
+    throw new Error('PHONE_EXISTS');
+  }
+  const inviteOwner = db
+    .prepare('SELECT id FROM account_invites WHERE phone = ? AND claimed_by_user_id IS NULL')
+    .get(phone) as { id: string } | undefined;
+  if (inviteOwner && inviteOwner.id !== invite?.id) {
+    throw new Error('PHONE_EXISTS');
+  }
+
+  if (user) {
+    db.prepare('UPDATE users SET phone = ? WHERE id = ?').run(phone, user.id);
+  } else if (invite) {
+    db.prepare('UPDATE account_invites SET phone = ? WHERE id = ?').run(phone, invite.id);
   }
 
   return listAdminAccounts();

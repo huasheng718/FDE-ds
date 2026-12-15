@@ -49,28 +49,38 @@ export function rotateUserMcpToken(userId: string): UserSettings {
 }
 
 
-export function listDirectoryEmails(): Array<{
+export interface DirectoryAccount {
   name: string;
-  email: string;
+  phone?: string;
+  email?: string;
   role: UserRole;
   roleLabel: string;
   department: string;
-}> {
+}
+
+export function listDirectoryAccounts(): DirectoryAccount[] {
   const db = getDb();
   const rows = db
-    .prepare("SELECT name, email, role, role_label, department FROM users WHERE COALESCE(status, 'active') = 'active' ORDER BY created_at ASC")
+    .prepare(
+      "SELECT name, phone, email, role, role_label, department FROM users WHERE COALESCE(status, 'active') = 'active' ORDER BY created_at ASC",
+    )
     .all() as Array<{
     name: string;
-    email: string;
+    phone: string | null;
+    email: string | null;
     role: string;
     role_label: string;
     department: string;
   }>;
   return rows.map((r) => ({
     name: r.name,
-    email: r.email,
+    phone: r.phone ?? undefined,
+    email: r.email ?? undefined,
     role: r.role as UserRole,
     roleLabel: r.role_label,
     department: r.department,
   }));
 }
+
+/** 旧导出名保留为别名；目录现在以手机号为主标识 */
+export const listDirectoryEmails = listDirectoryAccounts;

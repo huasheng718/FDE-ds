@@ -8,6 +8,7 @@ import {
   RefreshCw,
   RotateCcw,
   ShieldCheck,
+  Smartphone,
   UserCheck,
   UserPlus,
   UserX,
@@ -15,6 +16,11 @@ import {
 import type { AdminAccountItem, AdminAccountStatus } from '../types/fde';
 import type { AccountReviewAction } from '../utils/apiClient';
 import { apiClient } from '../utils/apiClient';
+import {
+  CHINA_MOBILE_HINT,
+  isValidChinaMobile,
+  normalizeChinaMobile,
+} from '../utils/phone';
 
 export interface MemberOption {
   id: string;
@@ -105,7 +111,8 @@ export function AccountApprovalPanel({
   const [notice, setNotice] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  // 管理员预登记邮箱表单
+  // 管理员预登记手机号表单
+  const [prePhone, setPrePhone] = useState('');
   const [preEmail, setPreEmail] = useState('');
   const [preName, setPreName] = useState('');
   const [preMemberId, setPreMemberId] = useState('');
@@ -113,6 +120,12 @@ export function AccountApprovalPanel({
   const [preDepartment, setPreDepartment] = useState('');
   const [preSubmitting, setPreSubmitting] = useState(false);
   const [preError, setPreError] = useState<string | null>(null);
+
+  // 管理员为已有账号补录 / 修改手机号
+  const [phoneEditId, setPhoneEditId] = useState<string | null>(null);
+  const [phoneDraft, setPhoneDraft] = useState('');
+  const [phoneError, setPhoneError] = useState<string | null>(null);
+  const [phoneSaving, setPhoneSaving] = useState(false);
 
   const loadAccounts = useCallback(async () => {
     setLoading(true);
@@ -163,18 +176,20 @@ export function AccountApprovalPanel({
   const handlePreRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     if (preSubmitting) return;
-    const email = preEmail.trim().toLowerCase();
-    if (!email || !email.includes('@')) {
-      setPreError('请输入有效的企业邮箱');
+    const phone = normalizeChinaMobile(prePhone);
+    if (!isValidChinaMobile(phone)) {
+      setPreError(`请输入有效的手机号（${CHINA_MOBILE_HINT}）`);
       return;
     }
+    const email = preEmail.trim().toLowerCase();
     setPreSubmitting(true);
     setPreError(null);
     setError(null);
     setNotice(null);
     try {
       const res = await apiClient.preRegisterAccount({
-        email,
+        phone,
+        email: email || undefined,
         name: preName.trim() || undefined,
         memberId: preMemberId || undefined,
         role: preRole,
@@ -185,7 +200,8 @@ export function AccountApprovalPanel({
       } else {
         await loadAccounts();
       }
-      setNotice(`已预登记 ${email}，本人注册后将自动激活`);
+      setNotice(`已预登记手机号 ${phone}，本人用该手机号注册后将自动激活`);
+      setPrePhone('');
       setPreEmail('');
       setPreName('');
       setPreMemberId('');
@@ -195,6 +211,52 @@ export function AccountApprovalPanel({
       setPreError(err instanceof Error ? err.message : '预登记失败');
     } finally {
       setPreSubmitting(false);
+    }
+  };
+
+  const handleStartPhoneEdit = (account: AdminAccountItem) => {
+    setPhoneEditId(account.id);
+    setPhoneDraft(account.phone ?? '');
+    setPhoneError(null);
+    setError(null);
+    setNotice(null);
+  };
+
+  const handleCancelPhoneEdit = () => {
+    setPhoneEditId(null);
+    setPhoneDraft('');
+    setPhoneError(null);
+  };
+
+  const handleSavePhone = async (account: AdminAccountItem) => {
+    if (phoneSaving) return;
+    const phone = normalizeChinaMobile(phoneDraft);
+    if (!isValidChinaMobile(phone)) {
+      setPhoneError(`请输入有效的手机号（${CHINA_MOBILE_HINT}）`);
+      return;
+    }
+    if (phone === account.phone) {
+      handleCancelPhoneEdit();
+      return;
+    }
+    setPhoneSaving(true);
+    setPhoneError(null);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await apiClient.updateAccountPhone(account.id, phone);
+      if (Array.isArray(res.accounts)) {
+        setAccounts(res.accounts);
+      } else {
+        await loadAccounts();
+      }
+      setNotice(`已更新 ${account.name} 的登录手机号为 ${phone}`);
+      setPhoneEditId(null);
+      setPhoneDraft('');
+    } catch (err) {
+      setPhoneError(err instanceof Error ? err.message : '保存手机号失败');
+    } finally {
+      setPhoneSaving(false);
     }
   };
 
@@ -213,7 +275,9 @@ export function AccountApprovalPanel({
       } else {
         await loadAccounts();
       }
-      setNotice(`${ACTION_DONE[action]} ${account.name}（${account.email}）的账号`);
+      setNotice(
+        `${ACTION_DONE[action]} ${account.name}（${account.phone || account.email || '未登记手机号'}）的账号`,
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : `${ACTION_LABEL[action]}失败`);
     } finally {
@@ -293,25 +357,48 @@ export function AccountApprovalPanel({
       >
         <div className="flex flex-wrap items-center gap-1.5 text-xs">
           <UserPlus className="w-3.5 h-3.5 text-blue-600" />
-          <span className="font-semibold text-slate-800">预登记邮箱</span>
+          <span className="font-semibold text-slate-800">预登记手机号</span>
           <span className="text-[11px] text-slate-500">
-            预登记后，本人用该邮箱注册即可自动激活账号，无需再审批
+            预登记后，本人用该手机号注册即可自动激活账号，无需再审批
           </span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5">
           <div>
             <label
+              htmlFor="account-pre-phone"
+              className="block text-[11px] font-medium text-slate-600 mb-1"
+            >
+              手机号 <span className="text-red-500">*</span>
+            </label>
+            <div className="relative">
+              <Smartphone className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <input
+                id="account-pre-phone"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                required
+                value={prePhone}
+                onChange={(e) => setPrePhone(e.target.value)}
+                placeholder="13800138000 或 +86 13800138000"
+                data-testid="account-preregister-phone"
+                className="w-full pl-8 pr-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600 font-mono-tabular"
+              />
+            </div>
+            <p className="mt-1 text-[10px] text-slate-400">大陆 11 位，可带 +86 前缀</p>
+          </div>
+          <div>
+            <label
               htmlFor="account-pre-email"
               className="block text-[11px] font-medium text-slate-600 mb-1"
             >
-              企业邮箱 <span className="text-red-500">*</span>
+              联系邮箱（选填）
             </label>
             <div className="relative">
               <Mail className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
               <input
                 id="account-pre-email"
                 type="email"
-                required
                 value={preEmail}
                 onChange={(e) => setPreEmail(e.target.value)}
                 placeholder="name@company.com"
@@ -360,7 +447,9 @@ export function AccountApprovalPanel({
               ))}
             </select>
           </div>
-          <div>
+        </div>
+        <div className="flex flex-wrap items-end gap-2.5">
+          <div className="min-w-[160px]">
             <label
               htmlFor="account-pre-role"
               className="block text-[11px] font-medium text-slate-600 mb-1"
@@ -378,8 +467,6 @@ export function AccountApprovalPanel({
               <option value="bp_viewer">业务方 / 需求提出人</option>
             </select>
           </div>
-        </div>
-        <div className="flex flex-wrap items-end gap-2.5">
           <div className="min-w-[180px] flex-1">
             <label
               htmlFor="account-pre-dept"
@@ -408,7 +495,7 @@ export function AccountApprovalPanel({
             ) : (
               <UserPlus className="w-3.5 h-3.5" />
             )}
-            <span>{preSubmitting ? '预登记中...' : '预登记邮箱'}</span>
+            <span>{preSubmitting ? '预登记中...' : '预登记手机号'}</span>
           </button>
         </div>
         {preError && (
@@ -436,7 +523,7 @@ export function AccountApprovalPanel({
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-semibold text-slate-500">
-                <th className="py-2 px-4">账号</th>
+                <th className="py-2 px-4">账号 / 手机号</th>
                 <th className="py-2 px-4">角色 / 部门</th>
                 <th className="py-2 px-4">状态</th>
                 <th className="py-2 px-4">注册时间</th>
@@ -471,9 +558,81 @@ export function AccountApprovalPanel({
                           </span>
                         )}
                       </div>
-                      <div className="text-[11px] text-slate-500 truncate max-w-[220px]">
-                        {account.email}
+                      <div className="mt-1 flex items-center gap-1.5 text-[11px]">
+                        <Smartphone className="w-3 h-3 text-slate-400 shrink-0" />
+                        {account.phone ? (
+                          <span
+                            className="font-mono-tabular font-medium text-slate-700"
+                            data-testid={`account-phone-${account.id}`}
+                          >
+                            {account.phone}
+                          </span>
+                        ) : (
+                          <span
+                            className="px-1 py-0.5 text-[10px] font-medium rounded bg-amber-50 text-amber-700 border border-amber-200"
+                            data-testid={`account-missing-phone-${account.id}`}
+                          >
+                            未登记手机号
+                          </span>
+                        )}
                       </div>
+                      {account.email && (
+                        <div className="mt-0.5 text-[11px] text-slate-400 truncate max-w-[240px]">
+                          邮箱：{account.email}
+                        </div>
+                      )}
+                      {phoneEditId === account.id && (
+                        <div
+                          className="mt-1.5 space-y-1"
+                          data-testid={`account-phone-form-${account.id}`}
+                        >
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <input
+                              id={`account-phone-input-${account.id}`}
+                              type="tel"
+                              inputMode="tel"
+                              autoComplete="tel"
+                              value={phoneDraft}
+                              onChange={(e) => setPhoneDraft(e.target.value)}
+                              placeholder="11 位手机号，可带 +86"
+                              data-testid={`account-phone-input-${account.id}`}
+                              className="w-[190px] px-2 py-1 text-[11px] bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600 font-mono-tabular"
+                            />
+                            <button
+                              type="button"
+                              disabled={phoneSaving}
+                              onClick={() => void handleSavePhone(account)}
+                              data-testid={`account-phone-save-${account.id}`}
+                              className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                            >
+                              {phoneSaving ? (
+                                <Loader2 className="w-3 h-3 animate-spin" />
+                              ) : (
+                                <Check className="w-3 h-3" />
+                              )}
+                              <span>保存</span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled={phoneSaving}
+                              onClick={handleCancelPhoneEdit}
+                              className="px-2 py-1 text-[11px] font-medium text-slate-500 hover:text-slate-800 cursor-pointer disabled:opacity-50"
+                            >
+                              取消
+                            </button>
+                          </div>
+                          <p className="text-[10px] text-slate-400">{CHINA_MOBILE_HINT}</p>
+                          {phoneError && (
+                            <div
+                              role="alert"
+                              data-testid={`account-phone-error-${account.id}`}
+                              className="text-[11px] text-red-600"
+                            >
+                              {phoneError}
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </td>
                     <td className="py-2.5 px-4">
                       <div className="text-slate-700">{account.roleLabel}</div>
@@ -496,7 +655,17 @@ export function AccountApprovalPanel({
                       {formatDate(account.createdAt)}
                     </td>
                     <td className="py-2.5 px-4 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1.5">
+                      <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                        <button
+                          type="button"
+                          data-testid={`account-edit-phone-${account.id}`}
+                          disabled={Boolean(busyId) || phoneSaving}
+                          onClick={() => handleStartPhoneEdit(account)}
+                          className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-slate-600 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                        >
+                          <Smartphone className="w-3 h-3" />
+                          <span>{account.phone ? '修改手机号' : '补录手机号'}</span>
+                        </button>
                         {account.status === 'pending' && (
                           <>
                             <button

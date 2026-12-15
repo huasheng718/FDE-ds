@@ -10,7 +10,8 @@ export interface AdminAccountItem {
   id: string;
   kind: 'user' | 'invite';
   name: string;
-  email: string;
+  phone?: string;
+  email?: string;
   role: UserRole;
   roleLabel: string;
   department: string;

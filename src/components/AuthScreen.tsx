@@ -8,10 +8,16 @@ import {
   Lock,
   Mail,
   ShieldCheck,
+  Smartphone,
   UserPlus,
 } from 'lucide-react';
 import { AuthUser, UserSettings } from '../types/fde';
 import { apiClient, DirectoryAccountItem } from '../utils/apiClient';
+import {
+  CHINA_MOBILE_HINT,
+  isValidChinaMobile,
+  normalizeChinaMobile,
+} from '../utils/phone';
 
 interface AuthScreenProps {
   needsBootstrap: boolean;
@@ -24,6 +30,8 @@ interface AuthScreenProps {
 
 type AuthTab = 'login' | 'register' | 'bootstrap';
 
+const INVALID_PHONE_MESSAGE = `请输入有效的手机号（${CHINA_MOBILE_HINT}）`;
+
 export function AuthScreen({
   needsBootstrap,
   directory,
@@ -32,32 +40,39 @@ export function AuthScreen({
   const [activeTab, setActiveTab] = useState<AuthTab>(
     needsBootstrap ? 'bootstrap' : 'login',
   );
-  const [email, setEmail] = useState(directory[0]?.email ?? 'chuke718@gmail.com');
+  const [phone, setPhone] = useState(directory[0]?.phone ?? '');
   const [password, setPassword] = useState('');
   const [authError, setAuthError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const [bootName, setBootName] = useState(directory[0]?.name ?? '楚客');
-  const [bootEmail, setBootEmail] = useState(directory[0]?.email ?? 'chuke718@gmail.com');
+  const [bootPhone, setBootPhone] = useState('');
+  const [bootEmail, setBootEmail] = useState(directory[0]?.email ?? '');
   const [bootPassword, setBootPassword] = useState('');
   const [bootConfirm, setBootConfirm] = useState('');
 
   const [regName, setRegName] = useState('');
+  const [regPhone, setRegPhone] = useState('');
   const [regEmail, setRegEmail] = useState('');
   const [regPassword, setRegPassword] = useState('');
   const [regDept, setRegDept] = useState('');
   const [regRole, setRegRole] = useState<'member' | 'bp_viewer'>('member');
   const [regWorkspace, setRegWorkspace] = useState('FDE 核心交付工作区');
   const [pendingApproval, setPendingApproval] = useState<{
-    email: string;
+    phone: string;
     message?: string;
   } | null>(null);
 
   const handleBootstrapSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError(null);
-    if (!bootEmail.trim() || bootPassword.length < 6) {
-      setAuthError('请输入有效邮箱并设置至少 6 位管理员密码');
+    const normalizedPhone = normalizeChinaMobile(bootPhone);
+    if (!isValidChinaMobile(normalizedPhone)) {
+      setAuthError(INVALID_PHONE_MESSAGE);
+      return;
+    }
+    if (bootPassword.length < 6) {
+      setAuthError('请设置至少 6 位管理员密码');
       return;
     }
     if (bootPassword !== bootConfirm) {
@@ -67,8 +82,9 @@ export function AuthScreen({
     setSubmitting(true);
     try {
       const res = await apiClient.bootstrapAdmin({
-        email: bootEmail.trim(),
-        name: bootName.trim(),
+        phone: normalizedPhone,
+        name: bootName.trim() || undefined,
+        email: bootEmail.trim() ? bootEmail.trim().toLowerCase() : undefined,
         password: bootPassword,
       });
       onAuthenticated({ user: res.user, settings: res.settings });
@@ -82,15 +98,19 @@ export function AuthScreen({
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError(null);
-    const trimmedEmail = email.trim().toLowerCase();
-    if (!trimmedEmail || !password) {
-      setAuthError('请输入工作邮箱与密码');
+    const normalizedPhone = normalizeChinaMobile(phone);
+    if (!normalizedPhone || !password) {
+      setAuthError('请输入手机号与密码');
+      return;
+    }
+    if (!isValidChinaMobile(normalizedPhone)) {
+      setAuthError(INVALID_PHONE_MESSAGE);
       return;
     }
     setSubmitting(true);
     try {
       const res = await apiClient.login({
-        email: trimmedEmail,
+        phone: normalizedPhone,
         password,
       });
       onAuthenticated({ user: res.user, settings: res.settings });
@@ -104,29 +124,38 @@ export function AuthScreen({
   const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError(null);
-    if (!regName.trim() || !regEmail.trim() || regPassword.length < 6) {
-      setAuthError('请填写姓名、邮箱并设置至少 6 位密码');
+    const normalizedPhone = normalizeChinaMobile(regPhone);
+    if (!regName.trim() || !regPassword) {
+      setAuthError('请填写姓名并设置登录密码');
+      return;
+    }
+    if (!isValidChinaMobile(normalizedPhone)) {
+      setAuthError(INVALID_PHONE_MESSAGE);
+      return;
+    }
+    if (regPassword.length < 6) {
+      setAuthError('密码长度至少为 6 位');
       return;
     }
     setSubmitting(true);
     try {
-      const trimmedRegEmail = regEmail.trim().toLowerCase();
       const res = await apiClient.register({
         name: regName.trim(),
-        email: trimmedRegEmail,
+        phone: normalizedPhone,
+        email: regEmail.trim() ? regEmail.trim().toLowerCase() : undefined,
         password: regPassword,
         department: regDept.trim() || 'AI 项目组',
         role: regRole,
         workspaceName: regWorkspace.trim() || 'FDE 核心交付工作区',
       });
       if (!res.pending && res.user && res.settings && res.token) {
-        // 预登记的团队邮箱自动激活，可直接进入工作台
+        // 预登记的团队手机号自动激活，可直接进入工作台
         onAuthenticated({ user: res.user, settings: res.settings });
         return;
       }
-      // 未登记邮箱仅提交注册申请，需等待管理员批准后才能登录
+      // 未登记手机号仅提交注册申请，需等待管理员批准后才能登录
       setPendingApproval({
-        email: res.user?.email ?? trimmedRegEmail,
+        phone: res.user?.phone ?? normalizedPhone,
         message: res.message ?? '注册申请已提交，请等待管理员审批后登录',
       });
       setRegPassword('');
@@ -150,21 +179,27 @@ export function AuthScreen({
         <div className="lg:col-span-5 bg-slate-900 text-white p-7 flex flex-col justify-between gap-6">
           <div>
             <h1 className="text-xl font-bold tracking-tight">FDE 工作台</h1>
+            <p className="mt-1.5 text-[11px] text-slate-400">
+              使用手机号登录，手机号即账号主标识
+            </p>
           </div>
 
           <div className="space-y-2.5" role="group" aria-label="团队成员目录">
             <div className="text-xs font-medium text-slate-400">团队账号目录</div>
-            {directory.map((acc) => (
+            {directory.map((acc, index) => (
               <button
-                key={acc.email}
+                key={acc.phone ?? acc.email ?? `${acc.name}-${index}`}
                 type="button"
                 data-testid={`directory-fill-${acc.role}`}
+                disabled={!acc.phone}
+                title={acc.phone ? '点击填入登录手机号' : '该账号尚未登记手机号'}
                 onClick={() => {
-                  setEmail(acc.email);
+                  if (!acc.phone) return;
+                  setPhone(acc.phone);
                   setAuthError(null);
                   if (activeTab === 'register') setActiveTab('login');
                 }}
-                className="w-full text-left p-3 bg-slate-800/70 hover:bg-slate-800 border border-slate-700/80 hover:border-blue-500/70 rounded-xl transition-colors cursor-pointer space-y-1"
+                className="w-full text-left p-3 bg-slate-800/70 hover:bg-slate-800 border border-slate-700/80 hover:border-blue-500/70 rounded-xl transition-colors cursor-pointer space-y-1 disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <span className="font-semibold text-white">{acc.name}</span>
@@ -173,7 +208,9 @@ export function AuthScreen({
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-2 text-[11px] text-slate-400">
-                  <span className="truncate">{acc.email}</span>
+                  <span className="truncate font-mono-tabular">
+                    {acc.phone ?? '未登记手机号'}
+                  </span>
                   <span className="shrink-0">{acc.department}</span>
                 </div>
               </button>
@@ -220,7 +257,7 @@ export function AuthScreen({
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              账号登录
+              手机号登录
             </button>
             <button
               type="button"
@@ -256,18 +293,43 @@ export function AuthScreen({
                   />
                 </div>
                 <div>
-                  <label htmlFor="boot-email" className="block font-medium text-slate-700 mb-1">
-                    管理员邮箱
+                  <label htmlFor="boot-phone" className="block font-medium text-slate-700 mb-1">
+                    管理员手机号 <span className="text-red-500">*</span>
                   </label>
-                  <input
-                    id="boot-email"
-                    type="email"
-                    required
-                    value={bootEmail}
-                    onChange={(e) => setBootEmail(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
-                  />
+                  <div className="relative">
+                    <Smartphone className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      id="boot-phone"
+                      type="tel"
+                      inputMode="tel"
+                      autoComplete="tel"
+                      required
+                      data-testid="auth-bootstrap-phone"
+                      value={bootPhone}
+                      onChange={(e) => setBootPhone(e.target.value)}
+                      placeholder="13800138000 或 +86 13800138000"
+                      className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600 font-mono-tabular"
+                    />
+                  </div>
+                  <p className="mt-1 text-[11px] text-slate-400">{CHINA_MOBILE_HINT}</p>
                 </div>
+              </div>
+
+              <div>
+                <label htmlFor="boot-email" className="block font-medium text-slate-700 mb-1">
+                  联系邮箱（选填）
+                </label>
+                <input
+                  id="boot-email"
+                  type="email"
+                  value={bootEmail}
+                  onChange={(e) => setBootEmail(e.target.value)}
+                  placeholder="name@company.com"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
+                />
+                <p className="mt-1 text-[11px] text-slate-400">
+                  邮箱仅作联系信息，不用于登录
+                </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -322,21 +384,25 @@ export function AuthScreen({
           {activeTab === 'login' && (
             <form onSubmit={handleLoginSubmit} className="space-y-4 text-xs">
               <div>
-                <label htmlFor="auth-email" className="block font-medium text-slate-700 mb-1">
-                  工作邮箱
+                <label htmlFor="auth-phone" className="block font-medium text-slate-700 mb-1">
+                  手机号
                 </label>
                 <div className="relative">
-                  <Mail className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Smartphone className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
-                    id="auth-email"
-                    type="email"
+                    id="auth-phone"
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
                     required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="name@company.com"
-                    className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
+                    data-testid="auth-login-phone"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="13800138000 或 +86 13800138000"
+                    className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600 font-mono-tabular"
                   />
                 </div>
+                <p className="mt-1 text-[11px] text-slate-400">{CHINA_MOBILE_HINT}</p>
               </div>
 
               <div>
@@ -391,7 +457,8 @@ export function AuthScreen({
                     <Clock className="w-3.5 h-3.5 shrink-0" />
                     <span>
                       请等待管理员批准，再使用{' '}
-                      <span className="font-medium">{pendingApproval.email}</span> 和密码登录。
+                      <span className="font-medium font-mono-tabular">{pendingApproval.phone}</span>{' '}
+                      和密码登录。
                     </span>
                   </div>
                 </div>
@@ -399,7 +466,7 @@ export function AuthScreen({
                   type="button"
                   data-testid="auth-register-back-login"
                   onClick={() => {
-                    setEmail(pendingApproval.email);
+                    setPhone(pendingApproval.phone);
                     setPassword('');
                     setAuthError(null);
                     setActiveTab('login');
@@ -426,7 +493,7 @@ export function AuthScreen({
                 <ShieldCheck className="w-3.5 h-3.5 mt-0.5 shrink-0 text-blue-600" />
                 <p>
                   <span className="font-semibold">提交申请，管理员批准后登录。</span>
-                  未批准前无法登录；已预登记的团队邮箱会自动激活。
+                  未批准前无法登录；已预登记的团队手机号会自动激活。手机号是账号主标识，邮箱仅作联系信息（选填）。
                 </p>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -445,35 +512,62 @@ export function AuthScreen({
                   />
                 </div>
                 <div>
-                  <label htmlFor="reg-email" className="block font-medium text-slate-700 mb-1">
-                    企业邮箱
+                  <label htmlFor="reg-phone" className="block font-medium text-slate-700 mb-1">
+                    手机号 <span className="text-red-500">*</span>
                   </label>
-                  <input
-                    id="reg-email"
-                    type="email"
-                    required
-                    value={regEmail}
-                    onChange={(e) => setRegEmail(e.target.value)}
-                    placeholder="name@company.com"
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
-                  />
+                  <div className="relative">
+                    <Smartphone className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      id="reg-phone"
+                      type="tel"
+                      inputMode="tel"
+                      autoComplete="tel"
+                      required
+                      data-testid="auth-register-phone"
+                      value={regPhone}
+                      onChange={(e) => setRegPhone(e.target.value)}
+                      placeholder="13800138000 或 +86 13800138000"
+                      className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600 font-mono-tabular"
+                    />
+                  </div>
+                  <p className="mt-1 text-[11px] text-slate-400">{CHINA_MOBILE_HINT}</p>
                 </div>
               </div>
 
-              <div>
-                <label htmlFor="reg-password" className="block font-medium text-slate-700 mb-1">
-                  登录密码（≥ 6 位）
-                </label>
-                <input
-                  id="reg-password"
-                  type="password"
-                  required
-                  minLength={6}
-                  value={regPassword}
-                  onChange={(e) => setRegPassword(e.target.value)}
-                  placeholder="设置密码"
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="reg-email" className="block font-medium text-slate-700 mb-1">
+                    联系邮箱（选填）
+                  </label>
+                  <div className="relative">
+                    <Mail className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      id="reg-email"
+                      type="email"
+                      value={regEmail}
+                      onChange={(e) => setRegEmail(e.target.value)}
+                      placeholder="name@company.com"
+                      data-testid="auth-register-email"
+                      className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
+                    />
+                  </div>
+                  <p className="mt-1 text-[11px] text-slate-400">不用于登录</p>
+                </div>
+                <div>
+                  <label htmlFor="reg-password" className="block font-medium text-slate-700 mb-1">
+                    登录密码（≥ 6 位）
+                  </label>
+                  <input
+                    id="reg-password"
+                    type="password"
+                    required
+                    minLength={6}
+                    value={regPassword}
+                    onChange={(e) => setRegPassword(e.target.value)}
+                    placeholder="设置密码"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -535,7 +629,7 @@ export function AuthScreen({
                 <span>{submitting ? '提交中...' : '提交申请'}</span>
               </button>
               <p className="text-center text-[11px] text-slate-400">
-                提交后需管理员批准，批准后使用邮箱和密码登录
+                提交后需管理员批准，批准后使用手机号和密码登录
               </p>
             </form>
             )

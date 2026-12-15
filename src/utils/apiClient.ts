@@ -19,7 +19,8 @@ export function getAuthToken(): string | null {
 
 export interface DirectoryAccountItem {
   name: string;
-  email: string;
+  phone?: string;
+  email?: string;
   role: UserRole;
   roleLabel: string;
   department: string;
@@ -53,7 +54,8 @@ export interface RegisterResponse {
 }
 
 export interface PreRegisterAccountPayload {
-  email: string;
+  phone: string;
+  email?: string;
   name?: string;
   memberId?: string;
   role?: 'member' | 'bp_viewer';
@@ -89,8 +91,9 @@ export const apiClient = {
   },
 
   async bootstrapAdmin(payload: {
-    email: string;
+    phone: string;
     name?: string;
+    email?: string;
     password: string;
   }): Promise<{ user: AuthUser; settings: UserSettings; token: string }> {
     const res = await apiFetch<{ user: AuthUser; settings: UserSettings; token: string }>(
@@ -102,7 +105,7 @@ export const apiClient = {
   },
 
   async login(payload: {
-    email: string;
+    phone: string;
     password: string;
   }): Promise<{ user: AuthUser; settings: UserSettings; token: string }> {
     const res = await apiFetch<{ user: AuthUser; settings: UserSettings; token: string }>(
@@ -115,7 +118,8 @@ export const apiClient = {
 
   async register(payload: {
     name: string;
-    email: string;
+    phone: string;
+    email?: string;
     password: string;
     department: string;
     role: 'member' | 'bp_viewer';
@@ -125,7 +129,7 @@ export const apiClient = {
       method: 'POST',
       body: JSON.stringify(payload),
     });
-    // 未登记邮箱仅提交注册申请，不创建登录会话；预登记邮箱会自动激活并返回 token
+    // 未登记手机号仅提交注册申请，不创建登录会话；预登记手机号会自动激活并返回 token
     if (res.token) {
       setAuthToken(res.token);
     }
@@ -152,6 +156,17 @@ export const apiClient = {
     return apiFetch<{ accounts: AdminAccountItem[] }>(
       `/api/auth/accounts/${encodeURIComponent(accountId)}`,
       { method: 'PATCH', body: JSON.stringify({ action }) },
+    );
+  },
+
+  /** 管理员为已有账号补录或修改登录手机号 */
+  updateAccountPhone(
+    accountId: string,
+    phone: string,
+  ): Promise<{ accounts: AdminAccountItem[] }> {
+    return apiFetch<{ accounts: AdminAccountItem[] }>(
+      `/api/auth/accounts/${encodeURIComponent(accountId)}`,
+      { method: 'PATCH', body: JSON.stringify({ phone }) },
     );
   },
 

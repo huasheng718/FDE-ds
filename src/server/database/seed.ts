@@ -24,6 +24,7 @@ import {
 } from '../../data/initialFdeState';
 import { writeIssues } from '../repositories/issuesRepository';
 import type { AuthUser, UserSettings } from '../../types/fde';
+import { isValidChinaMobile, normalizeChinaMobile } from '../../utils/phone';
 
 function generateMcpToken(): string {
   return `fde_pat_${crypto.randomBytes(16).toString('hex')}`;
@@ -68,17 +69,18 @@ export function seedUsersIfNeeded(db: DatabaseSync): void {
   const now = new Date().toISOString();
 
   MOCK_AUTH_ACCOUNTS.forEach((acc: AuthUser) => {
+    const normalizedPhone = acc.phone ? normalizeChinaMobile(acc.phone) : null;
     insertUser.run(
       acc.id,
       acc.name,
-      acc.email.toLowerCase(),
+      acc.email ? acc.email.toLowerCase() : null,
       acc.role,
       acc.roleLabel,
       acc.memberId ?? null,
       acc.department,
       acc.workspaceName,
       acc.wecomBound ? 1 : 0,
-      acc.phone ?? null,
+      normalizedPhone && isValidChinaMobile(normalizedPhone) ? normalizedPhone : null,
       acc.title ?? null,
       acc.bio ?? null,
       acc.avatarColor ?? '#0f172a',
