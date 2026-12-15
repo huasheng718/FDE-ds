@@ -6,7 +6,7 @@ import { getDb } from './db';
 import { DEFAULT_USER_SETTINGS } from '../config/workspaceConfig';
 import { getUserSettings } from './userSettings';
 export { getUserSettings, saveUserSettings, rotateUserMcpToken, listDirectoryEmails } from './userSettings';
-import type { AuthUser, UserRole, UserSettings } from '../types/fde';
+import type { AccountStatus, AdminAccountItem, AuthUser, UserRole, UserSettings } from '../types/fde';
 
 export const SESSION_COOKIE_NAME = 'fde_session';
 const SESSION_TTL_DAYS = 7;
@@ -35,6 +35,7 @@ interface UserRow {
   title: string | null;
   bio: string | null;
   avatar_color: string | null;
+  status: string;
 }
 
 const ROLE_LABELS: Record<UserRole, string> = {
@@ -59,6 +60,7 @@ function rowToAuthUser(row: UserRow): AuthUser {
     title: row.title ?? undefined,
     bio: row.bio ?? undefined,
     avatarColor: row.avatar_color ?? '#0f172a',
+    accountStatus: (row.status || 'active') as AccountStatus,
   };
 }
 
@@ -172,19 +174,27 @@ export function claimAdminBootstrap(params: {
   return { user: rowToAuthUser(userRow), settings, token };
 }
 
+export type AuthFailureReason =
+  | 'INVALID_CREDENTIALS'
+  | 'PENDING_APPROVAL'
+  | 'ACCOUNT_REJECTED'
+  | 'ACCOUNT_DISABLED';
+
 export function authenticateUser(params: {
   email: string;
   password: string;
   deviceLabel: string;
-}): { user: AuthUser; settings: UserSettings; token: string } | null {
+}):
+  | { user: AuthUser; settings: UserSettings; token: string }
+  | { error: AuthFailureReason } {
   const email = params.email.trim().toLowerCase();
-  if (!email || !params.password) return null;
+  if (!email || !params.password) return { error: 'INVALID_CREDENTIALS' };
 
   const db = getDb();
   const userRow = db
     .prepare('SELECT * FROM users WHERE email = ?')
     .get(email) as unknown as UserRow | undefined;
-  if (!userRow) return null;
+  if (!userRow) return { error: 'INVALID_CREDENTIALS' };
 
   const envPasscode = process.env.FDE_ADMIN_PASSCODE?.trim();
   const isAdminOrLead = userRow.role === 'admin' || userRow.role === 'lead';
@@ -206,11 +216,29 @@ export function authenticateUser(params: {
     );
   }
 
-  if (!verified) return null;
+  if (!verified) return { error: 'INVALID_CREDENTIALS' };
+
+  const status = (userRow.status || 'active') as AccountStatus;
+  if (status === 'pending') return { error: 'PENDING_APPROVAL' };
+  if (status === 'rejected') return { error: 'ACCOUNT_REJECTED' };
+  if (status === 'disabled') return { error: 'ACCOUNT_DISABLED' };
 
   const settings = getUserSettings(userRow.id);
   const { token } = createSession(userRow.id, params.deviceLabel);
   return { user: rowToAuthUser(userRow), settings, token };
+}
+
+interface InviteRow {
+  id: string;
+  email: string;
+  name: string | null;
+  member_id: string | null;
+  role: string;
+  role_label: string | null;
+  department: string;
+  workspace_name: string;
+  created_at: string;
+  claimed_by_user_id: string | null;
 }
 
 export function registerUser(params: {
@@ -221,11 +249,9 @@ export function registerUser(params: {
   role: 'member' | 'bp_viewer';
   workspaceName: string;
   deviceLabel: string;
-}): { user: AuthUser; settings: UserSettings; token: string } {
+}): { user: AuthUser; settings: UserSettings; token: string | null; status: AccountStatus } {
   const name = params.name.trim();
   const email = params.email.trim().toLowerCase();
-  const department = params.department.trim() || 'AI 项目组';
-  const workspaceName = params.workspaceName.trim() || 'FDE 核心交付工作区';
 
   if (!name || !email || !email.includes('@')) {
     throw new Error('INVALID_INPUT');
@@ -234,7 +260,6 @@ export function registerUser(params: {
     throw new Error('WEAK_PASSWORD');
   }
 
-  const safeRole: UserRole = params.role === 'bp_viewer' ? 'bp_viewer' : 'member';
   const db = getDb();
   const existing = db
     .prepare('SELECT id FROM users WHERE email = ?')
@@ -243,21 +268,48 @@ export function registerUser(params: {
     throw new Error('EMAIL_EXISTS');
   }
 
+  const invite = db
+    .prepare('SELECT * FROM account_invites WHERE email = ?')
+    .get(email) as unknown as InviteRow | undefined;
+
+  const preRegistered = Boolean(invite);
+  const formRole: UserRole = params.role === 'bp_viewer' ? 'bp_viewer' : 'member';
+  const role: UserRole = preRegistered && invite?.role
+    ? (invite.role as UserRole)
+    : formRole;
+  const roleLabel = ROLE_LABELS[role];
+  const memberId = preRegistered && invite?.member_id ? invite.member_id : null;
+  const department = params.department.trim() || (preRegistered ? invite!.department : '') || 'AI 项目组';
+  const workspaceName = params.workspaceName.trim() || (preRegistered ? invite!.workspace_name : '') || 'FDE 核心交付工作区';
+  const displayName = name || (preRegistered && invite?.name) || email.split('@')[0];
+  const status: AccountStatus = preRegistered ? 'active' : 'pending';
+
   const { salt, hash } = hashPassword(params.password);
   const id = `user_${crypto.randomBytes(6).toString('hex')}`;
   const now = new Date().toISOString();
 
-  db.prepare(`
-    INSERT INTO users (
-      id, name, email, password_hash, password_salt, role, role_label,
-      member_id, department, workspace_name, wecom_bound, avatar_color, created_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, 0, '#1d4ed8', ?)
-  `).run(id, name, email, hash, salt, safeRole, ROLE_LABELS[safeRole], department, workspaceName, now);
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    db.prepare(`
+      INSERT INTO users (
+        id, name, email, password_hash, password_salt, role, role_label,
+        member_id, department, workspace_name, wecom_bound, avatar_color, status, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, '#1d4ed8', ?, ?)
+    `).run(id, displayName, email, hash, salt, role, roleLabel, memberId, department, workspaceName, status, now);
+
+    if (invite) {
+      db.prepare('UPDATE account_invites SET claimed_by_user_id = ? WHERE id = ?').run(id, invite.id);
+    }
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
 
   const userRow = db.prepare('SELECT * FROM users WHERE id = ?').get(id) as unknown as UserRow;
   const settings = getUserSettings(id);
-  const { token } = createSession(id, params.deviceLabel);
-  return { user: rowToAuthUser(userRow), settings, token };
+  const token = status === 'active' ? createSession(id, params.deviceLabel).token : null;
+  return { user: rowToAuthUser(userRow), settings, token, status };
 }
 
 export function getAuthFromRequest(
@@ -306,6 +358,11 @@ export function getAuthFromRequest(
     .prepare('SELECT * FROM users WHERE id = ?')
     .get(sessRow.user_id) as unknown as UserRow | undefined;
   if (!userRow) return null;
+
+  if ((userRow.status || 'active') !== 'active') {
+    db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(tokenHash);
+    return null;
+  }
 
   db.prepare('UPDATE sessions SET last_active_at = ? WHERE token_hash = ?').run(
     new Date().toISOString(),
@@ -474,6 +531,154 @@ export function updateUserProfileInDb(
 
   const updated = db.prepare('SELECT * FROM users WHERE id = ?').get(userId) as unknown as UserRow;
   return rowToAuthUser(updated);
+}
+
+export function listAdminAccounts(): AdminAccountItem[] {
+  const db = getDb();
+  const userRows = db
+    .prepare(
+      'SELECT id, name, email, role, role_label, department, member_id, status, created_at FROM users ORDER BY created_at ASC',
+    )
+    .all() as Array<{
+    id: string;
+    name: string;
+    email: string;
+    role: string;
+    role_label: string;
+    department: string;
+    member_id: string | null;
+    status: string;
+    created_at: string;
+  }>;
+  const inviteRows = db
+    .prepare(
+      'SELECT id, email, name, role, role_label, department, member_id, created_at FROM account_invites WHERE claimed_by_user_id IS NULL ORDER BY created_at ASC',
+    )
+    .all() as Array<{
+    id: string;
+    email: string;
+    name: string | null;
+    role: string;
+    role_label: string | null;
+    department: string;
+    member_id: string | null;
+    created_at: string;
+  }>;
+
+  const users: AdminAccountItem[] = userRows.map((r) => ({
+    id: r.id,
+    kind: 'user',
+    name: r.name,
+    email: r.email,
+    role: r.role as UserRole,
+    roleLabel: r.role_label,
+    department: r.department,
+    memberId: r.member_id ?? undefined,
+    status: (r.status || 'active') as AccountStatus,
+    createdAt: r.created_at,
+  }));
+
+  const invites: AdminAccountItem[] = inviteRows.map((r) => ({
+    id: r.id,
+    kind: 'invite',
+    name: r.name ?? r.email.split('@')[0],
+    email: r.email,
+    role: (r.role || 'member') as UserRole,
+    roleLabel: r.role_label || ROLE_LABELS[(r.role || 'member') as UserRole],
+    department: r.department,
+    memberId: r.member_id ?? undefined,
+    status: 'invited',
+    createdAt: r.created_at,
+  }));
+
+  return [...users, ...invites];
+}
+
+export function preRegisterEmail(params: {
+  email: string;
+  name?: string;
+  memberId?: string;
+  role?: 'member' | 'bp_viewer';
+  department?: string;
+  workspaceName?: string;
+}): AdminAccountItem[] {
+  const email = params.email.trim().toLowerCase();
+  if (!email || !email.includes('@')) {
+    throw new Error('INVALID_EMAIL');
+  }
+
+  const db = getDb();
+  const existingUser = db
+    .prepare('SELECT id FROM users WHERE email = ?')
+    .get(email) as { id: string } | undefined;
+  if (existingUser) {
+    throw new Error('EMAIL_EXISTS');
+  }
+
+  const role: UserRole = params.role === 'bp_viewer' ? 'bp_viewer' : 'member';
+  const roleLabel = ROLE_LABELS[role];
+  const name = params.name?.trim() || null;
+  const memberId = params.memberId?.trim() || null;
+  const department = params.department?.trim() || 'AI 项目组';
+  const workspaceName = params.workspaceName?.trim() || 'FDE 核心交付工作区';
+  const now = new Date().toISOString();
+
+  const existingInvite = db
+    .prepare('SELECT id FROM account_invites WHERE email = ?')
+    .get(email) as { id: string } | undefined;
+
+  if (existingInvite) {
+    db.prepare(`
+      UPDATE account_invites
+      SET name = ?, member_id = ?, role = ?, role_label = ?, department = ?, workspace_name = ?
+      WHERE id = ?
+    `).run(name, memberId, role, roleLabel, department, workspaceName, existingInvite.id);
+  } else {
+    const id = `invite_${crypto.randomBytes(6).toString('hex')}`;
+    db.prepare(`
+      INSERT INTO account_invites (
+        id, email, name, member_id, role, role_label, department, workspace_name, created_at, claimed_by_user_id
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
+    `).run(id, email, name, memberId, role, roleLabel, department, workspaceName, now);
+  }
+
+  return listAdminAccounts();
+}
+
+export function reviewAccount(
+  userId: string,
+  action: 'approve' | 'reject' | 'disable' | 'restore',
+): AdminAccountItem[] {
+  const db = getDb();
+  const userRow = db
+    .prepare('SELECT id FROM users WHERE id = ?')
+    .get(userId) as { id: string } | undefined;
+  if (!userRow) {
+    throw new Error('USER_NOT_FOUND');
+  }
+
+  const nextStatus: AccountStatus =
+    action === 'approve'
+      ? 'active'
+      : action === 'reject'
+        ? 'rejected'
+        : action === 'disable'
+          ? 'disabled'
+          : 'active';
+
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    db.prepare('UPDATE users SET status = ? WHERE id = ?').run(nextStatus, userId);
+    if (nextStatus === 'disabled') {
+      db.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId);
+    }
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+
+  return listAdminAccounts();
 }
 
 function sessionCookieAttributes(req: NextRequest, maxAge = SESSION_TTL_DAYS * 24 * 60 * 60): string[] {

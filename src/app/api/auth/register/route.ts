@@ -28,12 +28,24 @@ export async function POST(req: NextRequest) {
       deviceLabel: parseDeviceLabel(req),
     });
 
+    if (result.status === 'pending') {
+      return NextResponse.json({
+        pending: true,
+        status: 'pending',
+        message: '注册申请已提交，请等待管理员审批后登录',
+        user: result.user,
+        settings: result.settings,
+      });
+    }
+
     const res = NextResponse.json({
+      pending: false,
+      status: 'active',
       user: result.user,
       settings: result.settings,
       token: result.token,
     });
-    attachSessionCookie(res, result.token, req);
+    attachSessionCookie(res, result.token as string, req);
     return res;
   } catch (err) {
     const code = err instanceof Error ? err.message : 'REGISTER_ERROR';

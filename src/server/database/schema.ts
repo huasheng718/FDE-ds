@@ -26,6 +26,7 @@ export function initSchema(db: DatabaseSync): void {
       title TEXT,
       bio TEXT,
       avatar_color TEXT,
+      status TEXT NOT NULL DEFAULT 'active',
       created_at TEXT NOT NULL
     );
 
@@ -45,6 +46,19 @@ export function initSchema(db: DatabaseSync): void {
       data_json TEXT NOT NULL,
       updated_at TEXT NOT NULL,
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS account_invites (
+      id TEXT PRIMARY KEY,
+      email TEXT NOT NULL UNIQUE,
+      name TEXT,
+      member_id TEXT,
+      role TEXT NOT NULL DEFAULT 'member',
+      role_label TEXT,
+      department TEXT NOT NULL DEFAULT 'AI 项目组',
+      workspace_name TEXT NOT NULL DEFAULT 'FDE 核心交付工作区',
+      created_at TEXT NOT NULL,
+      claimed_by_user_id TEXT
     );
 
     CREATE TABLE IF NOT EXISTS projects (

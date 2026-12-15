@@ -2,6 +2,23 @@ import type { PerspectiveMode, SelectedEntity, TaskPriority, WorkbenchView } fro
 
 export type UserRole = 'admin' | 'lead' | 'member' | 'bp_viewer';
 
+export type AccountStatus = 'active' | 'pending' | 'rejected' | 'disabled';
+
+export type AdminAccountStatus = AccountStatus | 'invited';
+
+export interface AdminAccountItem {
+  id: string;
+  kind: 'user' | 'invite';
+  name: string;
+  email: string;
+  role: UserRole;
+  roleLabel: string;
+  department: string;
+  memberId?: string;
+  status: AdminAccountStatus;
+  createdAt: string;
+}
+
 export interface AuthUser {
   id: string;
   name: string;
@@ -16,6 +33,7 @@ export interface AuthUser {
   title?: string;
   bio?: string;
   avatarColor?: string;
+  accountStatus?: AccountStatus;
 }
 
 export type AiReportStyle = 'concise' | 'detailed' | 'executive';

@@ -62,6 +62,8 @@ export function getDb(): DatabaseSync {
   const issueColumns = db.prepare('PRAGMA table_info(issues)').all() as Array<{ name: string }>;
   if (!issueColumns.some((column) => column.name === 'commit_sha')) db.exec('ALTER TABLE issues ADD COLUMN commit_sha TEXT');
   if (!issueColumns.some((column) => column.name === 'pr_number')) db.exec('ALTER TABLE issues ADD COLUMN pr_number INTEGER');
+  const userColumns = db.prepare('PRAGMA table_info(users)').all() as Array<{ name: string }>;
+  if (!userColumns.some((column) => column.name === 'status')) db.exec("ALTER TABLE users ADD COLUMN status TEXT NOT NULL DEFAULT 'active'");
 
   const seededRow = db
     .prepare("SELECT value FROM app_meta WHERE key = 'seeded_v1'")

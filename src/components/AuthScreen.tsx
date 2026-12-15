@@ -3,6 +3,8 @@
 import React, { useState } from 'react';
 import {
   ArrowRight,
+  CheckCircle2,
+  Clock,
   Lock,
   Mail,
   ShieldCheck,
@@ -46,6 +48,10 @@ export function AuthScreen({
   const [regDept, setRegDept] = useState('');
   const [regRole, setRegRole] = useState<'member' | 'bp_viewer'>('member');
   const [regWorkspace, setRegWorkspace] = useState('FDE 核心交付工作区');
+  const [pendingApproval, setPendingApproval] = useState<{
+    email: string;
+    message?: string;
+  } | null>(null);
 
   const handleBootstrapSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -104,17 +110,30 @@ export function AuthScreen({
     }
     setSubmitting(true);
     try {
+      const trimmedRegEmail = regEmail.trim().toLowerCase();
       const res = await apiClient.register({
         name: regName.trim(),
-        email: regEmail.trim(),
+        email: trimmedRegEmail,
         password: regPassword,
         department: regDept.trim() || 'AI 项目组',
         role: regRole,
         workspaceName: regWorkspace.trim() || 'FDE 核心交付工作区',
       });
-      onAuthenticated({ user: res.user, settings: res.settings });
+      if (!res.pending && res.user && res.settings && res.token) {
+        // 预登记的团队邮箱自动激活，可直接进入工作台
+        onAuthenticated({ user: res.user, settings: res.settings });
+        return;
+      }
+      // 未登记邮箱仅提交注册申请，需等待管理员批准后才能登录
+      setPendingApproval({
+        email: res.user?.email ?? trimmedRegEmail,
+        message: res.message ?? '注册申请已提交，请等待管理员审批后登录',
+      });
+      setRegPassword('');
+      setAuthError(null);
+      setActiveTab('register');
     } catch (err) {
-      setAuthError(err instanceof Error ? err.message : '注册失败');
+      setAuthError(err instanceof Error ? err.message : '提交注册申请失败');
     } finally {
       setSubmitting(false);
     }
@@ -357,7 +376,59 @@ export function AuthScreen({
           )}
 
           {activeTab === 'register' && (
+            pendingApproval ? (
+              <div className="space-y-4 text-xs" data-testid="auth-register-pending">
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 space-y-2.5">
+                  <div className="flex items-center gap-2 text-sm font-semibold text-emerald-900">
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    <span>注册申请已提交</span>
+                  </div>
+                  <p className="text-[11px] leading-relaxed text-emerald-900/80">
+                    {pendingApproval.message ??
+                      '提交申请，管理员批准后登录。批准前暂无法登录工作台。'}
+                  </p>
+                  <div className="flex items-center gap-1.5 rounded-lg bg-white/70 border border-emerald-200 px-2.5 py-2 text-[11px] text-emerald-900">
+                    <Clock className="w-3.5 h-3.5 shrink-0" />
+                    <span>
+                      请等待管理员批准，再使用{' '}
+                      <span className="font-medium">{pendingApproval.email}</span> 和密码登录。
+                    </span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  data-testid="auth-register-back-login"
+                  onClick={() => {
+                    setEmail(pendingApproval.email);
+                    setPassword('');
+                    setAuthError(null);
+                    setActiveTab('login');
+                  }}
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors cursor-pointer"
+                >
+                  <span>返回登录</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPendingApproval(null);
+                    setAuthError(null);
+                  }}
+                  className="w-full text-center text-[11px] font-medium text-slate-500 hover:text-slate-800 cursor-pointer"
+                >
+                  修改信息重新提交
+                </button>
+              </div>
+            ) : (
             <form onSubmit={handleRegisterSubmit} className="space-y-3.5 text-xs">
+              <div className="flex items-start gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-[11px] leading-relaxed text-blue-900">
+                <ShieldCheck className="w-3.5 h-3.5 mt-0.5 shrink-0 text-blue-600" />
+                <p>
+                  <span className="font-semibold">提交申请，管理员批准后登录。</span>
+                  未批准前无法登录；已预登记的团队邮箱会自动激活。
+                </p>
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label htmlFor="reg-name" className="block font-medium text-slate-700 mb-1">
@@ -457,12 +528,17 @@ export function AuthScreen({
               <button
                 type="submit"
                 disabled={submitting}
+                data-testid="auth-register-submit"
                 className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
               >
                 <UserPlus className="w-3.5 h-3.5" />
-                <span>{submitting ? '注册中...' : '注册并登录'}</span>
+                <span>{submitting ? '提交中...' : '提交申请'}</span>
               </button>
+              <p className="text-center text-[11px] text-slate-400">
+                提交后需管理员批准，批准后使用邮箱和密码登录
+              </p>
             </form>
+            )
           )}
         </div>
       </div>

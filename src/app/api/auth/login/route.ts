@@ -5,8 +5,16 @@ import {
   isBootstrapNeeded,
   parseDeviceLabel,
 } from '@/src/server/auth';
+import type { AuthFailureReason } from '@/src/server/auth';
 
 export const dynamic = 'force-dynamic';
+
+const AUTH_ERRORS: Record<AuthFailureReason, string> = {
+  INVALID_CREDENTIALS: '邮箱或密码错误',
+  PENDING_APPROVAL: '账号待管理员审批，请稍后再试',
+  ACCOUNT_REJECTED: '注册申请已被拒绝，请联系管理员',
+  ACCOUNT_DISABLED: '账号已停用，请联系管理员',
+};
 
 export async function POST(req: NextRequest) {
   try {
@@ -27,9 +35,9 @@ export async function POST(req: NextRequest) {
       deviceLabel: parseDeviceLabel(req),
     });
 
-    if (!result) {
+    if ('error' in result) {
       return NextResponse.json(
-        { error: '邮箱或密码错误' },
+        { error: AUTH_ERRORS[result.error], code: result.error },
         { status: 401 },
       );
     }

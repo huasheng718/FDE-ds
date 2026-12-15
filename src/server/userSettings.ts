@@ -58,7 +58,7 @@ export function listDirectoryEmails(): Array<{
 }> {
   const db = getDb();
   const rows = db
-    .prepare('SELECT name, email, role, role_label, department FROM users ORDER BY created_at ASC')
+    .prepare("SELECT name, email, role, role_label, department FROM users WHERE COALESCE(status, 'active') = 'active' ORDER BY created_at ASC")
     .all() as Array<{
     name: string;
     email: string;

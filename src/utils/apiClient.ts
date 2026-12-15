@@ -1,4 +1,10 @@
-import type { AuthUser, UserRole, UserSettings } from '../types/fde';
+import type {
+  AccountStatus,
+  AdminAccountItem,
+  AuthUser,
+  UserRole,
+  UserSettings,
+} from '../types/fde';
 import type { WorkspaceCollections } from '../server/db';
 
 let inMemoryAuthToken: string | null = null;
@@ -33,6 +39,25 @@ export interface ActiveSessionRecord {
   createdAt: string;
   lastActiveAt: string;
   current: boolean;
+}
+
+export type AccountReviewAction = 'approve' | 'reject' | 'disable' | 'restore';
+
+export interface RegisterResponse {
+  pending?: boolean;
+  status?: AccountStatus;
+  message?: string;
+  user?: AuthUser;
+  settings?: UserSettings;
+  token?: string;
+}
+
+export interface PreRegisterAccountPayload {
+  email: string;
+  name?: string;
+  memberId?: string;
+  role?: 'member' | 'bp_viewer';
+  department?: string;
 }
 
 async function apiFetch<T>(url: string, init: RequestInit = {}): Promise<T> {
@@ -95,13 +120,39 @@ export const apiClient = {
     department: string;
     role: 'member' | 'bp_viewer';
     workspaceName: string;
-  }): Promise<{ user: AuthUser; settings: UserSettings; token: string }> {
-    const res = await apiFetch<{ user: AuthUser; settings: UserSettings; token: string }>(
-      '/api/auth/register',
-      { method: 'POST', body: JSON.stringify(payload) },
-    );
-    setAuthToken(res.token);
+  }): Promise<RegisterResponse> {
+    const res = await apiFetch<RegisterResponse>('/api/auth/register', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    // 未登记邮箱仅提交注册申请，不创建登录会话；预登记邮箱会自动激活并返回 token
+    if (res.token) {
+      setAuthToken(res.token);
+    }
     return res;
+  },
+
+  listAdminAccounts(): Promise<{ accounts: AdminAccountItem[] }> {
+    return apiFetch<{ accounts: AdminAccountItem[] }>('/api/auth/accounts');
+  },
+
+  preRegisterAccount(
+    payload: PreRegisterAccountPayload,
+  ): Promise<{ accounts: AdminAccountItem[] }> {
+    return apiFetch<{ accounts: AdminAccountItem[] }>('/api/auth/accounts', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  reviewAccount(
+    accountId: string,
+    action: AccountReviewAction,
+  ): Promise<{ accounts: AdminAccountItem[] }> {
+    return apiFetch<{ accounts: AdminAccountItem[] }>(
+      `/api/auth/accounts/${encodeURIComponent(accountId)}`,
+      { method: 'PATCH', body: JSON.stringify({ action }) },
+    );
   },
 
   async logout(): Promise<void> {

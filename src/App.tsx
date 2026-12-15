@@ -3702,6 +3702,7 @@ export default function App() {
 
               {activeView === 'members' && (
                 <MembersWorkbenchView
+                  currentUser={currentUser}
                   memberMetrics={memberMetrics}
                   aiAgents={aiAgents}
                   projects={projects}

@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import {
   AiAgentWorker,
+  AuthUser,
   CrystalAcquisitionRecord,
   CrystalSourceType,
   DispatchRecord,
@@ -51,6 +52,7 @@ import { AI_AGENT_STATUS_META, MemberMetrics } from '../utils/fdeMetrics';
 import { MoleCharacterSvg } from './MoleCharacterSvg';
 import { AgentBeeSvg } from './AgentBeeSvg';
 import { DispatchLogsView } from './SecondaryWorkbenchViews';
+import { AccountApprovalPanel } from './AccountApprovalPanel';
 
 export type MembersSubTab = 'profiles' | 'training' | 'dossier' | 'logs';
 
@@ -81,6 +83,7 @@ const MOLE_VARIANT_OPTIONS: Array<{ value: MoleVariant; label: string }> = [
 ];
 
 interface MembersWorkbenchViewProps {
+  currentUser: AuthUser;
   memberMetrics: MemberMetrics[];
   aiAgents: AiAgentWorker[];
   projects: FdeProject[];
@@ -144,6 +147,7 @@ const CRYSTAL_SOURCE_TYPES: CrystalSourceType[] = [
 ];
 
 export function MembersWorkbenchView({
+  currentUser,
   memberMetrics,
   aiAgents,
   projects,
@@ -230,6 +234,16 @@ export function MembersWorkbenchView({
     projects[0]?.id ?? '',
   );
   const [newCrystalNote, setNewCrystalNote] = useState('');
+
+  const memberOptions = useMemo(
+    () =>
+      memberMetrics.map((m) => ({
+        id: m.member.id,
+        name: m.member.name,
+        teamGroup: m.member.teamGroup,
+      })),
+    [memberMetrics],
+  );
 
   const dossierMap = useMemo(
     () => new Map(dossiers.map((d) => [d.memberId, d])),
@@ -409,6 +423,11 @@ export function MembersWorkbenchView({
       {/* TAB 1: 成员画像 */}
       {activeTab === 'profiles' && (
         <div className="space-y-4">
+          <AccountApprovalPanel
+            canManage={currentUser.role === 'admin' || currentUser.role === 'lead'}
+            currentUserId={currentUser.id}
+            memberOptions={memberOptions}
+          />
           <div className="bg-white border border-slate-200 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-3">
               <div className="text-xs font-semibold text-slate-900">团队成员</div>
