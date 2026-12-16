@@ -1,15 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getAuthFromRequest } from '@/src/server/auth';
+import { getAuthFromRequest } from '@/server/auth';
 import {
   WORKSPACE_COLLECTION_KEYS,
   WorkspaceCollectionKey,
   WorkspaceCollections,
   commitWorkspaceCollections,
-} from '@/src/server/db';
+} from '@/server/db';
 
 export const dynamic = 'force-dynamic';
 
-import { validMeetings } from '@/src/types/meetings';
+import { validMeetings } from '@/types/meetings';
 
 const ALLOWLIST = new Set<string>(WORKSPACE_COLLECTION_KEYS);
 

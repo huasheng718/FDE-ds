@@ -13,6 +13,8 @@ import {
 } from 'lucide-react';
 import { AuthUser, UserSettings } from '../types/fde';
 import { apiClient, DirectoryAccountItem } from '../utils/apiClient';
+import { Button } from '@/components/base/buttons/button';
+import { InputBase } from '@/components/base/input/input';
 import {
   CHINA_MOBILE_HINT,
   isValidChinaMobile,
@@ -170,16 +172,16 @@ export function AuthScreen({
 
   return (
     <div
-      className="min-h-screen bg-[#F4F6F9] flex items-center justify-center p-4 sm:p-8"
+      className="min-h-screen bg-background-secondary-default flex items-center justify-center p-4 sm:p-8"
       data-testid="auth-screen"
       data-auth-tab={activeTab}
     >
-      <div className="w-full max-w-4xl bg-white border border-slate-200 rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+      <div className="w-full max-w-4xl bg-background-primary-default border border-border-button-default rounded-3xl overflow-hidden grid grid-cols-1 lg:grid-cols-12">
         {/* Left: Workspace Directory */}
         <div className="lg:col-span-5 bg-slate-900 text-white p-7 flex flex-col justify-between gap-6">
           <div>
             <h1 className="text-xl font-bold tracking-tight">FDE 工作台</h1>
-            <p className="mt-1.5 text-[11px] text-slate-400">
+            <p className="mt-1.5 text-[11px] text-text-tertiary">
               使用手机号登录，手机号即账号主标识
             </p>
           </div>
@@ -207,7 +209,7 @@ export function AuthScreen({
                     {acc.roleLabel.split('/')[0].trim()}
                   </span>
                 </div>
-                <div className="flex items-center justify-between gap-2 text-[11px] text-slate-400">
+                <div className="flex items-center justify-between gap-2 text-[11px] text-text-tertiary">
                   <span className="truncate font-mono-tabular">
                     {acc.phone ?? '未登记手机号'}
                   </span>
@@ -221,7 +223,7 @@ export function AuthScreen({
         {/* Right: Authentication Form */}
         <div className="lg:col-span-7 p-6 sm:p-10 flex flex-col justify-center space-y-6">
           <div
-            className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg w-fit"
+            className="flex items-center gap-1 p-1 bg-background-tertiary-default rounded-xl w-fit"
             role="tablist"
             aria-label="登录方式"
           >
@@ -234,10 +236,10 @@ export function AuthScreen({
                   setActiveTab('bootstrap');
                   setAuthError(null);
                 }}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                className={`px-3 py-1.5 rounded-lg text-caption-1-semibold transition-colors cursor-pointer whitespace-nowrap ${
                   activeTab === 'bootstrap'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-background-primary-default text-text-primary shadow-xs'
+                    : 'text-text-secondary hover:text-text-primary'
                 }`}
               >
                 管理员初始化
@@ -251,10 +253,10 @@ export function AuthScreen({
                 setActiveTab('login');
                 setAuthError(null);
               }}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+              className={`px-3 py-1.5 rounded-lg text-caption-1-semibold transition-colors cursor-pointer whitespace-nowrap ${
                 activeTab === 'login'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-background-primary-default text-text-primary shadow-xs'
+                  : 'text-text-secondary hover:text-text-primary'
               }`}
             >
               手机号登录
@@ -267,10 +269,10 @@ export function AuthScreen({
                 setActiveTab('register');
                 setAuthError(null);
               }}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+              className={`px-3 py-1.5 rounded-lg text-caption-1-semibold transition-colors cursor-pointer whitespace-nowrap ${
                 activeTab === 'register'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-background-primary-default text-text-primary shadow-xs'
+                  : 'text-text-secondary hover:text-text-primary'
               }`}
             >
               注册
@@ -281,179 +283,170 @@ export function AuthScreen({
             <form onSubmit={handleBootstrapSubmit} className="space-y-4 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="boot-name" className="block font-medium text-slate-700 mb-1">
+                  <label htmlFor="boot-name" className="block font-medium text-text-secondary mb-1">
                     管理员姓名
                   </label>
-                  <input
+                  <InputBase
                     id="boot-name"
                     type="text"
+                    aria-label="管理员姓名"
                     value={bootName}
                     onChange={(e) => setBootName(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
                   />
                 </div>
                 <div>
-                  <label htmlFor="boot-phone" className="block font-medium text-slate-700 mb-1">
-                    管理员手机号 <span className="text-red-500">*</span>
+                  <label htmlFor="boot-phone" className="block font-medium text-text-secondary mb-1">
+                    管理员手机号 <span className="text-text-error-primary">*</span>
                   </label>
-                  <div className="relative">
-                    <Smartphone className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      id="boot-phone"
-                      type="tel"
-                      inputMode="tel"
-                      autoComplete="tel"
-                      required
-                      data-testid="auth-bootstrap-phone"
-                      value={bootPhone}
-                      onChange={(e) => setBootPhone(e.target.value)}
-                      placeholder="13800138000 或 +86 13800138000"
-                      className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600 font-mono-tabular"
-                    />
-                  </div>
-                  <p className="mt-1 text-[11px] text-slate-400">{CHINA_MOBILE_HINT}</p>
+                  <InputBase
+                    id="boot-phone"
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    required
+                    leadingIcon={Smartphone}
+                    data-testid="auth-bootstrap-phone"
+                    value={bootPhone}
+                    onChange={(e) => setBootPhone(e.target.value)}
+                    placeholder="13800138000 或 +86 13800138000"
+                  />
+                  <p className="mt-1 text-[11px] text-text-tertiary">{CHINA_MOBILE_HINT}</p>
                 </div>
               </div>
 
               <div>
-                <label htmlFor="boot-email" className="block font-medium text-slate-700 mb-1">
+                <label htmlFor="boot-email" className="block font-medium text-text-secondary mb-1">
                   联系邮箱（选填）
                 </label>
-                <input
+                <InputBase
                   id="boot-email"
                   type="email"
+                  leadingIcon={Mail}
                   value={bootEmail}
                   onChange={(e) => setBootEmail(e.target.value)}
                   placeholder="name@company.com"
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
                 />
-                <p className="mt-1 text-[11px] text-slate-400">
+                <p className="mt-1 text-[11px] text-text-tertiary">
                   邮箱仅作联系信息，不用于登录
                 </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="boot-pw" className="block font-medium text-slate-700 mb-1">
+                  <label htmlFor="boot-pw" className="block font-medium text-text-secondary mb-1">
                     设置初始密码（≥ 6 位）
                   </label>
-                  <input
+                  <InputBase
                     id="boot-pw"
                     type="password"
                     required
                     minLength={6}
+                    leadingIcon={Lock}
                     value={bootPassword}
                     onChange={(e) => setBootPassword(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
                   />
                 </div>
                 <div>
-                  <label htmlFor="boot-pw2" className="block font-medium text-slate-700 mb-1">
+                  <label htmlFor="boot-pw2" className="block font-medium text-text-secondary mb-1">
                     确认初始密码
                   </label>
-                  <input
+                  <InputBase
                     id="boot-pw2"
                     type="password"
                     required
                     minLength={6}
+                    leadingIcon={Lock}
                     value={bootConfirm}
                     onChange={(e) => setBootConfirm(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
                   />
                 </div>
               </div>
 
               {authError && (
-                <div role="alert" className="text-red-600 text-[11px]">
+                <div role="alert" className="text-text-error-primary text-[11px]">
                   {authError}
                 </div>
               )}
 
-              <button
+              <Button
                 type="submit"
                 disabled={submitting}
                 data-testid="auth-bootstrap-submit"
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                leadingIcon={ShieldCheck}
+                className="w-full justify-center"
               >
-                <ShieldCheck className="w-3.5 h-3.5" />
-                <span>{submitting ? '初始化中...' : '激活管理员并进入工作台'}</span>
-              </button>
+                {submitting ? '初始化中...' : '激活管理员并进入工作台'}
+              </Button>
             </form>
           )}
 
           {activeTab === 'login' && (
             <form onSubmit={handleLoginSubmit} className="space-y-4 text-xs">
               <div>
-                <label htmlFor="auth-phone" className="block font-medium text-slate-700 mb-1">
+                <label htmlFor="auth-phone" className="block font-medium text-text-secondary mb-1">
                   手机号
                 </label>
-                <div className="relative">
-                  <Smartphone className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    id="auth-phone"
-                    type="tel"
-                    inputMode="tel"
-                    autoComplete="tel"
-                    required
-                    data-testid="auth-login-phone"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="13800138000 或 +86 13800138000"
-                    className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600 font-mono-tabular"
-                  />
-                </div>
-                <p className="mt-1 text-[11px] text-slate-400">{CHINA_MOBILE_HINT}</p>
+                <InputBase
+                  id="auth-phone"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  required
+                  leadingIcon={Smartphone}
+                  data-testid="auth-login-phone"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="13800138000 或 +86 13800138000"
+                />
+                <p className="mt-1 text-[11px] text-text-tertiary">{CHINA_MOBILE_HINT}</p>
               </div>
 
               <div>
-                <label htmlFor="auth-password" className="block font-medium text-slate-700 mb-1">
+                <label htmlFor="auth-password" className="block font-medium text-text-secondary mb-1">
                   密码
                 </label>
-                <div className="relative">
-                  <Lock className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    id="auth-password"
-                    type="password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="请输入密码"
-                    className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
-                  />
-                </div>
+                <InputBase
+                  id="auth-password"
+                  type="password"
+                  required
+                  leadingIcon={Lock}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="请输入密码"
+                />
               </div>
 
               {authError && (
-                <div role="alert" className="text-red-600 text-[11px]">
+                <div role="alert" className="text-text-error-primary text-[11px]">
                   {authError}
                 </div>
               )}
 
-              <button
+              <Button
                 type="submit"
                 disabled={submitting}
                 data-testid="auth-login-submit"
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                trailingIcon={ArrowRight}
+                className="w-full justify-center"
               >
-                <span>{submitting ? '验证中...' : '登录'}</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
+                {submitting ? '验证中...' : '登录'}
+              </Button>
             </form>
           )}
 
           {activeTab === 'register' && (
             pendingApproval ? (
               <div className="space-y-4 text-xs" data-testid="auth-register-pending">
-                <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 space-y-2.5">
-                  <div className="flex items-center gap-2 text-sm font-semibold text-emerald-900">
+                <div className="rounded-2xl border border-separator-border bg-background-secondary-default p-4 space-y-2.5">
+                  <div className="flex items-center gap-2 text-sm font-semibold text-text-primary">
                     <CheckCircle2 className="w-4 h-4 shrink-0" />
                     <span>注册申请已提交</span>
                   </div>
-                  <p className="text-[11px] leading-relaxed text-emerald-900/80">
+                  <p className="text-[11px] leading-relaxed text-text-secondary">
                     {pendingApproval.message ??
                       '提交申请，管理员批准后登录。批准前暂无法登录工作台。'}
                   </p>
-                  <div className="flex items-center gap-1.5 rounded-lg bg-white/70 border border-emerald-200 px-2.5 py-2 text-[11px] text-emerald-900">
+                  <div className="flex items-center gap-1.5 rounded-xl bg-background-primary-default border border-border-button-default px-2.5 py-2 text-[11px] text-text-secondary">
                     <Clock className="w-3.5 h-3.5 shrink-0" />
                     <span>
                       请等待管理员批准，再使用{' '}
@@ -462,35 +455,35 @@ export function AuthScreen({
                     </span>
                   </div>
                 </div>
-                <button
+                <Button
                   type="button"
                   data-testid="auth-register-back-login"
+                  trailingIcon={ArrowRight}
+                  className="w-full justify-center"
                   onClick={() => {
                     setPhone(pendingApproval.phone);
                     setPassword('');
                     setAuthError(null);
                     setActiveTab('login');
                   }}
-                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors cursor-pointer"
                 >
-                  <span>返回登录</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
+                  返回登录
+                </Button>
                 <button
                   type="button"
                   onClick={() => {
                     setPendingApproval(null);
                     setAuthError(null);
                   }}
-                  className="w-full text-center text-[11px] font-medium text-slate-500 hover:text-slate-800 cursor-pointer"
+                  className="w-full text-center text-[11px] font-medium text-text-tertiary hover:text-text-primary cursor-pointer"
                 >
                   修改信息重新提交
                 </button>
               </div>
             ) : (
             <form onSubmit={handleRegisterSubmit} className="space-y-3.5 text-xs">
-              <div className="flex items-start gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-[11px] leading-relaxed text-blue-900">
-                <ShieldCheck className="w-3.5 h-3.5 mt-0.5 shrink-0 text-blue-600" />
+              <div className="flex items-start gap-2 rounded-xl border border-accent-200 bg-accent-50 px-3 py-2 text-[11px] leading-relaxed text-accent-900">
+                <ShieldCheck className="w-3.5 h-3.5 mt-0.5 shrink-0 text-accent-600" />
                 <p>
                   <span className="font-semibold">提交申请，管理员批准后登录。</span>
                   未批准前无法登录；已预登记的团队手机号会自动激活。手机号是账号主标识，邮箱仅作联系信息（选填）。
@@ -498,94 +491,86 @@ export function AuthScreen({
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="reg-name" className="block font-medium text-slate-700 mb-1">
+                  <label htmlFor="reg-name" className="block font-medium text-text-secondary mb-1">
                     姓名
                   </label>
-                  <input
+                  <InputBase
                     id="reg-name"
                     type="text"
                     required
                     value={regName}
                     onChange={(e) => setRegName(e.target.value)}
                     placeholder="姓名"
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
                   />
                 </div>
                 <div>
-                  <label htmlFor="reg-phone" className="block font-medium text-slate-700 mb-1">
-                    手机号 <span className="text-red-500">*</span>
+                  <label htmlFor="reg-phone" className="block font-medium text-text-secondary mb-1">
+                    手机号 <span className="text-text-error-primary">*</span>
                   </label>
-                  <div className="relative">
-                    <Smartphone className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      id="reg-phone"
-                      type="tel"
-                      inputMode="tel"
-                      autoComplete="tel"
-                      required
-                      data-testid="auth-register-phone"
-                      value={regPhone}
-                      onChange={(e) => setRegPhone(e.target.value)}
-                      placeholder="13800138000 或 +86 13800138000"
-                      className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600 font-mono-tabular"
-                    />
-                  </div>
-                  <p className="mt-1 text-[11px] text-slate-400">{CHINA_MOBILE_HINT}</p>
+                  <InputBase
+                    id="reg-phone"
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    required
+                    leadingIcon={Smartphone}
+                    data-testid="auth-register-phone"
+                    value={regPhone}
+                    onChange={(e) => setRegPhone(e.target.value)}
+                    placeholder="13800138000 或 +86 13800138000"
+                  />
+                  <p className="mt-1 text-[11px] text-text-tertiary">{CHINA_MOBILE_HINT}</p>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="reg-email" className="block font-medium text-slate-700 mb-1">
+                  <label htmlFor="reg-email" className="block font-medium text-text-secondary mb-1">
                     联系邮箱（选填）
                   </label>
-                  <div className="relative">
-                    <Mail className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      id="reg-email"
-                      type="email"
-                      value={regEmail}
-                      onChange={(e) => setRegEmail(e.target.value)}
-                      placeholder="name@company.com"
-                      data-testid="auth-register-email"
-                      className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
-                    />
-                  </div>
-                  <p className="mt-1 text-[11px] text-slate-400">不用于登录</p>
+                  <InputBase
+                    id="reg-email"
+                    type="email"
+                    leadingIcon={Mail}
+                    value={regEmail}
+                    onChange={(e) => setRegEmail(e.target.value)}
+                    placeholder="name@company.com"
+                    data-testid="auth-register-email"
+                  />
+                  <p className="mt-1 text-[11px] text-text-tertiary">不用于登录</p>
                 </div>
                 <div>
-                  <label htmlFor="reg-password" className="block font-medium text-slate-700 mb-1">
+                  <label htmlFor="reg-password" className="block font-medium text-text-secondary mb-1">
                     登录密码（≥ 6 位）
                   </label>
-                  <input
+                  <InputBase
                     id="reg-password"
                     type="password"
                     required
                     minLength={6}
+                    leadingIcon={Lock}
                     value={regPassword}
                     onChange={(e) => setRegPassword(e.target.value)}
                     placeholder="设置密码"
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="reg-dept" className="block font-medium text-slate-700 mb-1">
+                  <label htmlFor="reg-dept" className="block font-medium text-text-secondary mb-1">
                     部门
                   </label>
-                  <input
+                  <InputBase
                     id="reg-dept"
                     type="text"
                     value={regDept}
                     onChange={(e) => setRegDept(e.target.value)}
                     placeholder="AI 项目组"
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
                   />
                 </div>
                 <div>
-                  <label htmlFor="reg-role" className="block font-medium text-slate-700 mb-1">
+                  <label htmlFor="reg-role" className="block font-medium text-text-secondary mb-1">
                     角色
                   </label>
                   <select
@@ -601,34 +586,33 @@ export function AuthScreen({
               </div>
 
               <div>
-                <label htmlFor="reg-ws" className="block font-medium text-slate-700 mb-1">
+                <label htmlFor="reg-ws" className="block font-medium text-text-secondary mb-1">
                   工作区
                 </label>
-                <input
+                <InputBase
                   id="reg-ws"
                   type="text"
                   value={regWorkspace}
                   onChange={(e) => setRegWorkspace(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
                 />
               </div>
 
               {authError && (
-                <div role="alert" className="text-red-600 text-[11px]">
+                <div role="alert" className="text-text-error-primary text-[11px]">
                   {authError}
                 </div>
               )}
 
-              <button
+              <Button
                 type="submit"
                 disabled={submitting}
                 data-testid="auth-register-submit"
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                leadingIcon={UserPlus}
+                className="w-full justify-center"
               >
-                <UserPlus className="w-3.5 h-3.5" />
-                <span>{submitting ? '提交中...' : '提交申请'}</span>
-              </button>
-              <p className="text-center text-[11px] text-slate-400">
+                {submitting ? '提交中...' : '提交申请'}
+              </Button>
+              <p className="text-center text-[11px] text-text-tertiary">
                 提交后需管理员批准，批准后使用手机号和密码登录
               </p>
             </form>

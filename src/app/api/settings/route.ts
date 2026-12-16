@@ -3,8 +3,8 @@ import {
   getAuthFromRequest,
   rotateUserMcpToken,
   saveUserSettings,
-} from '@/src/server/auth';
-import type { UserSettings } from '@/src/types/fde';
+} from '@/server/auth';
+import type { UserSettings } from '@/types/fde';
 
 export const dynamic = 'force-dynamic';
 

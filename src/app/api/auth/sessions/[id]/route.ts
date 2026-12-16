@@ -3,7 +3,7 @@ import {
   getAuthFromRequest,
   listUserSessions,
   revokeUserSessionById,
-} from '@/src/server/auth';
+} from '@/server/auth';
 
 export const dynamic = 'force-dynamic';
 

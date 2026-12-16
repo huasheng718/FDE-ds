@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getAuthFromRequest } from '@/src/server/auth';
-import { getGitHubClient } from '@/src/server/integrations/github/client';
-import { parseGitHubRepositoryUrl } from '@/src/server/integrations/github/repository';
-import { recordIssueSyncEvent } from '@/src/server/db';
+import { getAuthFromRequest } from '@/server/auth';
+import { getGitHubClient } from '@/server/integrations/github/client';
+import { parseGitHubRepositoryUrl } from '@/server/integrations/github/repository';
+import { recordIssueSyncEvent } from '@/server/db';
 
 type SyncBody = { issueId?: string; repoUrl?: string; sourceSha?: string; featureBranch?: string; targetBranch?: string; filePath?: string; patch?: string; commitMessage?: string; title?: string; description?: string };
 

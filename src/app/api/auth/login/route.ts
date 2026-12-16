@@ -4,8 +4,8 @@ import {
   authenticateUser,
   isBootstrapNeeded,
   parseDeviceLabel,
-} from '@/src/server/auth';
-import type { AuthFailureReason } from '@/src/server/auth';
+} from '@/server/auth';
+import type { AuthFailureReason } from '@/server/auth';
 
 export const dynamic = 'force-dynamic';
 

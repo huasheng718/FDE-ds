@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getAuthFromRequest, updateUserProfileInDb } from '@/src/server/auth';
+import { getAuthFromRequest, updateUserProfileInDb } from '@/server/auth';
 
 export const dynamic = 'force-dynamic';
 

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import React from 'react';
+import '../styles/globals.css';
 import '../index.css';
 
 export const metadata: Metadata = {
@@ -32,7 +33,7 @@ export default function RootLayout({
           rel="stylesheet"
         />
       </head>
-      <body className="bg-[#F4F6F9] text-slate-900 antialiased selection:bg-blue-600/15 selection:text-blue-700">
+      <body className="bg-background-secondary-default text-text-primary antialiased selection:bg-accent-600/15 selection:text-accent-700">
         {children}
       </body>
     </html>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createIssueHandlers } from '@/src/app/handlers/issues';
-import type { ProjectIssue, UserSettings } from '@/src/types/fde';
+import { createIssueHandlers } from '@/app/handlers/issues';
+import type { ProjectIssue, UserSettings } from '@/types/fde';
 
 function setup(initial: ProjectIssue[] = []) {
   let issues = initial;

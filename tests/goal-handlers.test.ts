@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { applyGoalPatch } from '@/src/app/handlers/goals';
-import type { WorkGoal } from '@/src/types/fde';
+import { applyGoalPatch } from '@/app/handlers/goals';
+import type { WorkGoal } from '@/types/fde';
 
 const base = { id: 'g1', title: '测试目标', status: 'in_progress', progressPct: 40, keyResults: [{ id: 'kr1', text: 'KR1', done: false }, { id: 'kr2', text: 'KR2', done: false }] } as unknown as WorkGoal;
 

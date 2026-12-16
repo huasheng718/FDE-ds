@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { GitHubClient, getGitHubClient } from '@/src/server/integrations/github/client';
+import { GitHubClient, getGitHubClient } from '@/server/integrations/github/client';
 
 describe('GitHubClient', () => {
   it('returns null without token', () => { const old = process.env.GITHUB_TOKEN; delete process.env.GITHUB_TOKEN; expect(getGitHubClient()).toBeNull(); if (old) process.env.GITHUB_TOKEN = old; });

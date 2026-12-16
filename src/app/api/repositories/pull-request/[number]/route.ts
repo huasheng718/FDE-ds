@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getAuthFromRequest } from '@/src/server/auth';
-import { getGitHubClient } from '@/src/server/integrations/github/client';
+import { getAuthFromRequest } from '@/server/auth';
+import { getGitHubClient } from '@/server/integrations/github/client';
 
 export async function GET(req: NextRequest, context: { params: Promise<{ number: string }> }) {
   if (!getAuthFromRequest(req)) return NextResponse.json({ error: '未登录' }, { status: 401 }); const client = getGitHubClient(); if (!client) return NextResponse.json({ error: 'GitHub 未配置' }, { status: 503 });

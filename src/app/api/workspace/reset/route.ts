@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getAuthFromRequest } from '@/src/server/auth';
-import { resetWorkspaceInDb } from '@/src/server/db';
+import { getAuthFromRequest } from '@/server/auth';
+import { resetWorkspaceInDb } from '@/server/db';
 
 export const dynamic = 'force-dynamic';
 

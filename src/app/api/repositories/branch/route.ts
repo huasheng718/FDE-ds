@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getAuthFromRequest } from '@/src/server/auth';
-import { getGitHubClient } from '@/src/server/integrations/github/client';
-import { recordIssueSyncEvent } from '@/src/server/audit';
+import { getAuthFromRequest } from '@/server/auth';
+import { getGitHubClient } from '@/server/integrations/github/client';
+import { recordIssueSyncEvent } from '@/server/audit';
 
 export async function POST(req: NextRequest) {
   if (!getAuthFromRequest(req, { requireCsrfCheck: true })) return NextResponse.json({ error: '未登录' }, { status: 401 });

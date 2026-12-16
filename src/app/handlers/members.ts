@@ -1,5 +1,5 @@
 import type { Dispatch, SetStateAction } from 'react';
-import type { EmploymentStatus, FdeMember, MemberDossier, MemberProbationPlan } from '@/src/types/fde';
+import type { EmploymentStatus, FdeMember, MemberDossier, MemberProbationPlan } from '@/types/fde';
 
 export function createMemberHandlers(deps: { setMembers: Dispatch<SetStateAction<FdeMember[]>>; setMemberDossiers: Dispatch<SetStateAction<MemberDossier[]>>; setProbationPlans: Dispatch<SetStateAction<MemberProbationPlan[]>>; membersRef: { current: FdeMember[] }; notify: (text: string) => void; }) {
   const updateDossierRank = (memberId: string, patch: Partial<Pick<MemberDossier, 'currentRank' | 'targetRank' | 'targetPromotionWindow' | 'specialtyDirection'>>) => { deps.setMemberDossiers((prev) => prev.map((item) => item.memberId === memberId ? { ...item, ...patch } : item)); deps.notify('已更新成员职级档案信息'); };

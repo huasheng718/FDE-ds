@@ -1,6 +1,6 @@
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
-import type { FdeTask, RawRequirement } from '@/src/types/fde';
-import { mapTaskTypeToCategory } from '@/src/utils/taskHelpers';
+import type { FdeTask, RawRequirement } from '@/types/fde';
+import { mapTaskTypeToCategory } from '@/utils/taskHelpers';
 
 export function createTaskHandlers(deps: { setTasks: Dispatch<SetStateAction<FdeTask[]>>; setRequirements: Dispatch<SetStateAction<RawRequirement[]>>; tasksRef: MutableRefObject<FdeTask[]>; notify: (text: string) => void; }) {
   const updateTask = (taskId: string, patch: Partial<FdeTask>) => {

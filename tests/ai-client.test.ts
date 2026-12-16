@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { checkAiRateLimit, getGeminiClient } from '@/src/server/ai/geminiClient';
+import { checkAiRateLimit, getGeminiClient } from '@/server/ai/geminiClient';
 
 describe('AI safeguards', () => {
   it('returns null when Gemini is not configured', () => { const old = process.env.GEMINI_API_KEY; delete process.env.GEMINI_API_KEY; expect(getGeminiClient()).toBeNull(); if (old) process.env.GEMINI_API_KEY = old; });

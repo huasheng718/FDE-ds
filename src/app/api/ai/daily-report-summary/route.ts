@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getAuthFromRequest } from '@/src/server/auth';
-import { generateText } from '@/src/server/ai/geminiClient';
+import { getAuthFromRequest } from '@/server/auth';
+import { generateText } from '@/server/ai/geminiClient';
 
 export async function POST(req: NextRequest) {
   if (!getAuthFromRequest(req, { requireCsrfCheck: true })) return NextResponse.json({ error: '未登录' }, { status: 401 });

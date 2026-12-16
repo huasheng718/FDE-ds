@@ -3,7 +3,7 @@ import {
   attachSessionCookie,
   parseDeviceLabel,
   registerUser,
-} from '@/src/server/auth';
+} from '@/server/auth';
 
 export const dynamic = 'force-dynamic';
 

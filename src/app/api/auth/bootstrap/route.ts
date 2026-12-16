@@ -3,7 +3,7 @@ import {
   attachSessionCookie,
   claimAdminBootstrap,
   parseDeviceLabel,
-} from '@/src/server/auth';
+} from '@/server/auth';
 
 export const dynamic = 'force-dynamic';
 

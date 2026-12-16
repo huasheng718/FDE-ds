@@ -1,5 +1,5 @@
 import type { Dispatch, SetStateAction } from 'react';
-import type { WorkGoal } from '@/src/types/fde';
+import type { WorkGoal } from '@/types/fde';
 
 export interface GoalHandlerDeps {
   setWorkGoals: Dispatch<SetStateAction<WorkGoal[]>>;

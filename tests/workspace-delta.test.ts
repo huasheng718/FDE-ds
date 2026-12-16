@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { computeWorkspaceDelta } from '@/src/app/hooks/useWorkspacePersistence';
-import type { WorkspaceCollections } from '@/src/server/db';
+import { computeWorkspaceDelta } from '@/app/hooks/useWorkspacePersistence';
+import type { WorkspaceCollections } from '@/server/db';
 
 const empty = { projects: [], members: [], aiAgents: [], tasks: [], dailyReports: [], vacantBpSlots: [], knowledgeLayers: [], dispatchLogs: [], workGoals: [], okrNodes: [], probationPlans: [], requirements: [], issues: [], performanceRecords: [], memberDossiers: [], notifications: [] } as unknown as WorkspaceCollections;
 

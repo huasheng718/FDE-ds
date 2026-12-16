@@ -16,6 +16,9 @@ import {
 import type { AdminAccountItem, AdminAccountStatus } from '../types/fde';
 import type { AccountReviewAction } from '../utils/apiClient';
 import { apiClient } from '../utils/apiClient';
+import { Button } from '@/components/base/buttons/button';
+import { InputBase } from '@/components/base/input/input';
+import { Chip } from '@/components/base/badges/chip';
 import {
   CHINA_MOBILE_HINT,
   isValidChinaMobile,
@@ -34,6 +37,14 @@ interface AccountApprovalPanelProps {
   memberOptions?: MemberOption[];
 }
 
+const STATUS_CHIP_COLOR: Record<AdminAccountStatus, 'yellow' | 'lime' | 'rose' | 'neutral' | 'blue'> = {
+  pending: 'yellow',
+  active: 'lime',
+  rejected: 'rose',
+  disabled: 'neutral',
+  invited: 'blue',
+};
+
 const STATUS_META: Record<
   AdminAccountStatus,
   { label: string; badge: string; dot: string }
@@ -45,23 +56,23 @@ const STATUS_META: Record<
   },
   active: {
     label: '已启用',
-    badge: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    dot: 'bg-emerald-500',
+    badge: 'bg-background-secondary-default text-emerald-700 border-separator-border',
+    dot: 'bg-background-secondary-default0',
   },
   rejected: {
     label: '已拒绝',
-    badge: 'bg-red-50 text-red-700 border-red-200',
-    dot: 'bg-red-500',
+    badge: 'bg-background-secondary-default text-text-error-primary border-border-error-default',
+    dot: 'bg-background-secondary-default0',
   },
   disabled: {
     label: '已停用',
-    badge: 'bg-slate-100 text-slate-600 border-slate-200',
+    badge: 'bg-slate-100 text-text-secondary border-border-button-default',
     dot: 'bg-slate-400',
   },
   invited: {
     label: '已预登记',
-    badge: 'bg-blue-50 text-blue-700 border-blue-200',
-    dot: 'bg-blue-500',
+    badge: 'bg-accent-50 text-accent-700 border-accent-200',
+    dot: 'bg-accent-500',
   },
 };
 
@@ -289,47 +300,50 @@ export function AccountApprovalPanel({
 
   return (
     <section
-      className="bg-white border border-slate-200 rounded-xl overflow-hidden"
+      className="bg-background-primary-default border border-border-button-default rounded-xl overflow-hidden"
       data-testid="account-approval-panel"
       aria-label="账号与审批"
     >
-      <div className="px-4 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+      <div className="px-4 py-3 border-b border-separator-border flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <ShieldCheck className="w-4 h-4 text-blue-600" />
-          <h3 className="text-xs font-semibold text-slate-900">账号与审批</h3>
+          <ShieldCheck className="w-4 h-4 text-accent-600" />
+          <h3 className="text-xs font-semibold text-text-primary">账号与审批</h3>
           {pendingCount > 0 ? (
-            <span
+            <Chip
               data-testid="account-pending-count"
-              className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-medium rounded border bg-amber-50 text-amber-700 border-amber-200"
+              color="yellow"
+              variant="subtle"
+              className="gap-1"
             >
               <Clock className="w-3 h-3" />
               <span>待审批 {pendingCount}</span>
-            </span>
+            </Chip>
           ) : (
-            <span className="text-[11px] text-slate-400">暂无待审批申请</span>
+            <span className="text-[11px] text-text-tertiary">暂无待审批申请</span>
           )}
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] font-mono-tabular text-slate-500">
+          <span className="text-[11px] font-mono-tabular text-text-tertiary">
             共 {accounts.length} 个账号
           </span>
-          <button
+          <Button
             type="button"
+            variant="secondary"
+            size="xs"
             data-testid="account-refresh-btn"
             onClick={() => void loadAccounts()}
             disabled={loading}
-            className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+            leadingIcon={RefreshCw}
           >
-            <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin' : ''}`} />
-            <span>刷新</span>
-          </button>
+            刷新
+          </Button>
         </div>
       </div>
 
       {notice && (
         <div
           role="status"
-          className="mx-4 mt-3 px-3 py-2 text-[11px] text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg"
+          className="mx-4 mt-3 px-3 py-2 text-[11px] text-text-primary bg-background-secondary-default border border-separator-border rounded-lg"
         >
           {notice}
         </div>
@@ -337,7 +351,7 @@ export function AccountApprovalPanel({
       {error && (
         <div
           role="alert"
-          className="mx-4 mt-3 px-3 py-2 text-[11px] text-red-700 bg-red-50 border border-red-200 rounded-lg flex items-center justify-between gap-2"
+          className="mx-4 mt-3 px-3 py-2 text-[11px] text-text-error-primary bg-background-secondary-default border border-border-error-default rounded-lg flex items-center justify-between gap-2"
         >
           <span>{error}</span>
           <button
@@ -353,12 +367,12 @@ export function AccountApprovalPanel({
       <form
         onSubmit={handlePreRegister}
         data-testid="account-preregister-form"
-        className="px-4 py-3 border-b border-slate-100 bg-slate-50/60 space-y-2.5"
+        className="px-4 py-3 border-b border-separator-border bg-background-secondary-default space-y-2.5"
       >
         <div className="flex flex-wrap items-center gap-1.5 text-xs">
-          <UserPlus className="w-3.5 h-3.5 text-blue-600" />
-          <span className="font-semibold text-slate-800">预登记手机号</span>
-          <span className="text-[11px] text-slate-500">
+          <UserPlus className="w-3.5 h-3.5 text-accent-600" />
+          <span className="font-semibold text-text-primary">预登记手机号</span>
+          <span className="text-[11px] text-text-tertiary">
             预登记后，本人用该手机号注册即可自动激活账号，无需再审批
           </span>
         </div>
@@ -366,68 +380,64 @@ export function AccountApprovalPanel({
           <div>
             <label
               htmlFor="account-pre-phone"
-              className="block text-[11px] font-medium text-slate-600 mb-1"
+              className="block text-[11px] font-medium text-text-secondary mb-1"
             >
-              手机号 <span className="text-red-500">*</span>
+              手机号 <span className="text-text-error-primary">*</span>
             </label>
-            <div className="relative">
-              <Smartphone className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-              <input
-                id="account-pre-phone"
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel"
-                required
-                value={prePhone}
-                onChange={(e) => setPrePhone(e.target.value)}
-                placeholder="13800138000 或 +86 13800138000"
-                data-testid="account-preregister-phone"
-                className="w-full pl-8 pr-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600 font-mono-tabular"
-              />
-            </div>
-            <p className="mt-1 text-[10px] text-slate-400">大陆 11 位，可带 +86 前缀</p>
+            <InputBase
+              id="account-pre-phone"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              required
+              size="small"
+              leadingIcon={Smartphone}
+              value={prePhone}
+              onChange={(e) => setPrePhone(e.target.value)}
+              placeholder="13800138000 或 +86 13800138000"
+              data-testid="account-preregister-phone"
+            />
+            <p className="mt-1 text-[10px] text-text-tertiary">大陆 11 位，可带 +86 前缀</p>
           </div>
           <div>
             <label
               htmlFor="account-pre-email"
-              className="block text-[11px] font-medium text-slate-600 mb-1"
+              className="block text-[11px] font-medium text-text-secondary mb-1"
             >
               联系邮箱（选填）
             </label>
-            <div className="relative">
-              <Mail className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-              <input
-                id="account-pre-email"
-                type="email"
-                value={preEmail}
-                onChange={(e) => setPreEmail(e.target.value)}
-                placeholder="name@company.com"
-                data-testid="account-preregister-email"
-                className="w-full pl-8 pr-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
-              />
-            </div>
+            <InputBase
+              id="account-pre-email"
+              type="email"
+              size="small"
+              leadingIcon={Mail}
+              value={preEmail}
+              onChange={(e) => setPreEmail(e.target.value)}
+              placeholder="name@company.com"
+              data-testid="account-preregister-email"
+            />
           </div>
           <div>
             <label
               htmlFor="account-pre-name"
-              className="block text-[11px] font-medium text-slate-600 mb-1"
+              className="block text-[11px] font-medium text-text-secondary mb-1"
             >
               姓名 / 备注（选填）
             </label>
-            <input
+            <InputBase
               id="account-pre-name"
               type="text"
+              size="small"
               value={preName}
               onChange={(e) => setPreName(e.target.value)}
               placeholder="用于账号显示"
               data-testid="account-preregister-name"
-              className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
             />
           </div>
           <div>
             <label
               htmlFor="account-pre-member"
-              className="block text-[11px] font-medium text-slate-600 mb-1"
+              className="block text-[11px] font-medium text-text-secondary mb-1"
             >
               绑定成员档案（选填）
             </label>
@@ -436,7 +446,7 @@ export function AccountApprovalPanel({
               value={preMemberId}
               onChange={(e) => handleMemberSelect(e.target.value)}
               data-testid="account-preregister-member"
-              className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600 cursor-pointer"
+              className="w-full px-2.5 py-1.5 text-xs bg-background-primary-default border border-border-button-default rounded-lg focus:outline-none focus:border-accent-600 cursor-pointer"
             >
               <option value="">不绑定成员档案</option>
               {memberOptions.map((member) => (
@@ -452,7 +462,7 @@ export function AccountApprovalPanel({
           <div className="min-w-[160px]">
             <label
               htmlFor="account-pre-role"
-              className="block text-[11px] font-medium text-slate-600 mb-1"
+              className="block text-[11px] font-medium text-text-secondary mb-1"
             >
               账号角色
             </label>
@@ -461,7 +471,7 @@ export function AccountApprovalPanel({
               value={preRole}
               onChange={(e) => setPreRole(e.target.value as 'member' | 'bp_viewer')}
               data-testid="account-preregister-role"
-              className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600 cursor-pointer"
+              className="w-full px-2.5 py-1.5 text-xs bg-background-primary-default border border-border-button-default rounded-lg focus:outline-none focus:border-accent-600 cursor-pointer"
             >
               <option value="member">FDE 工程师</option>
               <option value="bp_viewer">业务方 / 需求提出人</option>
@@ -470,39 +480,35 @@ export function AccountApprovalPanel({
           <div className="min-w-[180px] flex-1">
             <label
               htmlFor="account-pre-dept"
-              className="block text-[11px] font-medium text-slate-600 mb-1"
+              className="block text-[11px] font-medium text-text-secondary mb-1"
             >
               部门（选填，默认 AI 项目组）
             </label>
-            <input
+            <InputBase
               id="account-pre-dept"
               type="text"
+              size="small"
               value={preDepartment}
               onChange={(e) => setPreDepartment(e.target.value)}
               placeholder="AI 项目组"
               data-testid="account-preregister-department"
-              className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
             />
           </div>
-          <button
+          <Button
             type="submit"
+            size="small"
             disabled={preSubmitting}
             data-testid="account-preregister-submit"
-            className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+            leadingIcon={preSubmitting ? Loader2 : UserPlus}
           >
-            {preSubmitting ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : (
-              <UserPlus className="w-3.5 h-3.5" />
-            )}
-            <span>{preSubmitting ? '预登记中...' : '预登记手机号'}</span>
-          </button>
+            {preSubmitting ? '预登记中...' : '预登记手机号'}
+          </Button>
         </div>
         {preError && (
           <div
             role="alert"
             data-testid="account-preregister-error"
-            className="text-[11px] text-red-600"
+            className="text-[11px] text-text-error-primary"
           >
             {preError}
           </div>
@@ -510,19 +516,19 @@ export function AccountApprovalPanel({
       </form>
 
       {loading && accounts.length === 0 ? (
-        <div className="px-4 py-6 text-center text-xs text-slate-500 flex items-center justify-center gap-2">
+        <div className="px-4 py-6 text-center text-xs text-text-tertiary flex items-center justify-center gap-2">
           <Loader2 className="w-3.5 h-3.5 animate-spin" />
           <span>正在加载账号状态...</span>
         </div>
       ) : sortedAccounts.length === 0 ? (
-        <div className="px-4 py-6 text-center text-xs text-slate-500">
+        <div className="px-4 py-6 text-center text-xs text-text-tertiary">
           {loading ? '正在加载账号状态...' : '暂无账号记录'}
         </div>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-semibold text-slate-500">
+              <tr className="border-b border-border-button-default bg-background-secondary-default text-[11px] font-semibold text-text-tertiary">
                 <th className="py-2 px-4">账号 / 手机号</th>
                 <th className="py-2 px-4">角色 / 部门</th>
                 <th className="py-2 px-4">状态</th>
@@ -530,7 +536,7 @@ export function AccountApprovalPanel({
                 <th className="py-2 px-4 text-right">操作</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 text-xs">
+            <tbody className="divide-y divide-separator-border text-xs">
               {sortedAccounts.map((account) => {
                 const meta = STATUS_META[account.status] ?? STATUS_META.disabled;
                 const isSelf = account.id === currentUserId;
@@ -540,29 +546,29 @@ export function AccountApprovalPanel({
                     key={account.id}
                     data-testid={`account-row-${account.id}`}
                     data-account-status={account.status}
-                    className={`hover:bg-slate-50/80 ${
-                      account.status === 'pending' ? 'bg-amber-50/40' : ''
+                    className={`hover:bg-background-secondary-default ${
+                      account.status === 'pending' ? 'bg-accent-50/40' : ''
                     }`}
                   >
                     <td className="py-2.5 px-4">
                       <div className="flex items-center gap-1.5">
-                        <span className="font-semibold text-slate-900">{account.name}</span>
+                        <span className="font-semibold text-text-primary">{account.name}</span>
                         {isSelf && (
-                          <span className="px-1 py-0.5 text-[10px] font-medium rounded bg-slate-100 text-slate-500 border border-slate-200">
+                          <span className="px-1 py-0.5 text-[10px] font-medium rounded bg-slate-100 text-text-tertiary border border-border-button-default">
                             当前账号
                           </span>
                         )}
                         {account.kind === 'invite' && (
-                          <span className="px-1 py-0.5 text-[10px] font-medium rounded bg-blue-50 text-blue-700 border border-blue-200">
+                          <Chip color="blue" variant="subtle">
                             预登记
-                          </span>
+                          </Chip>
                         )}
                       </div>
                       <div className="mt-1 flex items-center gap-1.5 text-[11px]">
-                        <Smartphone className="w-3 h-3 text-slate-400 shrink-0" />
+                        <Smartphone className="w-3 h-3 text-text-tertiary shrink-0" />
                         {account.phone ? (
                           <span
-                            className="font-mono-tabular font-medium text-slate-700"
+                            className="font-mono-tabular font-medium text-text-secondary"
                             data-testid={`account-phone-${account.id}`}
                           >
                             {account.phone}
@@ -577,7 +583,7 @@ export function AccountApprovalPanel({
                         )}
                       </div>
                       {account.email && (
-                        <div className="mt-0.5 text-[11px] text-slate-400 truncate max-w-[240px]">
+                        <div className="mt-0.5 text-[11px] text-text-tertiary truncate max-w-[240px]">
                           邮箱：{account.email}
                         </div>
                       )}
@@ -587,46 +593,44 @@ export function AccountApprovalPanel({
                           data-testid={`account-phone-form-${account.id}`}
                         >
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <input
+                            <InputBase
                               id={`account-phone-input-${account.id}`}
                               type="tel"
                               inputMode="tel"
                               autoComplete="tel"
+                              size="small"
+                              fieldClassName="w-[190px]"
+                              leadingIcon={Smartphone}
                               value={phoneDraft}
                               onChange={(e) => setPhoneDraft(e.target.value)}
                               placeholder="11 位手机号，可带 +86"
                               data-testid={`account-phone-input-${account.id}`}
-                              className="w-[190px] px-2 py-1 text-[11px] bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600 font-mono-tabular"
                             />
-                            <button
+                            <Button
                               type="button"
+                              size="xs"
                               disabled={phoneSaving}
                               onClick={() => void handleSavePhone(account)}
                               data-testid={`account-phone-save-${account.id}`}
-                              className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                              leadingIcon={phoneSaving ? Loader2 : Check}
                             >
-                              {phoneSaving ? (
-                                <Loader2 className="w-3 h-3 animate-spin" />
-                              ) : (
-                                <Check className="w-3 h-3" />
-                              )}
-                              <span>保存</span>
-                            </button>
+                              保存
+                            </Button>
                             <button
                               type="button"
                               disabled={phoneSaving}
                               onClick={handleCancelPhoneEdit}
-                              className="px-2 py-1 text-[11px] font-medium text-slate-500 hover:text-slate-800 cursor-pointer disabled:opacity-50"
+                              className="px-2 py-1 text-[11px] font-medium text-text-tertiary hover:text-text-primary cursor-pointer disabled:opacity-50"
                             >
                               取消
                             </button>
                           </div>
-                          <p className="text-[10px] text-slate-400">{CHINA_MOBILE_HINT}</p>
+                          <p className="text-[10px] text-text-tertiary">{CHINA_MOBILE_HINT}</p>
                           {phoneError && (
                             <div
                               role="alert"
                               data-testid={`account-phone-error-${account.id}`}
-                              className="text-[11px] text-red-600"
+                              className="text-[11px] text-text-error-primary"
                             >
                               {phoneError}
                             </div>
@@ -635,108 +639,102 @@ export function AccountApprovalPanel({
                       )}
                     </td>
                     <td className="py-2.5 px-4">
-                      <div className="text-slate-700">{account.roleLabel}</div>
-                      <div className="text-[11px] text-slate-500">{account.department}</div>
+                      <div className="text-text-secondary">{account.roleLabel}</div>
+                      <div className="text-[11px] text-text-tertiary">{account.department}</div>
                       {account.memberId && (
-                        <div className="text-[11px] text-slate-400">
+                        <div className="text-[11px] text-text-tertiary">
                           绑定成员：{memberNameMap.get(account.memberId) ?? account.memberId}
                         </div>
                       )}
                     </td>
                     <td className="py-2.5 px-4 whitespace-nowrap">
-                      <span
-                        className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-medium rounded border ${meta.badge}`}
+                      <Chip
+                        color={STATUS_CHIP_COLOR[account.status] ?? 'neutral'}
+                        variant="subtle"
+                        className="gap-1.5"
                       >
                         <span className={`w-1.5 h-1.5 rounded-full ${meta.dot}`} />
                         <span>{meta.label}</span>
-                      </span>
+                      </Chip>
                     </td>
-                    <td className="py-2.5 px-4 whitespace-nowrap text-[11px] font-mono-tabular text-slate-500">
+                    <td className="py-2.5 px-4 whitespace-nowrap text-[11px] font-mono-tabular text-text-tertiary">
                       {formatDate(account.createdAt)}
                     </td>
                     <td className="py-2.5 px-4 text-right whitespace-nowrap">
                       <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
-                        <button
+                        <Button
                           type="button"
+                          variant="secondary"
+                          size="xs"
                           data-testid={`account-edit-phone-${account.id}`}
                           disabled={Boolean(busyId) || phoneSaving}
                           onClick={() => handleStartPhoneEdit(account)}
-                          className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-slate-600 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                          leadingIcon={Smartphone}
                         >
-                          <Smartphone className="w-3 h-3" />
-                          <span>{account.phone ? '修改手机号' : '补录手机号'}</span>
-                        </button>
+                          {account.phone ? '修改手机号' : '补录手机号'}
+                        </Button>
                         {account.status === 'pending' && (
                           <>
-                            <button
+                            <Button
                               type="button"
+                              size="xs"
                               data-testid={`account-approve-${account.id}`}
                               disabled={Boolean(busyId)}
                               onClick={() => void handleAction(account, 'approve')}
-                              className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                              leadingIcon={busy ? Loader2 : Check}
                             >
-                              {busy ? (
-                                <Loader2 className="w-3 h-3 animate-spin" />
-                              ) : (
-                                <Check className="w-3 h-3" />
-                              )}
-                              <span>批准</span>
-                            </button>
-                            <button
+                              批准
+                            </Button>
+                            <Button
                               type="button"
+                              variant="danger"
+                              size="xs"
                               data-testid={`account-reject-${account.id}`}
                               disabled={Boolean(busyId)}
                               onClick={() => void handleAction(account, 'reject')}
-                              className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                              leadingIcon={UserX}
                             >
-                              <UserX className="w-3 h-3" />
-                              <span>拒绝</span>
-                            </button>
+                              拒绝
+                            </Button>
                           </>
                         )}
                         {account.status === 'active' && !isSelf && (
-                          <button
+                          <Button
                             type="button"
+                            variant="ghost"
+                            size="xs"
                             data-testid={`account-disable-${account.id}`}
                             disabled={Boolean(busyId)}
                             onClick={() => void handleAction(account, 'disable')}
-                            className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-slate-600 bg-slate-50 hover:text-red-700 hover:bg-red-50 border border-slate-200 hover:border-red-200 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                            leadingIcon={busy ? Loader2 : Ban}
                           >
-                            {busy ? (
-                              <Loader2 className="w-3 h-3 animate-spin" />
-                            ) : (
-                              <Ban className="w-3 h-3" />
-                            )}
-                            <span>停用</span>
-                          </button>
+                            停用
+                          </Button>
                         )}
                         {account.status === 'disabled' && (
-                          <button
+                          <Button
                             type="button"
+                            variant="secondary"
+                            size="xs"
                             data-testid={`account-restore-${account.id}`}
                             disabled={Boolean(busyId)}
                             onClick={() => void handleAction(account, 'restore')}
-                            className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                            leadingIcon={busy ? Loader2 : RotateCcw}
                           >
-                            {busy ? (
-                              <Loader2 className="w-3 h-3 animate-spin" />
-                            ) : (
-                              <RotateCcw className="w-3 h-3" />
-                            )}
-                            <span>恢复</span>
-                          </button>
+                            恢复
+                          </Button>
                         )}
                         {account.status === 'active' && isSelf && (
-                          <span className="inline-flex items-center gap-1 text-[11px] text-slate-400">
+                          <span className="inline-flex items-center gap-1 text-[11px] text-text-tertiary">
                             <UserCheck className="w-3 h-3" />
                             <span>已登录</span>
                           </span>
                         )}
                         {account.status === 'rejected' && (
-                          <span className="text-[11px] text-slate-400">已关闭</span>
+                          <span className="text-[11px] text-text-tertiary">已关闭</span>
                         )}
                         {account.status === 'invited' && (
-                          <span className="text-[11px] text-slate-400">待本人注册</span>
+                          <span className="text-[11px] text-text-tertiary">待本人注册</span>
                         )}
                       </div>
                     </td>

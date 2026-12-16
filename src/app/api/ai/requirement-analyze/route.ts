@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getAuthFromRequest } from '@/src/server/auth';
-import { generateText } from '@/src/server/ai/geminiClient';
+import { getAuthFromRequest } from '@/server/auth';
+import { generateText } from '@/server/ai/geminiClient';
 
 export const dynamic = 'force-dynamic';
 

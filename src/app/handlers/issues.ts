@@ -6,8 +6,8 @@ import type {
   SelectedEntity,
   UserSettings,
   WorkbenchView,
-} from '@/src/types/fde';
-import type { NewIssuePayload } from '@/src/components/IssueWorkbenchView';
+} from '@/types/fde';
+import type { NewIssuePayload } from '@/components/IssueWorkbenchView';
 
 export type IssueSyncStage = 'pushed_branch' | 'pr_opened' | 'merged';
 

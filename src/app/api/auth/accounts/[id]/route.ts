@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getAuthFromRequest, reviewAccount, updateAccountPhone } from '@/src/server/auth';
+import { getAuthFromRequest, reviewAccount, updateAccountPhone } from '@/server/auth';
 
 export const dynamic = 'force-dynamic';
 

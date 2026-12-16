@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from 'react';
-import type { RawRequirement } from '@/src/types/fde';
-import type { NewRequirementPayload } from '@/src/components/RequirementsWorkbenchView';
+import type { RawRequirement } from '@/types/fde';
+import type { NewRequirementPayload } from '@/components/RequirementsWorkbenchView';
 
 export function createRequirementHandlers(deps: { setRequirements: Dispatch<SetStateAction<RawRequirement[]>>; notify: (text: string) => void; pushNotification: (payload: { title: string; description: string; category: 'requirement'; targetView: 'requirements' }) => void; }) {
   const addRequirement = (payload: NewRequirementPayload): RawRequirement => {

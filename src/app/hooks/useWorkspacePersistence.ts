@@ -1,6 +1,6 @@
 import { useEffect, useRef, type MutableRefObject } from 'react';
-import type { UserRole } from '@/src/types/fde';
-import type { WorkspaceCollections } from '@/src/server/db';
+import type { UserRole } from '@/types/fde';
+import type { WorkspaceCollections } from '@/server/db';
 import { createSaveQueue } from './saveQueue';
 
 export interface UseWorkspacePersistenceOptions {

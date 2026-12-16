@@ -271,7 +271,7 @@ export const CockpitCommandMatrix = React.memo(function CockpitCommandMatrix({
     return (
       <span
         className={`text-[11px] font-mono-tabular font-semibold ${
-          idx === 0 ? 'text-red-600' : idx === 1 ? 'text-amber-700' : 'text-slate-500'
+          idx === 0 ? 'text-text-error-primary' : idx === 1 ? 'text-status-yellow-text' : 'text-text-tertiary'
         }`}
       >
         #{idx + 1}
@@ -283,7 +283,7 @@ export const CockpitCommandMatrix = React.memo(function CockpitCommandMatrix({
     <div className="space-y-2.5" data-testid="cockpit-command-matrix-wrapper">
       {onToggleAutoOrganize && (
         <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-          <span className="text-xs font-semibold text-slate-900">全域协同矩阵</span>
+          <span className="text-xs font-semibold text-text-primary">全域协同矩阵</span>
           <button
             type="button"
             data-testid="matrix-auto-organize-btn"
@@ -292,7 +292,7 @@ export const CockpitCommandMatrix = React.memo(function CockpitCommandMatrix({
             className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               autoOrganized
                 ? 'bg-slate-900 text-white border-slate-900 hover:bg-slate-800'
-                : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                : 'bg-background-primary-default text-text-secondary border-border-button-default hover:bg-background-secondary-default'
             }`}
           >
             <ArrowDownWideNarrow className="w-3.5 h-3.5" />
@@ -311,23 +311,23 @@ export const CockpitCommandMatrix = React.memo(function CockpitCommandMatrix({
               <section
                 key={colKey}
                 data-matrix-col={colKey}
-                className={`bg-white border rounded-xl p-4 flex flex-col justify-between gap-3 ${
+                className={`bg-background-primary-default border rounded-xl p-4 flex flex-col justify-between gap-3 ${
                   autoOrganized && colIndex === 0 && (matrixScores?.[colKey] ?? 0) > 0
                     ? 'border-red-300'
-                    : 'border-slate-200'
+                    : 'border-border-button-default'
                 }`}
               >
                 <div>
-                  <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
-                    <h2 className="text-sm font-semibold text-slate-900 flex items-center gap-1.5">
-                      <Target className="w-4 h-4 text-blue-600 shrink-0" />
+                  <div className="flex items-center justify-between gap-2 pb-3 border-b border-separator-border">
+                    <h2 className="text-sm font-semibold text-text-primary flex items-center gap-1.5">
+                      <Target className="w-4 h-4 text-accent-600 shrink-0" />
                       <span>需求与 OKR 拆解</span>
                       {renderPriorityBadge(colKey, colIndex)}
                     </h2>
             <button
               type="button"
               onClick={() => onNavigateView('goals')}
-              className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1 text-xs font-medium text-accent-600 hover:text-accent-700 cursor-pointer whitespace-nowrap shrink-0"
             >
               <span>画布</span>
               <ArrowRight className="w-3 h-3" />
@@ -335,30 +335,30 @@ export const CockpitCommandMatrix = React.memo(function CockpitCommandMatrix({
           </div>
 
           {/* Funnel Metrics */}
-          <div className="mt-3 grid grid-cols-3 gap-2 text-center bg-slate-50 rounded-lg p-2 border border-slate-100 font-mono-tabular">
+          <div className="mt-3 grid grid-cols-3 gap-2 text-center bg-background-secondary-default rounded-lg p-2 border border-separator-border font-mono-tabular">
             <button
               type="button"
               onClick={() => onNavigateView('requirements')}
-              className="hover:bg-white rounded py-1 transition-colors cursor-pointer"
+              className="hover:bg-background-primary-default rounded py-1 transition-colors cursor-pointer"
             >
-              <div className="text-sm font-bold text-amber-700">{reqStats.newCount}</div>
-              <div className="text-[11px] text-slate-500">待评估</div>
+              <div className="text-sm font-bold text-status-yellow-text">{reqStats.newCount}</div>
+              <div className="text-[11px] text-text-tertiary">待评估</div>
             </button>
             <button
               type="button"
               onClick={() => onNavigateView('requirements')}
-              className="hover:bg-white rounded py-1 transition-colors cursor-pointer"
+              className="hover:bg-background-primary-default rounded py-1 transition-colors cursor-pointer"
             >
-              <div className="text-sm font-bold text-blue-600">{reqStats.plannedCount}</div>
-              <div className="text-[11px] text-slate-500">已入目标</div>
+              <div className="text-sm font-bold text-accent-600">{reqStats.plannedCount}</div>
+              <div className="text-[11px] text-text-tertiary">已入目标</div>
             </button>
             <button
               type="button"
               onClick={() => onNavigateView('goals')}
-              className="hover:bg-white rounded py-1 transition-colors cursor-pointer"
+              className="hover:bg-background-primary-default rounded py-1 transition-colors cursor-pointer"
             >
-              <div className="text-sm font-bold text-slate-900">{okrSummary.avgPct}%</div>
-              <div className="text-[11px] text-slate-500">OKR 均度</div>
+              <div className="text-sm font-bold text-text-primary">{okrSummary.avgPct}%</div>
+              <div className="text-[11px] text-text-tertiary">OKR 均度</div>
             </button>
           </div>
 
@@ -385,10 +385,10 @@ export const CockpitCommandMatrix = React.memo(function CockpitCommandMatrix({
                 className="w-full text-left group cursor-pointer"
               >
                 <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="font-medium text-slate-900 truncate group-hover:text-blue-600">
+                  <span className="font-medium text-text-primary truncate group-hover:text-accent-600">
                     中心 · {okrSummary.centerNode.title}
                   </span>
-                  <span className="font-mono-tabular font-semibold text-blue-600 shrink-0">
+                  <span className="font-mono-tabular font-semibold text-accent-600 shrink-0">
                     {okrSummary.centerNode.progressPct}%
                   </span>
                 </div>
@@ -409,10 +409,10 @@ export const CockpitCommandMatrix = React.memo(function CockpitCommandMatrix({
                 className="w-full text-left group cursor-pointer"
               >
                 <div className="flex items-center justify-between gap-2 text-[11px]">
-                  <span className="text-slate-600 truncate group-hover:text-slate-900">
+                  <span className="text-text-secondary truncate group-hover:text-text-primary">
                     {node.department} · {node.title}
                   </span>
-                  <span className="font-mono-tabular text-slate-700 shrink-0">
+                  <span className="font-mono-tabular text-text-secondary shrink-0">
                     {node.progressPct}%
                   </span>
                 </div>
@@ -427,7 +427,7 @@ export const CockpitCommandMatrix = React.memo(function CockpitCommandMatrix({
           </div>
 
           {/* Priority Requirement Feed */}
-          <div className="mt-3 pt-2.5 border-t border-slate-100 space-y-1.5">
+          <div className="mt-3 pt-2.5 border-t border-separator-border space-y-1.5">
             {reqStats.priorityQueue.slice(0, 2).map((req) => (
               <button
                 key={req.id}
@@ -460,18 +460,18 @@ export const CockpitCommandMatrix = React.memo(function CockpitCommandMatrix({
                     ],
                   })
                 }
-                className="w-full flex items-center justify-between gap-2 text-left text-[11px] px-2 py-1.5 rounded-md hover:bg-slate-50 transition-colors cursor-pointer"
+                className="w-full flex items-center justify-between gap-2 text-left text-[11px] px-2 py-1.5 rounded-md hover:bg-background-secondary-default transition-colors cursor-pointer"
               >
-                <span className="truncate text-slate-700 font-medium">
-                  <span className="font-mono-tabular text-slate-400 mr-1.5">{req.code}</span>
+                <span className="truncate text-text-secondary font-medium">
+                  <span className="font-mono-tabular text-text-tertiary mr-1.5">{req.code}</span>
                   {req.title}
                 </span>
                 <span
                   className={`shrink-0 font-medium ${
                     req.status === 'new'
-                      ? 'text-amber-700'
+                      ? 'text-status-yellow-text'
                       : req.status === 'triaging'
-                      ? 'text-blue-600'
+                      ? 'text-accent-600'
                       : 'text-emerald-700'
                   }`}
                 >
@@ -486,14 +486,14 @@ export const CockpitCommandMatrix = React.memo(function CockpitCommandMatrix({
           </div>
         </div>
 
-        <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500 font-mono-tabular">
+        <div className="pt-2.5 border-t border-separator-border flex items-center justify-between text-[11px] text-text-tertiary font-mono-tabular">
           <span>
             个人 OKR {okrSummary.personalCount} · 试用期 {okrSummary.activeProbation.length} 人
           </span>
           <button
             type="button"
             onClick={() => onNavigateView('requirements')}
-            className="inline-flex items-center gap-1 font-medium text-slate-700 hover:text-blue-600 cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1 font-medium text-text-secondary hover:text-accent-600 cursor-pointer whitespace-nowrap"
           >
             <Inbox className="w-3 h-3" />
             <span>需求池</span>
@@ -508,15 +508,15 @@ export const CockpitCommandMatrix = React.memo(function CockpitCommandMatrix({
               <section
                 key={colKey}
                 data-matrix-col={colKey}
-                className={`bg-white border rounded-xl p-4 flex flex-col justify-between gap-3 ${
+                className={`bg-background-primary-default border rounded-xl p-4 flex flex-col justify-between gap-3 ${
                   autoOrganized && colIndex === 0 && (matrixScores?.[colKey] ?? 0) > 0
                     ? 'border-red-300'
-                    : 'border-slate-200'
+                    : 'border-border-button-default'
                 }`}
               >
                 <div>
-                  <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
-                    <h2 className="text-sm font-semibold text-slate-900 flex items-center gap-1.5">
+                  <div className="flex items-center justify-between gap-2 pb-3 border-b border-separator-border">
+                    <h2 className="text-sm font-semibold text-text-primary flex items-center gap-1.5">
                       <Award className="w-4 h-4 text-emerald-700 shrink-0" />
                       <span>月度绩效与晶石</span>
                       {renderPriorityBadge(colKey, colIndex)}
@@ -524,7 +524,7 @@ export const CockpitCommandMatrix = React.memo(function CockpitCommandMatrix({
             <button
               type="button"
               onClick={() => onNavigateView('performance')}
-              className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1 text-xs font-medium text-accent-600 hover:text-accent-700 cursor-pointer whitespace-nowrap shrink-0"
             >
               <span>评分</span>
               <ArrowRight className="w-3 h-3" />
@@ -533,12 +533,12 @@ export const CockpitCommandMatrix = React.memo(function CockpitCommandMatrix({
 
           <div className="mt-3 flex items-baseline justify-between gap-2">
             <div>
-              <span className="text-2xl font-bold font-mono-tabular text-slate-900">
+              <span className="text-2xl font-bold font-mono-tabular text-text-primary">
                 {perfSnapshot.latestAvg}
               </span>
-              <span className="ml-1.5 text-[11px] text-slate-500">12月均分</span>
+              <span className="ml-1.5 text-[11px] text-text-tertiary">12月均分</span>
             </div>
-            <div className="text-[11px] font-mono-tabular text-slate-500">
+            <div className="text-[11px] font-mono-tabular text-text-tertiary">
               <span>S/A {perfSnapshot.saCount}人</span>
               <span className="mx-1.5" aria-hidden="true">·</span>
               <span>定档 {perfSnapshot.finalizedCount}/{perfSnapshot.totalLatest}</span>
@@ -584,7 +584,7 @@ export const CockpitCommandMatrix = React.memo(function CockpitCommandMatrix({
           </div>
 
           {/* Recent Crystal Acquisitions */}
-          <div className="mt-2.5 pt-2.5 border-t border-slate-100 space-y-1.5">
+          <div className="mt-2.5 pt-2.5 border-t border-separator-border space-y-1.5">
             {recentCrystals.map((cr) => (
               <button
                 key={cr.id}
@@ -610,12 +610,12 @@ export const CockpitCommandMatrix = React.memo(function CockpitCommandMatrix({
                     ],
                   })
                 }
-                className="w-full flex items-center justify-between gap-2 text-left text-[11px] px-2 py-1.5 rounded-md hover:bg-slate-50 transition-colors cursor-pointer"
+                className="w-full flex items-center justify-between gap-2 text-left text-[11px] px-2 py-1.5 rounded-md hover:bg-background-secondary-default transition-colors cursor-pointer"
               >
                 <span className="flex items-center gap-1.5 min-w-0">
                   <Gem className="w-3 h-3 text-cyan-600 shrink-0" />
                   <span className="font-medium text-slate-800 shrink-0">{cr.memberName}</span>
-                  <span className="text-slate-500 truncate">{cr.title}</span>
+                  <span className="text-text-tertiary truncate">{cr.title}</span>
                 </span>
                 <span className="font-mono-tabular font-semibold text-cyan-700 shrink-0">
                   +{cr.crystals}
@@ -625,12 +625,12 @@ export const CockpitCommandMatrix = React.memo(function CockpitCommandMatrix({
           </div>
         </div>
 
-        <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500 font-mono-tabular">
+        <div className="pt-2.5 border-t border-separator-border flex items-center justify-between text-[11px] text-text-tertiary font-mono-tabular">
           <span>自评20% · 主管40% · 业务40%</span>
           <button
             type="button"
             onClick={() => onNavigateView('members')}
-            className="font-medium text-slate-700 hover:text-blue-600 cursor-pointer whitespace-nowrap"
+            className="font-medium text-text-secondary hover:text-accent-600 cursor-pointer whitespace-nowrap"
           >
             一人一档
           </button>
@@ -644,15 +644,15 @@ export const CockpitCommandMatrix = React.memo(function CockpitCommandMatrix({
               <section
                 key={colKey}
                 data-matrix-col={colKey}
-                className={`bg-white border rounded-xl p-4 flex flex-col justify-between gap-3 ${
+                className={`bg-background-primary-default border rounded-xl p-4 flex flex-col justify-between gap-3 ${
                   autoOrganized && colIndex === 0 && (matrixScores?.[colKey] ?? 0) > 0
                     ? 'border-red-300'
-                    : 'border-slate-200'
+                    : 'border-border-button-default'
                 }`}
               >
                 <div>
-                  <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
-                    <h2 className="text-sm font-semibold text-slate-900 flex items-center gap-1.5">
+                  <div className="flex items-center justify-between gap-2 pb-3 border-b border-separator-border">
+                    <h2 className="text-sm font-semibold text-text-primary flex items-center gap-1.5">
                       <BookOpen className="w-4 h-4 text-cyan-700 shrink-0" />
                       <span>知识目录与 Agent</span>
                       {renderPriorityBadge(colKey, colIndex)}
@@ -660,7 +660,7 @@ export const CockpitCommandMatrix = React.memo(function CockpitCommandMatrix({
             <button
               type="button"
               onClick={() => onNavigateView('knowledge')}
-              className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1 text-xs font-medium text-accent-600 hover:text-accent-700 cursor-pointer whitespace-nowrap shrink-0"
             >
               <span>目录</span>
               <ArrowRight className="w-3 h-3" />
@@ -702,21 +702,21 @@ export const CockpitCommandMatrix = React.memo(function CockpitCommandMatrix({
                     ],
                   })
                 }
-                className="flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200/80 hover:border-cyan-400 hover:bg-cyan-50/30 text-left text-[11px] transition-colors cursor-pointer"
+                className="flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg border border-border-button-default/80 hover:border-accent-400 hover:bg-accent-50/30 text-left text-[11px] transition-colors cursor-pointer"
               >
                 <span className="truncate font-medium text-slate-800">{cat.label}</span>
                 <span className="font-mono-tabular shrink-0 flex items-center gap-1">
                   {cat.maintCount > 0 && (
                     <span className="text-amber-600 font-semibold">!</span>
                   )}
-                  <span className="text-slate-600">{cat.docCount}</span>
+                  <span className="text-text-secondary">{cat.docCount}</span>
                 </span>
               </button>
             ))}
           </div>
 
           {/* AI Agents Live Duty */}
-          <div className="mt-3 pt-2.5 border-t border-slate-100 space-y-1">
+          <div className="mt-3 pt-2.5 border-t border-separator-border space-y-1">
             {orderedAgents.map((agent) => {
               const meta = AI_AGENT_STATUS_META[agent.status];
               return (
@@ -742,7 +742,7 @@ export const CockpitCommandMatrix = React.memo(function CockpitCommandMatrix({
                       ],
                     })
                   }
-                  className="flex items-center justify-between gap-2 px-2 py-1 rounded-md hover:bg-slate-50 text-[11px]"
+                  className="flex items-center justify-between gap-2 px-2 py-1 rounded-md hover:bg-background-secondary-default text-[11px]"
                 >
                   <button
                     type="button"
@@ -751,9 +751,9 @@ export const CockpitCommandMatrix = React.memo(function CockpitCommandMatrix({
                     }
                     className="flex items-center gap-1.5 min-w-0 text-left cursor-pointer"
                   >
-                    <span className="font-medium text-slate-900 shrink-0">{agent.name}</span>
+                    <span className="font-medium text-text-primary shrink-0">{agent.name}</span>
                     <span className={`shrink-0 ${meta.textColor}`}>{meta.label}</span>
-                    <span className="text-slate-400 font-mono-tabular truncate">
+                    <span className="text-text-tertiary font-mono-tabular truncate">
                       {agent.tasksCompletedToday}次
                     </span>
                   </button>
@@ -761,7 +761,7 @@ export const CockpitCommandMatrix = React.memo(function CockpitCommandMatrix({
                     type="button"
                     onClick={() => onRunAiAgentCycle(agent.id)}
                     aria-label={`触发 ${agent.name} 巡检`}
-                    className="inline-flex items-center gap-1 text-slate-500 hover:text-blue-600 cursor-pointer shrink-0"
+                    className="inline-flex items-center gap-1 text-text-tertiary hover:text-accent-600 cursor-pointer shrink-0"
                   >
                     <RefreshCw className="w-3 h-3" />
                     <span>巡检</span>
@@ -772,12 +772,12 @@ export const CockpitCommandMatrix = React.memo(function CockpitCommandMatrix({
           </div>
         </div>
 
-        <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+        <div className="pt-2.5 border-t border-separator-border flex items-center justify-between text-[11px] text-text-tertiary">
           <span className="font-mono-tabular">{knowledgeLayers.length} 层知识塔</span>
           <button
             type="button"
             onClick={() => onNavigateView('help')}
-            className="inline-flex items-center gap-1 font-medium text-slate-700 hover:text-blue-600 cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1 font-medium text-text-secondary hover:text-accent-600 cursor-pointer whitespace-nowrap"
           >
             <HelpCircle className="w-3 h-3" />
             <span>MCP 手册</span>
@@ -791,15 +791,15 @@ export const CockpitCommandMatrix = React.memo(function CockpitCommandMatrix({
             <section
               key={colKey}
               data-matrix-col={colKey}
-              className={`bg-white border rounded-xl p-4 flex flex-col justify-between gap-3 ${
+              className={`bg-background-primary-default border rounded-xl p-4 flex flex-col justify-between gap-3 ${
                 autoOrganized && colIndex === 0 && (matrixScores?.[colKey] ?? 0) > 0
                   ? 'border-red-300'
-                  : 'border-slate-200'
+                  : 'border-border-button-default'
               }`}
             >
               <div>
-                <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
-                  <h2 className="text-sm font-semibold text-slate-900 flex items-center gap-1.5">
+                <div className="flex items-center justify-between gap-2 pb-3 border-b border-separator-border">
+                  <h2 className="text-sm font-semibold text-text-primary flex items-center gap-1.5">
                     <FolderGit2 className="w-4 h-4 text-indigo-600 shrink-0" />
                     <span>Issue 与调度流水</span>
                     {renderPriorityBadge(colKey, colIndex)}
@@ -807,7 +807,7 @@ export const CockpitCommandMatrix = React.memo(function CockpitCommandMatrix({
                   <button
                     type="button"
                     onClick={() => onNavigateView('issue')}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 cursor-pointer whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-accent-600 hover:text-accent-700 cursor-pointer whitespace-nowrap shrink-0"
                   >
                     <span>代码仓</span>
                     <ArrowRight className="w-3 h-3" />
@@ -816,8 +816,8 @@ export const CockpitCommandMatrix = React.memo(function CockpitCommandMatrix({
 
                 {/* Blocked Tasks Priority Section (surfaced at very top when autoOrganized or blocked tasks exist) */}
                 {autoOrganized && bottleneckTasks.length > 0 && (
-                  <div className="mt-3 space-y-1.5 pb-2.5 border-b border-slate-100">
-                    <div className="flex items-center justify-between text-[11px] text-red-600 font-semibold">
+                  <div className="mt-3 space-y-1.5 pb-2.5 border-b border-separator-border">
+                    <div className="flex items-center justify-between text-[11px] text-text-error-primary font-semibold">
                       <span className="inline-flex items-center gap-1">
                         <AlertTriangle className="w-3 h-3 shrink-0" />
                         <span>阻塞任务置顶 ({bottleneckTasks.length})</span>
@@ -831,7 +831,7 @@ export const CockpitCommandMatrix = React.memo(function CockpitCommandMatrix({
                           className="p-2 rounded-lg border border-red-200/80 bg-red-50/40 flex items-center justify-between gap-2 text-[11px]"
                         >
                           <div className="min-w-0">
-                            <div className="font-medium text-slate-900 truncate">
+                            <div className="font-medium text-text-primary truncate">
                               {task.title}
                             </div>
                             <div className="text-red-700 truncate font-mono-tabular">
@@ -879,13 +879,13 @@ export const CockpitCommandMatrix = React.memo(function CockpitCommandMatrix({
                           ],
                         })
                       }
-                      className="w-full text-left p-2 rounded-lg border border-slate-200/80 hover:border-slate-300 hover:bg-slate-50/70 transition-colors cursor-pointer"
+                      className="w-full text-left p-2 rounded-lg border border-border-button-default/80 hover:border-slate-300 hover:bg-background-secondary-default/70 transition-colors cursor-pointer"
                     >
                       <div className="flex items-center justify-between gap-2 text-[11px] font-mono-tabular">
-                        <span className="text-slate-500">
+                        <span className="text-text-tertiary">
                           {iss.code}
                           {iss.priority === '高' && (
-                            <span className="ml-1.5 text-red-600 font-semibold">高优</span>
+                            <span className="ml-1.5 text-text-error-primary font-semibold">高优</span>
                           )}
                         </span>
                         <span
@@ -893,8 +893,8 @@ export const CockpitCommandMatrix = React.memo(function CockpitCommandMatrix({
                             iss.status === 'merged'
                               ? 'text-emerald-700'
                               : iss.status === 'pr_submitted'
-                              ? 'text-blue-600'
-                              : 'text-amber-700'
+                              ? 'text-accent-600'
+                              : 'text-status-yellow-text'
                           }`}
                         >
                           {iss.prNumber
@@ -904,7 +904,7 @@ export const CockpitCommandMatrix = React.memo(function CockpitCommandMatrix({
                             : '待提交'}
                         </span>
                       </div>
-                      <div className="mt-0.5 text-xs font-medium text-slate-900 truncate">
+                      <div className="mt-0.5 text-xs font-medium text-text-primary truncate">
                         {iss.title}
                       </div>
                     </button>
@@ -912,19 +912,19 @@ export const CockpitCommandMatrix = React.memo(function CockpitCommandMatrix({
                 </div>
 
                 {/* Recent Cross-Zone Dispatches */}
-                <div className="mt-3 pt-2.5 border-t border-slate-100 space-y-1.5">
+                <div className="mt-3 pt-2.5 border-t border-separator-border space-y-1.5">
                   {recentDispatches.length === 0 ? (
-                    <div className="text-[11px] text-slate-400 py-2">暂无近期跨区调度</div>
+                    <div className="text-[11px] text-text-tertiary py-2">暂无近期跨区调度</div>
                   ) : (
                     recentDispatches.map((log) => (
                       <div
                         key={log.id}
-                        className="flex items-center justify-between gap-2 text-[11px] text-slate-600 px-1"
+                        className="flex items-center justify-between gap-2 text-[11px] text-text-secondary px-1"
                       >
                         <span className="truncate">
                           {log.fromMemberName} → {log.toMemberName} · {log.taskTitle}
                         </span>
-                        <span className="font-mono-tabular text-slate-900 font-medium shrink-0">
+                        <span className="font-mono-tabular text-text-primary font-medium shrink-0">
                           {log.hoursMoved}h
                         </span>
                       </div>
@@ -933,14 +933,14 @@ export const CockpitCommandMatrix = React.memo(function CockpitCommandMatrix({
                 </div>
               </div>
 
-              <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500 font-mono-tabular">
+              <div className="pt-2.5 border-t border-separator-border flex items-center justify-between text-[11px] text-text-tertiary font-mono-tabular">
                 <span>
                   待合入 {issues.filter((i) => i.status !== 'merged' && i.status !== 'closed').length}
                 </span>
                 <button
                   type="button"
                   onClick={() => onNavigateView('projects')}
-                  className="inline-flex items-center gap-1 font-medium text-slate-700 hover:text-blue-600 cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center gap-1 font-medium text-text-secondary hover:text-accent-600 cursor-pointer whitespace-nowrap"
                 >
                   <Compass className="w-3 h-3" />
                   <span>项目矩阵</span>
