@@ -26,6 +26,7 @@ import '@uiw/react-md-editor/markdown-editor.css';
 import '@uiw/react-markdown-preview/markdown.css';
 import { InputBase } from '@/components/base/input/input';
 import { cx } from '@/utils/cx';
+import { describeMicrophoneError } from '@/utils/recording';
 
 interface Props {
   meetings: MeetingRecord[];
@@ -69,6 +70,7 @@ export default function MeetingsView({
     useState<MeetingRecord['source']>('manual');
   const [isRecording, setIsRecording] = useState(false);
   const [recordingStatus, setRecordingStatus] = useState('');
+  const [recordingError, setRecordingError] = useState<string | null>(null);
   const [draftNotes, setDraftNotes] = useState('');
   const [draftType, setDraftType] = useState<MeetingType>('weekly');
   const [draftDate, setDraftDate] = useState('');
@@ -105,6 +107,7 @@ export default function MeetingsView({
     setDraftDate(initial?.date ?? today);
     setDraftNotes(initial?.notes ?? '');
     setRecordingStatus('');
+    setRecordingError(null);
   }, [editing]);
 
   useEffect(() => {
@@ -195,6 +198,7 @@ export default function MeetingsView({
       return null;
     });
     setRecordingStatus('');
+    setRecordingError(null);
     setEditing(null);
     setDraftNotes('');
   }
@@ -267,12 +271,23 @@ export default function MeetingsView({
   }
 
   async function startRecording() {
-    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
-      setRecordingStatus('当前浏览器不支持录音，请使用文件导入。');
+    if (!window.isSecureContext) {
+      setRecordingStatus('');
+      setRecordingError(
+        '当前页面不是安全上下文，浏览器禁止使用麦克风。请通过 http://localhost 或 HTTPS 访问后重试。',
+      );
       return;
     }
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      setRecordingStatus('');
+      setRecordingError('当前浏览器不支持录音，请导入纪要文件或更换浏览器。');
+      return;
+    }
+    setRecordingStatus('正在请求麦克风权限...');
+    setRecordingError(null);
+    let stream: MediaStream | null = null;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const mimeType = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find(
         (type) => MediaRecorder.isTypeSupported(type),
       );
@@ -347,9 +362,15 @@ export default function MeetingsView({
       };
       recorder.start(1000);
     } catch (error) {
-      setRecordingStatus(
-        error instanceof Error ? error.message : '无法访问麦克风，请检查浏览器权限。',
-      );
+      stream?.getTracks().forEach((track) => track.stop());
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
+      }
+      recorderRef.current = null;
+      setIsRecording(false);
+      setRecordingStatus('');
+      setRecordingError(describeMicrophoneError(error));
     }
   }
 
@@ -816,6 +837,14 @@ export default function MeetingsView({
                           >
                             {recordingStatus}
                           </p>
+                        )}
+                        {recordingError && (
+                          <div
+                            role="alert"
+                            className="rounded-md border border-border-error-default/50 bg-background-tertiary-error/40 px-2.5 py-2 text-[11px] leading-relaxed text-text-error-primary"
+                          >
+                            {recordingError}
+                          </div>
                         )}
                         {recordingAsset && (
                           <div className="flex flex-wrap items-center gap-2">

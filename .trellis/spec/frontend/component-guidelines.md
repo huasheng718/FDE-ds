@@ -53,3 +53,8 @@ Keep `MeetingsView` aligned with this skeleton when changing it again. Its Markd
 - The unauthenticated session directory endpoint (`listDirectoryAccounts` / `/api/auth/session`) must return masked phones; never expose full numbers to login-page visitors.
 - Phone entry forms (admin phone edit, profile new phone) start empty and show the masked current number in a placeholder/hint; keep full values only in component/API state required for authorized updates.
 - Do not use click-to-fill phone conveniences in public directory lists, and mask phones in exported config JSON.
+
+## Microphone Permission UX
+
+- Permission failures from `getUserMedia` must be translated with `describeMicrophoneError` (`src/utils/recording.ts`) rather than rendering raw `DOMException.message` (e.g. "Permission denied").
+- Meeting recording checks `window.isSecureContext`; guides users to allow microphone in browser site permissions and OS settings; cleans up any acquired stream on failure; keeps text file import as fallback.
