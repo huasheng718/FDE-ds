@@ -336,7 +336,7 @@ export const RealtimeChartsPanel = React.memo(function RealtimeChartsPanel({
       <section className="lg:col-span-3 bg-background-primary-default border border-border-button-default rounded-xl p-4 flex flex-col justify-between">
         <div>
           <div className="flex items-baseline justify-between gap-2 pb-3 border-b border-separator-border">
-            <h2 className="text-sm font-semibold text-text-primary">交付吞吐</h2>
+            <h2 className="text-sm font-semibold text-text-primary">日报提交趋势</h2>
             <span
               className={`text-xs font-mono-tabular font-medium ${
                 throughputDelta >= 0 ? 'text-state-success-text' : 'text-text-error-primary'
@@ -372,7 +372,7 @@ export const RealtimeChartsPanel = React.memo(function RealtimeChartsPanel({
                   tickLine={false}
                 />
                 <YAxis
-                  domain={[55, 100]}
+                  domain={[0, 'auto']}
                   tick={{ fontSize: 10, fill: '#94a3b8' }}
                   axisLine={false}
                   tickLine={false}
@@ -383,7 +383,7 @@ export const RealtimeChartsPanel = React.memo(function RealtimeChartsPanel({
                     const item = payload[0].payload as { tick: string; val: number };
                     return (
                       <div className="bg-text-primary text-background-primary-default px-2 py-1 rounded text-[11px] font-mono-tabular shadow">
-                        {item.tick}: 吞吐 {item.val}
+                        {item.tick}: 日报 {item.val} 份
                       </div>
                     );
                   }}

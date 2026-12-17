@@ -12,7 +12,6 @@
 ## 工作区
 - `GET /api/workspace`
 - `POST /api/workspace/commit`
-- `POST /api/workspace/reset`
 
 ## AI
 - `GET /api/ai/usage`（lead/admin）

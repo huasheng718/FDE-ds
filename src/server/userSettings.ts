@@ -18,7 +18,10 @@ export function getUserSettings(userId: string): UserSettings {
     ).run(userId, JSON.stringify(generated), new Date().toISOString());
     return generated;
   }
-  const parsed = JSON.parse(row.data_json) as Partial<UserSettings>;
+  const parsed = JSON.parse(row.data_json) as Partial<UserSettings> & {
+    autoLiveStreaming?: boolean;
+  };
+  delete parsed.autoLiveStreaming;
   return {
     ...DEFAULT_USER_SETTINGS,
     ...parsed,
@@ -28,9 +31,11 @@ export function getUserSettings(userId: string): UserSettings {
 export function saveUserSettings(userId: string, next: UserSettings): UserSettings {
   const db = getDb();
   const existing = getUserSettings(userId);
+  const cleanNext = { ...next } as UserSettings & { autoLiveStreaming?: boolean };
+  delete cleanNext.autoLiveStreaming;
   const merged: UserSettings = {
     ...DEFAULT_USER_SETTINGS,
-    ...next,
+    ...cleanNext,
     mcpPersonalToken: next.mcpPersonalToken || existing.mcpPersonalToken,
   };
   db.prepare(

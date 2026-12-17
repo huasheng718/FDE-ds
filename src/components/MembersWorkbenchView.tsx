@@ -15,7 +15,6 @@ import {
   Pause,
   Play,
   Plus,
-  RefreshCw,
   RotateCcw,
   Square,
   Target,
@@ -134,7 +133,6 @@ interface MembersWorkbenchViewProps {
   ) => void;
   onLocateInCockpit: (entity: SelectedEntity, perspective: PerspectiveMode) => void;
   onOpenDispatch: (opts?: { taskId?: string; toMemberId?: string; reason?: string }) => void;
-  onRunAiAgentCycle: (agentId: string) => void;
   onToggleAiAgentStatus: (agentId: string) => void;
   onRevertDispatch: (recordId: string) => void;
   onNavigateView: (view: 'goals' | 'knowledge') => void;
@@ -174,7 +172,6 @@ export function MembersWorkbenchView({
   onUpdateDossierRank,
   onLocateInCockpit,
   onOpenDispatch,
-  onRunAiAgentCycle,
   onToggleAiAgentStatus,
   onRevertDispatch,
   onNavigateView,
@@ -581,12 +578,6 @@ export function MembersWorkbenchView({
                           title: agent.name,
                           actions: [
                             {
-                              id: 'agent-run-cycle',
-                              label: '立即执行一次巡检',
-                              tone: 'primary',
-                              onSelect: () => onRunAiAgentCycle(agent.id),
-                            },
-                            {
                               id: 'agent-toggle-status',
                               label: isPaused ? '恢复自动运行' : '暂停自动运行',
                               onSelect: () => onToggleAiAgentStatus(agent.id),
@@ -670,14 +661,6 @@ export function MembersWorkbenchView({
 
                       <div className="mt-4 pt-3 border-t border-separator-border flex items-center justify-between gap-2 text-xs">
                         <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => onRunAiAgentCycle(agent.id)}
-                            className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-text-primary bg-background-tertiary-default hover:bg-background-secondary-hover rounded transition-colors cursor-pointer"
-                          >
-                            <RefreshCw className="w-3 h-3" />
-                            <span>巡检</span>
-                          </button>
                           <button
                             type="button"
                             onClick={() => onToggleAiAgentStatus(agent.id)}
@@ -2125,7 +2108,7 @@ export function MembersWorkbenchView({
                   if (!newCrystalTitle.trim()) return;
                   const layer = layerMap.get(newCrystalLayerId);
                   onAddCrystalRecord(activeMetric.member.id, {
-                    date: '2026-12-06',
+                    date: todayStr,
                     crystals: Math.max(1, Math.min(10, Number(newCrystalAmount) || 1)),
                     title: newCrystalTitle.trim(),
                     layerId: newCrystalLayerId,

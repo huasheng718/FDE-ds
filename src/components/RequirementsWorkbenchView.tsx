@@ -9,7 +9,6 @@ import {
   ListPlus,
   Plus,
   Search,
-  Sparkles,
   Target,
   Trash2,
   X,
@@ -48,6 +47,7 @@ import {
   TASK_TYPE_META,
 } from '../config/enums';
 import { ConvertRequirementToTasksModal } from './ConvertRequirementToTasksModal';
+import { addLocalDays, formatLocalDate, formatLocalMonthDay } from '../utils/date';
 import { MoleCharacterSvg } from './MoleCharacterSvg';
 
 export interface NewRequirementPayload {
@@ -102,43 +102,6 @@ interface RequirementsWorkbenchViewProps {
 }
 
 
-const QUICK_INTAKE_PRESETS: Array<{ label: string; data: NewRequirementPayload }> = [
-  {
-    label: '示例：产研数协同需求',
-    data: {
-      title: '产品设计部新增跨端埋点口径自动核验提醒',
-      rawDescription:
-        '【产品设计部-林经理企微反馈】：“新版本上线前经常因为数据埋点字段变更未同步研发导致看板为空，希望能自动比对口径差异并在企微群发提醒。”',
-      requesterName: '林致远',
-      requesterDept: '产品设计部',
-      sourceChannel: '企微群聊',
-      ownerMemberId: 'fde-chuke',
-      projectId: 'proj-bp-rnd',
-      priority: '高',
-      receivedDate: '2026-12-06',
-      expectedDueDate: '12-15',
-      notes: '可结合下周主数据自动化看板一同推进验收。',
-    },
-  },
-  {
-    label: '示例：峰哥知识库需求',
-    data: {
-      title: '客服支持部希望接入售后常见故障排查话术库',
-      rawDescription:
-        '【客服支持部-吴主管访谈】：“新人客服遇到设备报修代码时经常要翻好几个表格，希望直接导入峰哥知识库并在企微群 @ 峰哥秒出排查话术。”',
-      requesterName: '吴晓敏',
-      requesterDept: '客服支持部',
-      sourceChannel: '业务 BP 访谈',
-      ownerMemberId: 'fde-mingan',
-      projectId: 'proj-ai-fengge',
-      priority: '中',
-      receivedDate: '2026-12-06',
-      expectedDueDate: '12-22',
-      notes: '需同步补充到知识塔 3F 技术资料或 6F 培训材料层。',
-    },
-  },
-];
-
 function getPeriodOptions(cadence: GoalCadence) {
   if (cadence === 'monthly') return GOAL_MONTH_OPTIONS;
   if (cadence === 'probation') return GOAL_PROBATION_OPTIONS;
@@ -146,9 +109,9 @@ function getPeriodOptions(cadence: GoalCadence) {
 }
 
 function getDefaultDueDate(cadence: GoalCadence) {
-  if (cadence === 'monthly') return '12-25';
-  if (cadence === 'probation') return '12-26';
-  return '12-13';
+  if (cadence === 'monthly') return formatLocalMonthDay(addLocalDays(14));
+  if (cadence === 'probation') return formatLocalMonthDay(addLocalDays(21));
+  return formatLocalMonthDay(addLocalDays(5));
 }
 
 export function RequirementsWorkbenchView({
@@ -186,8 +149,8 @@ export function RequirementsWorkbenchView({
   const [formOwnerId, setFormOwnerId] = useState<string>(members[0]?.id ?? 'fde-chuke');
   const [formProjectId, setFormProjectId] = useState<string>(projects[0]?.id ?? '');
   const [formPriority, setFormPriority] = useState<TaskPriority>('高');
-  const [formReceivedDate, setFormReceivedDate] = useState('2026-12-06');
-  const [formExpectedDue, setFormExpectedDue] = useState('12-18');
+  const [formReceivedDate, setFormReceivedDate] = useState(() => formatLocalDate());
+  const [formExpectedDue, setFormExpectedDue] = useState(() => formatLocalMonthDay(addLocalDays(7)));
   const [formNotes, setFormNotes] = useState('');
   const [planImmediately, setPlanImmediately] = useState(false);
 
@@ -205,7 +168,7 @@ export function RequirementsWorkbenchView({
   const [goalProjectId, setGoalProjectId] = useState<string>('');
   const [goalParentMonthlyId, setGoalParentMonthlyId] = useState<string>('');
   const [goalPriority, setGoalPriority] = useState<TaskPriority>('高');
-  const [goalDueDate, setGoalDueDate] = useState('12-13');
+  const [goalDueDate, setGoalDueDate] = useState(() => getDefaultDueDate('weekly'));
   const [goalKrDrafts, setGoalKrDrafts] = useState<string[]>([]);
   const [newKrInput, setNewKrInput] = useState('');
 
@@ -254,8 +217,10 @@ export function RequirementsWorkbenchView({
     const highPending = pending.filter((r) => r.priority === '高').length;
     const plannedCount = requirements.filter((r) => r.status === 'planned').length;
     const plannedRate = total > 0 ? Math.round((plannedCount / total) * 100) : 0;
+    const today = formatLocalDate();
+    const yesterday = formatLocalDate(addLocalDays(-1));
     const recentCount = requirements.filter(
-      (r) => r.receivedDate === '2026-12-05' || r.receivedDate === '2026-12-06',
+      (r) => r.receivedDate === today || r.receivedDate === yesterday,
     ).length;
     const coveredProjects = new Set(
       requirements.map((r) => r.projectId).filter(Boolean),
@@ -327,24 +292,10 @@ export function RequirementsWorkbenchView({
     setFormOwnerId(members[0]?.id ?? 'fde-chuke');
     setFormProjectId(projects[0]?.id ?? '');
     setFormPriority('高');
-    setFormReceivedDate('2026-12-06');
-    setFormExpectedDue('12-18');
+    setFormReceivedDate(formatLocalDate());
+    setFormExpectedDue(formatLocalMonthDay(addLocalDays(7)));
     setFormNotes('');
     setPlanImmediately(false);
-  };
-
-  const applyPreset = (preset: NewRequirementPayload) => {
-    setFormTitle(preset.title);
-    setFormRawDesc(preset.rawDescription);
-    setFormReqDept(preset.requesterDept);
-    setFormReqName(preset.requesterName);
-    setFormChannel(preset.sourceChannel);
-    setFormOwnerId(preset.ownerMemberId);
-    setFormProjectId(preset.projectId ?? '');
-    setFormPriority(preset.priority);
-    setFormReceivedDate(preset.receivedDate);
-    setFormExpectedDue(preset.expectedDueDate ?? '');
-    setFormNotes(preset.notes ?? '');
   };
 
   const openPlanModalForReq = (req: RawRequirement) => {
@@ -361,7 +312,7 @@ export function RequirementsWorkbenchView({
     const matchedMonthly = monthlyGoals.find((mg) => mg.projectId === req.projectId);
     setGoalParentMonthlyId(matchedMonthly?.id ?? '');
     setGoalPriority(req.priority);
-    setGoalDueDate(req.expectedDueDate || '12-13');
+    setGoalDueDate(req.expectedDueDate || getDefaultDueDate('weekly'));
     setGoalKrDrafts([
       `对齐「${req.requesterDept} · ${req.requesterName}」需求边界与验收口径`,
       `完成实施联调并反馈验收结果`,
@@ -390,7 +341,7 @@ export function RequirementsWorkbenchView({
       ownerMemberId: formOwnerId,
       projectId: formProjectId || undefined,
       priority: formPriority,
-      receivedDate: formReceivedDate || '2026-12-06',
+      receivedDate: formReceivedDate || formatLocalDate(),
       expectedDueDate: formExpectedDue.trim() || undefined,
       notes: formNotes.trim() || undefined,
     });
@@ -1202,24 +1153,6 @@ export function RequirementsWorkbenchView({
               onSubmit={handleSubmitAddRequirement}
               className="p-5 space-y-4 overflow-y-auto flex-1 text-xs"
             >
-              {/* Quick Presets */}
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-text-tertiary flex items-center gap-1">
-                  <Sparkles className="w-3.5 h-3.5 text-accent-600" />
-                  快速填充：
-                </span>
-                {QUICK_INTAKE_PRESETS.map((p) => (
-                  <button
-                    key={p.label}
-                    type="button"
-                    onClick={() => applyPreset(p.data)}
-                    className="px-2.5 py-1 text-[11px] font-medium text-accent-700 bg-accent-50 hover:bg-accent-100 border border-accent-200 rounded-md cursor-pointer"
-                  >
-                    {p.label}
-                  </button>
-                ))}
-              </div>
-
               <div>
                 <label className="block font-medium text-text-secondary mb-1">
                   需求标题 <span className="text-text-error-primary">*</span>

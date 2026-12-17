@@ -1,4 +1,3 @@
-import { seedWorkspaceCollections, seedUsersIfNeeded } from './database/seed';
 import { initSchema } from './database/schema';
 import { writeProjects, writeMembers, writeAiAgents, writeTasks, writeDailyReports, writeVacantBpSlots, writeKnowledgeLayers, writeDispatchLogs } from './database/writeOperations';
 import { writeWorkGoals, writeOkrNodes, writeProbationPlans, writeRequirements, writePerformanceRecords, writeMemberDossiers, writeNotifications } from './database/writePlanning';
@@ -65,45 +64,12 @@ export function getDb(): DatabaseSync {
   const userColumns = db.prepare('PRAGMA table_info(users)').all() as Array<{ name: string }>;
   if (!userColumns.some((column) => column.name === 'status')) db.exec("ALTER TABLE users ADD COLUMN status TEXT NOT NULL DEFAULT 'active'");
 
-  const seededRow = db
-    .prepare("SELECT value FROM app_meta WHERE key = 'seeded_v1'")
-    .get() as { value: string } | undefined;
-
-  if (!seededRow || seededRow.value !== '1') {
-    db.exec('BEGIN IMMEDIATE');
-    try {
-      seedWorkspaceCollections(db);
-      seedUsersIfNeeded(db);
-      db.prepare(
-        "INSERT OR REPLACE INTO app_meta (key, value) VALUES ('seeded_v1', '1')",
-      ).run();
-      db.exec('COMMIT');
-    } catch (err) {
-      db.exec('ROLLBACK');
-      throw err;
-    }
-  } else {
-    seedUsersIfNeeded(db);
-    db.prepare(
-      "UPDATE issues SET repo_url = 'https://github.com/huasheng718/FDE-ds.git' WHERE repo_url = 'git@code.fde-workbench.internal:fde/fde-ops-cockpit.git'",
-    ).run();
-  }
+  db.prepare(
+    "UPDATE issues SET repo_url = 'https://github.com/huasheng718/FDE-ds.git' WHERE repo_url = 'git@code.fde-workbench.internal:fde/fde-ops-cockpit.git'",
+  ).run();
 
   globalForSqlite.__fdeSqliteDb = db;
   return db;
-}
-
-export function resetWorkspaceInDb(): WorkspaceCollections {
-  const db = getDb();
-  db.exec('BEGIN IMMEDIATE');
-  try {
-    seedWorkspaceCollections(db);
-    db.exec('COMMIT');
-  } catch (err) {
-    db.exec('ROLLBACK');
-    throw err;
-  }
-  return getWorkspaceSnapshot();
 }
 
 export function getWorkspaceSnapshot(): WorkspaceCollections {

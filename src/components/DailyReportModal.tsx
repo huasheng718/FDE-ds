@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import { AiAgentWorker, FdeMember, FdeProject } from '../types/fde';
+import { formatLocalDate } from '../utils/date';
 
 export interface ParsedReportPayload {
   authorType: 'member' | 'agent';
@@ -25,25 +26,6 @@ interface DailyReportModalProps {
   onSubmitReport: (parsed: ParsedReportPayload) => void;
 }
 
-const PRESET_SAMPLES = [
-  {
-    label: '楚客 · 产研数三端日报',
-    text: '【楚客 · 产研 + 技术 + 数据三部协同】今日完成技术研发部代码影响面灰度联调。风险：数据管理部主数据口径仍有 3 张表待核对，单人多线负荷超载。待办：明天将主数据脚本清洗分流给田横或立夫。本月目标+6%，沉淀《产研数三端主数据口径对齐 SOP》。',
-  },
-  {
-    label: '明安 · “峰哥”知识库日报',
-    text: '【明安 · AI 助手“峰哥” + 知识库】今日接入海外拓展部多语种文档索引，知识检索准确率提升至 92.8%。待办：明日联合基定补充诉讼文书标准问答集。本月目标+7%，沉淀《跨部门知识库多语种切片架构复盘》。',
-  },
-  {
-    label: '蜂一 · AI 员工归集日报',
-    text: '【蜂一 · 日报收集 Agent】今日自动归集全组 7 名人类 FDE 与 4 名 AI 员工日报，四要素解析耗时 1.4s。待办：明日早会前自动校验跨区待办完成状态。本月目标+2%，沉淀《企微日报自动抽取巡检实施清单》。',
-  },
-  {
-    label: '蜂二 · AI 员工知识巡检日报',
-    text: '【蜂二 · 知识库统计 Agent】今日完成中央知识巨塔 10 层存量扫描，确认 7F 技能与 9F 代码仓持续高热。风险：2F 方案模板存量仍低于基线。待办：提醒存中与楚客补充业务方案模板。本月目标+3%。',
-  },
-];
-
 export function DailyReportModal({
   isOpen,
   onClose,
@@ -52,14 +34,14 @@ export function DailyReportModal({
   projects,
   onSubmitReport,
 }: DailyReportModalProps) {
-  const [rawText, setRawText] = useState(PRESET_SAMPLES[0].text);
+  const [rawText, setRawText] = useState('');
   const [selectedAuthorComposite, setSelectedAuthorComposite] = useState(
     `member::${members[0]?.id ?? 'fde-chuke'}`,
   );
   const [selectedProjectId, setSelectedProjectId] = useState(
     projects[0]?.id ?? 'proj-bp-rnd',
   );
-  const [reportDate, setReportDate] = useState('2026-12-06');
+  const [reportDate, setReportDate] = useState(() => formatLocalDate());
 
   // Lightweight deterministic extractor from raw daily report text
   const extracted = useMemo(() => {
@@ -126,7 +108,7 @@ export function DailyReportModal({
     if (!rawText.trim()) return;
     onSubmitReport({
       ...extracted,
-      date: reportDate || '2026-12-06',
+      date: reportDate || formatLocalDate(),
       rawText: rawText.trim(),
     });
     onClose();
@@ -158,18 +140,6 @@ export function DailyReportModal({
         </div>
 
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
-          <div className="flex flex-wrap items-center gap-2">
-            {PRESET_SAMPLES.map((sample) => (
-              <button
-                key={sample.label}
-                type="button"
-                onClick={() => setRawText(sample.text)}
-                className="px-2.5 py-1 text-xs font-medium text-accent-600 bg-accent-50 hover:bg-accent-100 rounded-md transition-colors cursor-pointer"
-              >
-                {sample.label}
-              </button>
-            ))}
-          </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>

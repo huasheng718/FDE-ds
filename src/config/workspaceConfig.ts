@@ -188,7 +188,6 @@ export const TRAINING_SYSTEM_TRACKS: TrainingTrack[] = [
 export const DEFAULT_USER_SETTINGS: UserSettings = {
   defaultView: 'cockpit',
   defaultPerspective: 'isometric',
-  autoLiveStreaming: true,
   compactDensity: false,
   dailyReportReminderTime: '18:00',
   overloadThresholdPct: 100,

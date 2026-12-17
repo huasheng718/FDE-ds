@@ -10,6 +10,5 @@
   - `integrations/github/`：GitHub API 与仓库解析
 - `src/app/hooks/`：前端状态与持久化 Hook（含 `useWorkspacePersistence`）
 - `src/utils`：前端 API 客户端与领域工具。
-- `src/data`：初始化种子数据。
 
 请求路径：浏览器 → Next API Route → auth/db/integration → SQLite 或外部服务。

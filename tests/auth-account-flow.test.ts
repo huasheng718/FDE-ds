@@ -302,7 +302,25 @@ describe('account registration / approval flow (phone identity)', () => {
     expect(invite.claimed_by_user_id).toBe(r.user.id);
   });
 
-  it('bootstraps the admin by phone and reuses the matching seeded account', () => {
+  it('bootstraps the admin by phone and reuses a matching pre-existing account', () => {
+    const db = getDb();
+    db.prepare(`
+      INSERT INTO users (
+        id, name, email, phone, password_hash, password_salt, role, role_label,
+        member_id, department, workspace_name, wecom_bound, title, bio, avatar_color,
+        status, created_at
+      ) VALUES (?, ?, ?, ?, NULL, NULL, ?, ?, NULL, ?, ?, 0, NULL, NULL, NULL, 'active', ?)
+    `).run(
+      'user-mingan',
+      '明安',
+      'mingan@fde-ops.io',
+      '13900108821',
+      'member',
+      'FDE 工程师',
+      'AI 项目组',
+      'FDE 核心交付工作区',
+      new Date().toISOString(),
+    );
     const result = claimAdminBootstrap({
       phone: '+86 139-0010-8821',
       name: '明安',

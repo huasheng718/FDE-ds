@@ -11,7 +11,6 @@ import {
   FileText,
   FolderGit2,
   Inbox,
-  Play,
   Search,
   ShieldCheck,
   Target,
@@ -21,24 +20,12 @@ import {
 import {
   AiAgentWorker,
   AuthUser,
-  DailyReportEntry,
-  FdeProject,
-  KnowledgeTowerLayer,
-  RawRequirement,
-  WorkGoal,
   WorkbenchView,
 } from '../types/fde';
-import { MemberMetrics } from '../utils/fdeMetrics';
 
 interface HelpManualViewProps {
   currentUser: AuthUser;
-  projects: FdeProject[];
-  memberMetrics: MemberMetrics[];
   aiAgents: AiAgentWorker[];
-  requirements: RawRequirement[];
-  workGoals: WorkGoal[];
-  dailyReports: DailyReportEntry[];
-  knowledgeLayers: KnowledgeTowerLayer[];
   apiBaseUrl?: string;
   onNavigateView: (view: WorkbenchView) => void;
   onNotify: (text: string) => void;
@@ -301,9 +288,8 @@ const HANDBOOK_MODULES: Array<{
     icon: FileText,
     audience: '全员 + 蜂一至蜂四',
     steps: [
-      '在 2026 年度日历热力图点击任意日期下钻当天日报明细',
+      '在年度日历热力图点击任意日期下钻当天日报明细',
       '通过「录入日报」粘贴文本自动解析风险、待办与知识沉淀',
-      '点击「AI 生成今日日报」触发蜂一至蜂四提交当日述职日报',
     ],
   },
   {
@@ -341,7 +327,7 @@ const FAQ_ITEMS = [
   },
   {
     q: '修改的数据保存在哪里？如何还原？',
-    a: '所有数据与个人设置实时持久化至服务端 SQLite 数据库（Next.js API 事务写入）。组长或管理员点击左下角「重置数据」即可恢复初始示例数据。',
+    a: '所有数据与个人设置实时持久化至服务端 SQLite 数据库（Next.js API 事务写入）。如需备份请参考部署文档中的数据库备份流程。',
   },
   {
     q: '蜂一至蜂四 AI 员工各自承担什么职责？',
@@ -351,13 +337,7 @@ const FAQ_ITEMS = [
 
 export function HelpManualView({
   currentUser,
-  projects,
-  memberMetrics,
   aiAgents,
-  requirements,
-  workGoals,
-  dailyReports,
-  knowledgeLayers,
   apiBaseUrl,
   onNavigateView,
   onNotify,
@@ -366,12 +346,6 @@ export function HelpManualView({
   const [clientType, setClientType] = useState<McpClientType>('cursor');
   const [selectedToolId, setSelectedToolId] = useState<string>(MCP_TOOLS[0].id);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
-  const [sandboxOutput, setSandboxOutput] = useState<{
-    toolName: string;
-    executedAt: string;
-    status: 'ok' | 'forbidden';
-    payload: unknown;
-  } | null>(null);
   const [faqQuery, setFaqQuery] = useState('');
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
 
@@ -451,126 +425,6 @@ export function HelpManualView({
       2,
     );
   }, [clientType, currentUser]);
-
-  const handleRunSandboxTool = (tool: McpToolDef) => {
-    const nowTime = new Date().toLocaleTimeString('zh-CN', {
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: false,
-    });
-
-    const isAllowed = tool.allowedRoles.includes(currentUser.role);
-    if (!isAllowed) {
-      setSandboxOutput({
-        toolName: tool.name,
-        executedAt: nowTime,
-        status: 'forbidden',
-        payload: {
-          error: 'PERMISSION_DENIED',
-          role: currentUser.role,
-          allowedRoles: tool.allowedRoles,
-        },
-      });
-      return;
-    }
-
-    let payload: unknown;
-    if (tool.id === 'cockpit-snapshot') {
-      payload = {
-        workspace: currentUser.workspaceName,
-        snapshotAt: `2026-12-06 ${nowTime}`,
-        bottleneckProjects: projects
-          .filter((p) => p.status !== 'nominal')
-          .map((p) => ({
-            code: p.code,
-            name: p.name,
-            status: p.status,
-            progressPct: p.progress,
-            slaDaysLeft: p.slaDaysLeft,
-            blocker: p.blockerSummary ?? '待核验',
-          })),
-        overloadedMembers: memberMetrics
-          .filter((m) => m.loadPct > 100)
-          .map((m) => ({
-            name: m.member.name,
-            loadPct: m.loadPct,
-            assignedHours: m.assignedHours,
-            capacityHours: m.member.capacityHours,
-          })),
-        activeAiAgents: aiAgents.map((a) => ({
-          name: a.name,
-          role: a.role,
-          status: a.status,
-          tasksCompletedToday: a.tasksCompletedToday,
-        })),
-      };
-    } else if (tool.id === 'register-requirement') {
-      payload = {
-        dryRun: true,
-        code: `REQ-2026-${String(requirements.length + 1).padStart(2, '0')}`,
-        status: 'new',
-        input: tool.sampleArgs,
-      };
-    } else if (tool.id === 'plan-goal') {
-      const sampleReq = requirements[0];
-      payload = {
-        dryRun: true,
-        linkedRequirement: sampleReq?.code ?? 'REQ-2026-01',
-        goal: {
-          title: tool.sampleArgs.title,
-          cadence: 'weekly',
-          periodLabel: '2026 W49',
-          totalGoalsInBoard: workGoals.length,
-        },
-      };
-    } else if (tool.id === 'submit-daily-report') {
-      payload = {
-        dryRun: true,
-        date: '2026-12-06',
-        totalReports: dailyReports.length,
-        knowledgeTarget: '3F 技术资料',
-      };
-    } else if (tool.id === 'search-knowledge') {
-      const targetLayers = knowledgeLayers.filter((l) =>
-        ['skills', 'tools', 'ai-trends'].includes(l.id),
-      );
-      const matchedItems = targetLayers.flatMap((l) =>
-        l.items.slice(0, 2).map((it) => ({
-          floor: `${l.floorNumber}F · ${l.name}`,
-          title: it.title,
-          updatedAt: it.updatedAt,
-        })),
-      );
-      payload = {
-        query: tool.sampleArgs,
-        totalMatches: matchedItems.length,
-        items: matchedItems,
-      };
-    } else {
-      const overloaded = memberMetrics.filter((m) => m.loadPct > 100);
-      const candidates = [...memberMetrics]
-        .filter((m) => m.freeHours > 0)
-        .sort((a, b) => b.freeHours - a.freeHours)
-        .slice(0, 2);
-      payload = {
-        overloadedCount: overloaded.length,
-        recommendedTransfers: candidates.map((c) => ({
-          toMember: c.member.name,
-          loadPct: c.loadPct,
-          freeHours: c.freeHours,
-          suggestedHours: Math.min(8, c.freeHours),
-        })),
-      };
-    }
-
-    setSandboxOutput({
-      toolName: tool.name,
-      executedAt: nowTime,
-      status: 'ok',
-      payload,
-    });
-  };
 
   const filteredFaqs = useMemo(() => {
     const q = faqQuery.trim().toLowerCase();
@@ -744,7 +598,7 @@ export function HelpManualView({
             </div>
           </section>
 
-          {/* 02. Interactive MCP Tools & Sandbox */}
+          {/* 02. MCP Tools */}
           <section
             className="bg-background-primary-default border border-border-button-default rounded-xl overflow-hidden"
             data-selected-tool={selectedTool.name}
@@ -818,15 +672,6 @@ export function HelpManualView({
                     <p className="mt-1 text-text-secondary">{selectedTool.summary}</p>
                   </div>
 
-                  <button
-                    type="button"
-                    data-testid="run-mcp-sandbox-btn"
-                    onClick={() => handleRunSandboxTool(selectedTool)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-text-white bg-accent-600 hover:bg-accent-700 rounded-lg transition-colors cursor-pointer shrink-0 whitespace-nowrap"
-                  >
-                    <Play className="w-3.5 h-3.5" />
-                    <span>模拟调用</span>
-                  </button>
                 </div>
 
                 {/* Sample Prompt Row */}
@@ -877,30 +722,6 @@ export function HelpManualView({
                   </table>
                 </div>
 
-                {/* Sandbox Execution Output */}
-                {sandboxOutput && sandboxOutput.toolName === selectedTool.name && (
-                  <div
-                    data-testid="mcp-sandbox-result"
-                    data-sandbox-status={sandboxOutput.status}
-                    className="bg-accent-950 text-accent-100 rounded-lg p-4 space-y-2 border border-accent-800"
-                  >
-                    <div className="flex items-center justify-between text-[11px]">
-                      <span
-                        className={`font-mono-tabular font-semibold ${
-                          sandboxOutput.status === 'ok' ? 'text-state-success-base' : 'text-text-error-primary'
-                        }`}
-                      >
-                        {sandboxOutput.status === 'ok' ? '200 OK' : '403 FORBIDDEN'}
-                      </span>
-                      <span className="font-mono-tabular text-text-tertiary">
-                        {sandboxOutput.executedAt}
-                      </span>
-                    </div>
-                    <pre className="text-[11px] font-mono-tabular leading-relaxed overflow-x-auto max-h-64 text-text-disabled">
-                      {JSON.stringify(sandboxOutput.payload, null, 2)}
-                    </pre>
-                  </div>
-                )}
               </div>
             </div>
           </section>

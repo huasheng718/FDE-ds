@@ -10,7 +10,6 @@ import {
   Gem,
   HelpCircle,
   Inbox,
-  RefreshCw,
   Target,
 } from 'lucide-react';
 import {
@@ -65,7 +64,6 @@ interface CockpitCommandMatrixProps {
   onOpenDispatch?: (opts?: { taskId?: string; reason?: string }) => void;
   onNavigateView: (view: WorkbenchView) => void;
   onLocateInCockpit: (entity: SelectedEntity, perspective: PerspectiveMode) => void;
-  onRunAiAgentCycle: (agentId: string) => void;
   onOpenContextMenu: OpenGlobalContextMenuFn;
 }
 
@@ -96,7 +94,6 @@ export const CockpitCommandMatrix = React.memo(function CockpitCommandMatrix({
   onOpenDispatch,
   onNavigateView,
   onLocateInCockpit,
-  onRunAiAgentCycle,
   onOpenContextMenu,
 }: CockpitCommandMatrixProps) {
   const memberMap = useMemo(() => new Map(members.map((m) => [m.id, m])), [members]);
@@ -728,12 +725,6 @@ export const CockpitCommandMatrix = React.memo(function CockpitCommandMatrix({
                       subtitle: `${meta.label} · 今日 ${agent.tasksCompletedToday} 次`,
                       actions: [
                         {
-                          id: 'run-agent',
-                          label: '立即巡检一次',
-                          tone: 'primary',
-                          onSelect: () => onRunAiAgentCycle(agent.id),
-                        },
-                        {
                           id: 'locate-agent',
                           label: '在 2.5D 舞台定位',
                           onSelect: () =>
@@ -756,15 +747,6 @@ export const CockpitCommandMatrix = React.memo(function CockpitCommandMatrix({
                     <span className="text-text-tertiary font-mono-tabular truncate">
                       {agent.tasksCompletedToday}次
                     </span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onRunAiAgentCycle(agent.id)}
-                    aria-label={`触发 ${agent.name} 巡检`}
-                    className="inline-flex items-center gap-1 text-text-tertiary hover:text-accent-600 cursor-pointer shrink-0"
-                  >
-                    <RefreshCw className="w-3 h-3" />
-                    <span>巡检</span>
                   </button>
                 </div>
               );

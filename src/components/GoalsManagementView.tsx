@@ -55,6 +55,7 @@ import {
   Search,
 } from 'lucide-react';
 import { InputBase } from '@/components/base/input/input';
+import { addLocalDays, formatLocalMonthDay } from '../utils/date';
 import {
   AiAgentWorker,
   FdeMember,
@@ -172,9 +173,9 @@ const getPeriodOptionsByCadence = (cadence: GoalCadence) => {
 };
 
 const getDefaultDueDateByCadence = (cadence: GoalCadence) => {
-  if (cadence === 'monthly') return '12-25';
-  if (cadence === 'probation') return '12-26';
-  return '12-06';
+  if (cadence === 'monthly') return formatLocalMonthDay(addLocalDays(14));
+  if (cadence === 'probation') return formatLocalMonthDay(addLocalDays(21));
+  return formatLocalMonthDay(addLocalDays(5));
 };
 
 const ALL_PERIOD_OPTIONS = [
@@ -232,7 +233,7 @@ export function GoalsManagementView({
   const [quickProjectId, setQuickProjectId] = useState<string>(projects[0]?.id ?? '');
   const [quickParentMonthlyId, setQuickParentMonthlyId] = useState<string>('');
   const [quickPriority, setQuickPriority] = useState<TaskPriority>('高');
-  const [quickDueDate, setQuickDueDate] = useState('12-06');
+  const [quickDueDate, setQuickDueDate] = useState(() => getDefaultDueDateByCadence('weekly'));
 
   // Key Results / Subtasks slide-over drawer state
   const [activeKrGoalId, setActiveKrGoalId] = useState<string | null>(null);

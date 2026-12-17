@@ -31,17 +31,12 @@ import {
   ListTodo,
   LogOut,
   Menu,
-  Pause,
-  Play,
-  RotateCcw,
   Settings,
   Target,
   Users,
   X,
 } from 'lucide-react';
-// 客户端不再打包 3300 行种子数据：工作区集合在登录后由
-// /api/workspace 返回的服务端快照（SQLite 持久化）完整填充，
-// 挂载期的本地占位只需空数组。
+// 工作区集合在登录后由服务端 /api/workspace 快照（SQLite 持久化）填充。
 import { DEFAULT_USER_SETTINGS } from './config/workspaceConfig';
 import {
   AiAgentWorker,
@@ -106,8 +101,8 @@ import {
   computeCockpitUrgencyScores,
   computeMemberMetrics,
   computeWeightedPerformance,
-  evaluateKnowledgeLayerMaintenance,
 } from './utils/fdeMetrics';
+import { addLocalDays, formatLocalDate } from './utils/date';
 import { IsometricCockpitStage } from './components/IsometricCockpitStage';
 import { RealtimeChartsPanel } from './components/RealtimeChartsPanel';
 import { InspectorPanel } from './components/InspectorPanel';
@@ -228,13 +223,6 @@ export default function App() {
   const [isStageFullscreen, setIsStageFullscreen] = useState(false);
   const [inspectorOpen, setInspectorOpen] = useState(false);
 
-  const [isLiveStreaming, setIsLiveStreaming] = useState<boolean>(
-    DEFAULT_USER_SETTINGS.autoLiveStreaming,
-  );
-  const [throughputSeries, setThroughputSeries] = useState<number[]>([
-    72, 75, 74, 79, 82, 80, 84, 86, 85, 88,
-  ]);
-
   const [dispatchModalState, setDispatchModalState] = useState<{
     open: boolean;
     taskId?: string;
@@ -255,7 +243,6 @@ export default function App() {
   const [spatialEvents, setSpatialEvents] = useState<SpatialEvent[]>([]);
   const [activeTransferBeam, setActiveTransferBeam] = useState<TransferBeam | null>(null);
   const [activeCrystalShipments, setActiveCrystalShipments] = useState<CrystalShipment[]>([]);
-  const [cheerCounts, setCheerCounts] = useState<Record<string, number>>({});
 
   // Global Right-Click Context Menu State (viewport-fixed, scroll-stable)
   const [globalContextMenu, setGlobalContextMenu] = useState<GlobalContextMenuState>({
@@ -410,8 +397,16 @@ export default function App() {
     [projects, activeMemberMetrics, tasks],
   );
 
-  const criticalPenaltyRef = useRef(0);
-  criticalPenaltyRef.current = bottlenecks.filter((b) => b.severity === 'critical').length;
+  const throughputSeries = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const report of dailyReports) {
+      counts.set(report.date, (counts.get(report.date) ?? 0) + 1);
+    }
+    return Array.from({ length: 10 }, (_, index) =>
+      counts.get(formatLocalDate(addLocalDays(index - 9))) ?? 0,
+    );
+  }, [dailyReports]);
+
   const membersRef = useRef(members);
   membersRef.current = members;
   const projectsRef = useRef(projects);
@@ -436,7 +431,6 @@ export default function App() {
   const workspaceHydratedRef = useRef(false);
   const lastSyncedRefs = useRef<Partial<WorkspaceCollections>>({});
   const pendingSaveRef = useRef<Partial<WorkspaceCollections>>({});
-  const demoSnapshotsRef = useRef<Partial<WorkspaceCollections>>({});
   const saveTimerRef = useRef<number | null>(null);
   const saveRetryTimerRef = useRef<number | null>(null);
   const saveAttemptRef = useRef(0);
@@ -470,7 +464,6 @@ export default function App() {
     setUserSettings(res.settings);
     setActiveView(res.settings.defaultView);
     setPerspective(res.settings.defaultPerspective);
-    setIsLiveStreaming(res.settings.autoLiveStreaming);
     applyWorkspaceSnapshot(res.workspace);
   }, [applyWorkspaceSnapshot]);
 
@@ -612,196 +605,6 @@ export default function App() {
     [],
   );
 
-  const emitLivePulse = useCallback(() => {
-    setThroughputSeries((prev) => {
-      const last = prev[prev.length - 1] ?? 84;
-      const drift =
-        Math.round((Math.random() - 0.4) * 5) - (criticalPenaltyRef.current > 2 ? 1 : 0);
-      const nextVal = Math.max(62, Math.min(98, last + drift));
-      if (nextVal === last) return prev;
-      return [...prev.slice(1), nextVal];
-    });
-
-    // 本次 pulse 产生的业务状态变化（项目进度 / Agent 计数）均为演示数据，
-    // 通过同步演示基线的方式跳过自动保存，避免污染 SQLite。
-
-    const activeIdSet = new Set(
-      membersRef.current
-        .filter((m) => m.employmentStatus !== 'resigned')
-        .map((m) => m.id),
-    );
-    const candidatePool = [
-      { type: 'project' as const, id: 'proj-ai-fengge', text: '“峰哥”知识召回 +1% · 晶石入库', tone: 'success' as const },
-      { type: 'project' as const, id: 'proj-bp-rnd', text: '产研数三端联调口径排队告警', tone: 'alert' as const },
-      { type: 'project' as const, id: 'proj-ai-delivery', text: '端到端交付卡点待企微联动', tone: 'alert' as const },
-      { type: 'member' as const, id: 'fde-chuke', text: '一人跨三部掘进超载 115%', tone: 'alert' as const },
-      { type: 'member' as const, id: 'fde-mingan', text: '挖出知识晶石 · 正运往巨塔', tone: 'info' as const },
-      { type: 'member' as const, id: 'fde-lifu', text: '机动矿车运送工具晶石入塔', tone: 'success' as const },
-      { type: 'member' as const, id: 'fde-tianheng', text: '报修矿坑沉淀 SOP 晶石 +1', tone: 'success' as const },
-    ].filter((c) => c.type !== 'member' || activeIdSet.has(c.id));
-    const picked = candidatePool[Math.floor(Math.random() * candidatePool.length)];
-    if (picked) {
-      pushSpatialEvent(picked.type, picked.id, picked.text, picked.tone);
-    }
-
-    const activeAgents = aiAgentsRef.current.filter((a) => a.status !== 'paused');
-    if (activeAgents.length > 0 && Math.random() > 0.45) {
-      const pickedAgent = activeAgents[Math.floor(Math.random() * activeAgents.length)];
-      const nowTime = new Date().toLocaleTimeString('zh-CN', {
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: false,
-      });
-      const pulseNote =
-        pickedAgent.domain === 'reports'
-          ? '归集日报状态 +1'
-          : pickedAgent.domain === 'knowledge'
-          ? '巡检知识塔 10 层'
-          : pickedAgent.domain === 'projects'
-          ? '核验矿区里程碑 SLA'
-          : '测算跨区余量完成';
-      const nextAiAgents = aiAgentsRef.current.map((a) =>
-        a.id === pickedAgent.id
-          ? { ...a, tasksCompletedToday: a.tasksCompletedToday + 1, lastSyncTime: nowTime }
-          : a,
-      );
-      setAiAgents(nextAiAgents);
-      // 演示数据：记录演示快照，自动保存时跳过该集合
-      demoSnapshotsRef.current.aiAgents = nextAiAgents;
-      lastSyncedRefs.current.aiAgents = nextAiAgents;
-      pushSpatialEvent('agent', pickedAgent.id, pulseNote, 'info');
-    }
-
-    const curMembers = membersRef.current.filter(
-      (m) => m.employmentStatus !== 'resigned',
-    );
-    const curLayers = knowledgeLayersRef.current;
-    const randomMember = curMembers[Math.floor(Math.random() * curMembers.length)];
-    const randomLayer = curLayers[Math.floor(Math.random() * curLayers.length)];
-    if (randomMember && randomLayer) {
-      launchCrystalShipment(
-        randomMember.id,
-        randomLayer.id,
-        `${randomMember.name} → ${randomLayer.floorNumber}F ${randomLayer.name}`,
-      );
-    }
-
-    setProjects((prev) => {
-      let changed = false;
-      const next = prev.map((p) => {
-        if (p.status === 'nominal' && p.progress < 97 && Math.random() > 0.55) {
-          changed = true;
-          return {
-            ...p,
-            progress: p.progress + 1,
-            monthlyGoalPct: Math.min(100, p.monthlyGoalPct + 1),
-          };
-        }
-        return p;
-      });
-      if (changed) {
-        // 演示数据：记录演示快照，自动保存时跳过该集合
-        demoSnapshotsRef.current.projects = next;
-        lastSyncedRefs.current.projects = next;
-      }
-      return changed ? next : prev;
-    });
-  }, [pushSpatialEvent, launchCrystalShipment]);
-
-  const handleDispatchCrystalDemo = useCallback(() => {
-    const samplePairs: Array<{ memberId: string; layerId: KnowledgeLayerId; text: string }> = [
-      { memberId: 'fde-mingan', layerId: 'ai-trends', text: '明安运送 10F AI 行业动态晶石' },
-      { memberId: 'fde-chuke', layerId: 'tech-docs', text: '楚客运送 3F 技术资料晶石' },
-      { memberId: 'fde-cunzhong', layerId: 'norms', text: '存中运送 1F 制度规范晶石' },
-      { memberId: 'fde-jiding', layerId: 'skills', text: '基定运送 7F 技能晶石' },
-      { memberId: 'fde-moke', layerId: 'cases', text: '墨轲运送 4F 项目案例晶石' },
-      { memberId: 'fde-tianheng', layerId: 'training', text: '田横运送 6F 培训材料晶石' },
-      { memberId: 'fde-lifu', layerId: 'repos', text: '立夫运送 9F 代码仓晶石' },
-    ];
-    const picked = samplePairs[Math.floor(Math.random() * samplePairs.length)];
-    const layer = knowledgeLayersRef.current.find((l) => l.id === picked.layerId);
-    launchCrystalShipment(picked.memberId, picked.layerId, picked.text);
-    pushSpatialEvent('member', picked.memberId, '驾驶矿车装满晶石 · 发往知识塔', 'info');
-    window.setTimeout(() => {
-      pushSpatialEvent(
-        'knowledge-tower',
-        picked.layerId,
-        `矿车卸货入塔：${layer?.floorNumber ?? ''}F ${layer?.name ?? ''}`,
-        'success',
-      );
-    }, 950);
-  }, [launchCrystalShipment, pushSpatialEvent]);
-
-  const handleCheerMember = useCallback(
-    (memberId: string) => {
-      const targetMember = membersRef.current.find((m) => m.id === memberId);
-      setCheerCounts((prev) => ({
-        ...prev,
-        [memberId]: (prev[memberId] ?? 0) + 1,
-      }));
-      pushSpatialEvent('member', memberId, `收到「加油」鼓励！干劲 +1`, 'success');
-      if (targetMember) {
-        setToastMessage({
-          text: `已向 ${targetMember.name} 发送「加油」`,
-        });
-      }
-    },
-    [pushSpatialEvent],
-  );
-
-  const handleRunAiAgentCycle = useCallback(
-    (agentId: string) => {
-      const target = aiAgentsRef.current.find((a) => a.id === agentId);
-      if (!target) return;
-      const nowTime = new Date().toLocaleTimeString('zh-CN', {
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: false,
-      });
-
-      let outputLine = `${nowTime} 完成一次自动巡检`;
-      if (target.domain === 'reports') {
-        const curReports = dailyReportsRef.current;
-        const openRisks = curReports.flatMap((r) => r.risks).filter((rk) => !rk.resolved).length;
-        outputLine = `${nowTime} 复核 ${curReports.length} 份日报 · 待解风险 ${openRisks} 条`;
-      } else if (target.domain === 'knowledge') {
-        const layers = knowledgeLayersRef.current;
-        const total = layers.reduce((s, l) => s + l.items.length, 0);
-        const maint = layers.filter((l) => evaluateKnowledgeLayerMaintenance(l).needsMaintenance).length;
-        outputLine = `${nowTime} 盘点知识塔 ${total} 篇 · 重点维护 ${maint} 层`;
-      } else if (target.domain === 'projects') {
-        const projs = projectsRef.current;
-        const alerts = projs.filter((p) => p.status !== 'nominal').length;
-        outputLine = `${nowTime} 跟进 ${projs.length} 个矿区 · 预警阻塞 ${alerts} 处`;
-      } else {
-        const mmList = memberMetricsRef.current.filter(
-          (m) => m.member.employmentStatus !== 'resigned',
-        );
-        const over = mmList.filter((m) => m.loadPct > 100).length;
-        const freeSum = mmList.reduce((s, m) => s + m.freeHours, 0);
-        outputLine = `${nowTime} 测算负荷：超载 ${over} 人 · 可调度余量 ${freeSum}h`;
-      }
-
-      setAiAgents((prev) =>
-        prev.map((a) =>
-          a.id === agentId
-            ? {
-                ...a,
-                status: a.status === 'paused' ? 'running' : a.status,
-                tasksCompletedToday: a.tasksCompletedToday + 1,
-                pendingQueue: Math.max(0, a.pendingQueue - 1),
-                lastSyncTime: nowTime,
-                recentOutputs: [outputLine, ...a.recentOutputs].slice(0, 6),
-              }
-            : a,
-        ),
-      );
-      pushSpatialEvent('agent', agentId, '巡检完成 +1', 'success');
-      setToastMessage({ text: `${target.name}（${target.role}）${outputLine}` });
-    },
-    [pushSpatialEvent],
-  );
-
   const handleToggleAiAgentStatus = useCallback(
     (agentId: string) => {
       const target = aiAgentsRef.current.find((a) => a.id === agentId);
@@ -824,25 +627,6 @@ export default function App() {
     },
     [pushSpatialEvent],
   );
-
-  useEffect(() => {
-    const t = window.setTimeout(() => {
-      pushSpatialEvent('project', 'proj-bp-rnd', '一人跨三部负荷告警', 'alert');
-      pushSpatialEvent('member', 'fde-lifu', '机动矿车待命 18h', 'success');
-      pushSpatialEvent('agent', 'agent-fengyi', '已归集 7 份企微日报', 'info');
-    }, 650);
-    return () => window.clearTimeout(t);
-  }, [pushSpatialEvent]);
-
-  useEffect(() => {
-    if (!isLiveStreaming) return;
-    const timer = window.setInterval(() => {
-      if (!document.hidden) {
-        emitLivePulse();
-      }
-    }, 2800);
-    return () => window.clearInterval(timer);
-  }, [isLiveStreaming, emitLivePulse]);
 
   useEffect(() => {
     if (!toastMessage) return;
@@ -1276,7 +1060,7 @@ export default function App() {
       hour12: false,
     });
     const authorType = parsed.authorType ?? 'member';
-    const reportDate = parsed.date || '2026-12-06';
+    const reportDate = parsed.date || formatLocalDate();
     const newId = `dr-${Date.now()}`;
     const newEntry: DailyReportEntry = {
       id: newId,
@@ -1479,70 +1263,6 @@ export default function App() {
     });
   };
 
-  const handleGenerateAiAgentReports = useCallback(() => {
-    const nowTime = new Date().toLocaleTimeString('zh-CN', {
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    });
-    const today = '2026-12-06';
-    const curReports = dailyReportsRef.current;
-    const openRisks = curReports.flatMap((r) => r.risks).filter((rk) => !rk.resolved).length;
-    const openTodos = curReports.flatMap((r) => r.todos).filter((td) => !td.done).length;
-    const totalTower = knowledgeLayersRef.current.reduce((s, l) => s + l.items.length, 0);
-    const maintCount = knowledgeLayersRef.current.filter(
-      (l) => evaluateKnowledgeLayerMaintenance(l).needsMaintenance,
-    ).length;
-    const alertProjs = projectsRef.current.filter(
-      (p) => p.status === 'critical' || p.status === 'warning',
-    ).length;
-    const overloaded = memberMetrics.filter((m) => m.loadPct > 100).length;
-
-    const projectByDomain: Record<AiAgentWorker['domain'], string> = {
-      reports: 'proj-ai-wecom',
-      knowledge: 'proj-ai-fengge',
-      projects: 'proj-ai-delivery',
-      dispatch: 'proj-bp-rnd',
-    };
-
-    const summaryByDomain: Record<AiAgentWorker['domain'], string> = {
-      reports: `【蜂一自动述职】已累计归集全年度 ${curReports.length} 份团队与 AI 员工日报，当前待化解风险 ${openRisks} 条、未完待办 ${openTodos} 项。`,
-      knowledge: `【蜂二自动述职】今日完成中央知识巨塔 10 层全量盘点，当前库内共 ${totalTower} 篇资产，标记 ${maintCount} 个重点维护/高热层。`,
-      projects: `【蜂三自动述职】全天盯防 ${projectsRef.current.length} 座业务矿区与 SLA 节点，当前关注 ${alertProjs} 座预警/高危矿区并已同步督办。`,
-      dispatch: `【蜂四自动述职】今日完成全员负荷健康度测算，识别 ${overloaded} 名超载成员，持续生成跨区机动支援推荐方案。`,
-    };
-
-    const generated: DailyReportEntry[] = aiAgents.map((agent, idx) => ({
-      id: `dr-ai-gen-${Date.now()}-${idx}`,
-      date: today,
-      time: nowTime,
-      authorType: 'agent',
-      memberId: agent.id,
-      projectId: projectByDomain[agent.domain],
-      summary: summaryByDomain[agent.domain],
-      monthlyGoalDelta: 1,
-      risks: [],
-      todos: [],
-      knowledgeDocs: [],
-    }));
-
-    setDailyReports((prev) => [...generated, ...prev]);
-    setAiAgents((prev) =>
-      prev.map((a) => ({
-        ...a,
-        tasksCompletedToday: a.tasksCompletedToday + 1,
-        lastSyncTime: nowTime,
-        recentOutputs: [
-          `${nowTime} 生成并提交 ${today} 工作日报`,
-          ...a.recentOutputs,
-        ].slice(0, 6),
-      })),
-    );
-    setToastMessage({
-      text: `已由蜂一至蜂四自动生成并提交 ${generated.length} 份 AI 员工今日日报`,
-    });
-  }, [aiAgents, memberMetrics]);
-
   const handleAddKnowledgeTowerItem = useCallback(
     ({
       layerId,
@@ -1594,7 +1314,7 @@ export default function App() {
                 crystalRecords: [
                   {
                     id: `cry-kt-${Date.now()}`,
-                    date: '2026-12-06',
+                    date: formatLocalDate(),
                     crystals: 1,
                     title,
                     layerId,
@@ -2463,26 +2183,6 @@ export default function App() {
     [],
   );
 
-  const handleResetSimulation = async () => {
-    if (currentUser?.role !== 'admin' && currentUser?.role !== 'lead') {
-      setToastMessage({ text: '仅管理员或团队负责人可重置工作区数据库' });
-      return;
-    }
-    try {
-      const res = await apiClient.resetWorkspace();
-      applyWorkspaceSnapshot(res.workspace);
-      setSelected(null);
-      setHighlightBottlenecksOnly(false);
-      setPerspective('isometric');
-      setCheerCounts({});
-      setToastMessage({ text: '已重置 SQLite 数据库并恢复初始工作区数据' });
-    } catch (err) {
-      setToastMessage({
-        text: err instanceof Error ? err.message : '重置数据库失败',
-      });
-    }
-  };
-
   const handleAuthenticated = async (payload: {
     user: AuthUser;
     settings: UserSettings;
@@ -2492,7 +2192,6 @@ export default function App() {
     setUserSettings(payload.settings);
     setActiveView(payload.settings.defaultView);
     setPerspective(payload.settings.defaultPerspective);
-    setIsLiveStreaming(payload.settings.autoLiveStreaming);
     setAccountMenuOpen(false);
     try {
       const res = await apiClient.getWorkspace();
@@ -2661,12 +2360,6 @@ export default function App() {
         },
         {
           kind: 'action' as const,
-          label: '实时模拟',
-          keywords: '模拟 实时 直播 streaming',
-          onSelect: () => setIsLiveStreaming((v) => !v),
-        },
-        {
-          kind: 'action' as const,
           label: '打开通知中心',
           keywords: '通知 消息 notification',
           onSelect: () => setNotificationsOpen(true),
@@ -2688,7 +2381,6 @@ export default function App() {
       setReportModalOpen,
       setNotificationsOpen,
       setSettingsModalOpen,
-      setIsLiveStreaming,
     ],
   );
 
@@ -2892,14 +2584,6 @@ export default function App() {
               </span>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={handleResetSimulation}
-            className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium text-text-secondary bg-background-secondary-default hover:bg-background-tertiary-default border border-border-button-default rounded-lg transition-colors cursor-pointer"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>重置数据</span>
-          </button>
         </div>
       </aside>
 
@@ -2951,19 +2635,6 @@ export default function App() {
                 })}
               </nav>
             </div>
-            <div className="p-4 border-t border-border-button-default">
-              <button
-                type="button"
-                onClick={() => {
-                  handleResetSimulation();
-                  setMobileNavOpen(false);
-                }}
-                className="w-full flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-text-secondary bg-background-secondary-default border border-border-button-default rounded-lg"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>重置数据</span>
-              </button>
-            </div>
           </aside>
         </div>
       )}
@@ -3008,20 +2679,6 @@ export default function App() {
               <Search className="w-3.5 h-3.5" />
               <span>快速跳转</span>
               <kbd className="font-mono-tabular text-[10px] text-text-tertiary">⌘K</kbd>
-            </button>
-
-            <button
-              type="button"
-              aria-pressed={isLiveStreaming}
-              onClick={() => setIsLiveStreaming((v) => !v)}
-              className="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-text-secondary bg-background-secondary-default hover:bg-background-tertiary-default border border-border-button-default rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              {isLiveStreaming ? (
-                <Pause className="w-3.5 h-3.5 text-accent-600" />
-              ) : (
-                <Play className="w-3.5 h-3.5 text-text-tertiary" />
-              )}
-              <span>{isLiveStreaming ? '实时模拟' : '已暂停'}</span>
             </button>
 
             <span
@@ -3405,7 +3062,6 @@ export default function App() {
                 onOpenDispatch={handleOpenDispatch}
                 onNavigateView={(view) => setActiveView(view)}
                 onLocateInCockpit={handleLocateInCockpit}
-                onRunAiAgentCycle={handleRunAiAgentCycle}
                 onOpenContextMenu={openGlobalContextMenu}
               />
             );
@@ -3442,15 +3098,10 @@ export default function App() {
                   highlightBottlenecksOnly={highlightBottlenecksOnly}
                   onToggleBottleneckHighlight={handleToggleBottleneckHighlight}
                   onQuickDispatchFromEntity={handleQuickDispatchFromEntity}
-                  onRunAiAgentCycle={handleRunAiAgentCycle}
-                  onToggleAiAgentStatus={handleToggleAiAgentStatus}
+                    onToggleAiAgentStatus={handleToggleAiAgentStatus}
                   spatialEvents={spatialEvents}
                   activeTransferBeam={activeTransferBeam}
                   activeCrystalShipments={activeCrystalShipments}
-                  onTriggerPulse={emitLivePulse}
-                  onDispatchCrystalDemo={handleDispatchCrystalDemo}
-                  cheerCounts={cheerCounts}
-                  onCheerMember={handleCheerMember}
                   isFullscreen={isStageFullscreen}
                   onToggleFullscreen={handleToggleFullscreen}
                   inspectorOpen={inspectorOpen}
@@ -3464,8 +3115,7 @@ export default function App() {
                         projects={projects}
                         memberMetrics={activeMemberMetrics}
                         aiAgents={aiAgents}
-                        onRunAiAgentCycle={handleRunAiAgentCycle}
-                        onToggleAiAgentStatus={handleToggleAiAgentStatus}
+                                onToggleAiAgentStatus={handleToggleAiAgentStatus}
                         tasks={tasks}
                         dailyReports={dailyReports}
                         vacantBpSlots={vacantBpSlots}
@@ -3687,7 +3337,6 @@ export default function App() {
                   aiAgents={aiAgents}
                   projects={projects}
                   onOpenReportModal={handleOpenReportModal}
-                  onGenerateAiAgentReports={handleGenerateAiAgentReports}
                   onLocateInCockpit={handleLocateInCockpit}
                   onOpenContextMenu={openGlobalContextMenu}
                   onNotify={(text) => setToastMessage({ text })}
@@ -3712,7 +3361,6 @@ export default function App() {
                   projects={projects}
                   curatorAgent={aiAgents.find((a) => a.domain === 'knowledge')}
                   onAddKnowledgeItem={handleAddKnowledgeTowerItem}
-                  onRunCuratorAgent={handleRunAiAgentCycle}
                   onLocateInCockpit={handleLocateInCockpit}
                   onOpenContextMenu={openGlobalContextMenu}
                   onNotify={(text) => setToastMessage({ text })}
@@ -3740,8 +3388,7 @@ export default function App() {
                   onUpdateDossierRank={handleUpdateDossierRank}
                   onLocateInCockpit={handleLocateInCockpit}
                   onOpenDispatch={handleOpenDispatch}
-                  onRunAiAgentCycle={handleRunAiAgentCycle}
-                  onToggleAiAgentStatus={handleToggleAiAgentStatus}
+                    onToggleAiAgentStatus={handleToggleAiAgentStatus}
                   onRevertDispatch={handleRevertDispatch}
                   onNavigateView={(view) => setActiveView(view)}
                   onOpenContextMenu={openGlobalContextMenu}
@@ -3782,13 +3429,7 @@ export default function App() {
               {activeView === 'help' && (
                 <HelpManualView
                   currentUser={currentUser}
-                  projects={projects}
-                  memberMetrics={memberMetrics}
                   aiAgents={aiAgents}
-                  requirements={requirements}
-                  workGoals={workGoals}
-                  dailyReports={dailyReports}
-                  knowledgeLayers={knowledgeLayers}
                   apiBaseUrl={userSettings.apiBaseUrl}
                   onNavigateView={(view) => setActiveView(view)}
                   onNotify={(text) => setToastMessage({ text })}
@@ -3843,7 +3484,6 @@ export default function App() {
             onSaveSettings={(next) => {
               setUserSettings(next);
               setPerspective(next.defaultPerspective);
-              setIsLiveStreaming(next.autoLiveStreaming);
               void apiClient
                 .saveSettings(next)
                 .then((res) => setUserSettings(res.settings))

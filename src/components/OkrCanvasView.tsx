@@ -160,6 +160,7 @@ export function OkrCanvasView({
   onOpenContextMenu,
   onCloseContextMenu,
 }: OkrCanvasViewProps) {
+  const currentYear = new Date().getFullYear();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const nodeElMapRef = useRef<Record<string, HTMLDivElement | null>>({});
@@ -908,9 +909,9 @@ export function OkrCanvasView({
     const centerCount = nodes.filter((n) => n.level === 'center').length;
     const created = onAddNode({
       level: 'center',
-      periodYear: 2026,
+      periodYear: currentYear,
       department: 'FDE 中心',
-      title: '2026 年度新中心级 OKR 目标',
+      title: `${currentYear} 年度新中心级 OKR 目标`,
       status: 'planned',
       progressPct: 0,
       keyResults: [
@@ -1333,7 +1334,7 @@ export function OkrCanvasView({
                 width: `${tierLanes.center.headerWidth}px`,
               }}
             >
-              <span className="font-bold text-text-primary">01. 中心 OKR（2026 年度）</span>
+              <span className="font-bold text-text-primary">01. 中心 OKR（{currentYear} 年度）</span>
               <span className="font-mono-tabular text-[11px] text-text-tertiary">
                 {tierStats.center.count} 项 · 均 {tierStats.center.avg}%
               </span>

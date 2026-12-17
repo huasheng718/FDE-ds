@@ -92,43 +92,7 @@ const REPO_FILE_SUGGESTIONS = [
   'src/components/KnowledgeBaseView.tsx',
   'src/components/MembersWorkbenchView.tsx',
   'src/components/HelpManualView.tsx',
-  'src/data/initialFdeState.ts',
   'src/types/fde.ts',
-];
-
-const PRESET_ISSUES: Array<{ label: string; payload: NewIssuePayload }> = [
-  {
-    label: '示例：界面体验优化',
-    payload: {
-      kind: 'optimization',
-      title: '支持快捷键 Cmd/Ctrl + K 全局检索需求、目标与知识文档',
-      description:
-        '在多个工作台视图之间切换时，希望增加统一命令面板，直接按关键字跳转到对应 OKR 节点、知识条目或项目。',
-      targetModule: '全局架构与性能',
-      targetFilePath: 'src/App.tsx',
-      targetBranch: 'main',
-      featureBranch: 'opt/global-command-palette',
-      proposedChange:
-        '1. 在 App.tsx 监听 Meta+K / Ctrl+K\n2. 聚合 requirements、workGoals、knowledgeLayers 索引\n3. 回车跳转并定位实体',
-      priority: '高',
-    },
-  },
-  {
-    label: '示例：代码仓 PR 修改',
-    payload: {
-      kind: 'repo_change',
-      title: 'OkrCanvasView 连接线在节点折叠或高亮时增加平滑过渡',
-      description:
-        '当切换个人链路筛选时，SVG 贝塞尔曲线出现瞬时跳变，建议为连接线 path 增加 stroke-opacity 与路径计算防抖。',
-      targetModule: '目标 · OKR 画布',
-      targetFilePath: 'src/components/OkrCanvasView.tsx',
-      targetBranch: 'main',
-      featureBranch: 'fix/okr-edge-transition',
-      proposedChange:
-        '--- a/src/components/OkrCanvasView.tsx\n+++ b/src/components/OkrCanvasView.tsx\n@@ -740,4 +740,5 @@\n- className="stroke-border-button-hover"\n+ className="stroke-border-button-hover transition-opacity duration-150"',
-      priority: '中',
-    },
-  },
 ];
 
 function slugifyBranch(kind: IssueKind, title: string): string {
@@ -613,7 +577,7 @@ export function IssueWorkbenchView({
           )}
         </div>
 
-        {/* Right Detail & Mock Git Repo Console */}
+        {/* Right Detail & Repo Sync Console */}
         <div className="lg:col-span-5 bg-background-primary-default border border-border-button-default rounded-xl p-4 space-y-4 lg:sticky lg:top-4">
           {!activeIssue ? (
             <div className="py-12 text-center text-xs text-text-tertiary">
@@ -978,7 +942,7 @@ export function IssueWorkbenchView({
             </div>
 
             <div className="p-5 space-y-4 max-h-[78vh] overflow-y-auto">
-              {/* Kind Switcher + Presets */}
+              {/* Kind Switcher */}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-1 p-1 bg-background-tertiary-default rounded-lg">
                   {(
@@ -1007,28 +971,6 @@ export function IssueWorkbenchView({
                   ))}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {PRESET_ISSUES.map((preset) => (
-                    <button
-                      key={preset.label}
-                      type="button"
-                      onClick={() => {
-                        setDraftKind(preset.payload.kind);
-                        setDraftTitle(preset.payload.title);
-                        setDraftModule(preset.payload.targetModule);
-                        setDraftFilePath(preset.payload.targetFilePath ?? '');
-                        setDraftTargetBranch(preset.payload.targetBranch);
-                        setDraftFeatureBranch(preset.payload.featureBranch);
-                        setDraftPriority(preset.payload.priority);
-                        setDraftDescription(preset.payload.description);
-                        setDraftProposedChange(preset.payload.proposedChange ?? '');
-                      }}
-                      className="px-2 py-1 text-[11px] bg-background-secondary-default hover:bg-background-tertiary-default border border-border-button-default rounded text-text-secondary cursor-pointer"
-                    >
-                      {preset.label}
-                    </button>
-                  ))}
-                </div>
               </div>
 
               <div className="space-y-3">

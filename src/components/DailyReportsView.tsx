@@ -4,7 +4,6 @@ import {
   Calendar,
   Compass,
   FilePlus2,
-  RefreshCw,
   Users,
   X,
   Search,
@@ -21,6 +20,7 @@ import {
 } from '../types/fde';
 import { MoleCharacterSvg } from './MoleCharacterSvg';
 import { AgentBeeSvg } from './AgentBeeSvg';
+import { formatLocalDate } from '../utils/date';
 
 interface DailyReportsViewProps {
   reports: DailyReportEntry[];
@@ -28,7 +28,6 @@ interface DailyReportsViewProps {
   aiAgents: AiAgentWorker[];
   projects: FdeProject[];
   onOpenReportModal: () => void;
-  onGenerateAiAgentReports: () => void;
   onLocateInCockpit: (entity: SelectedEntity, perspective: PerspectiveMode) => void;
   onOpenContextMenu: OpenGlobalContextMenuFn;
   onNotify?: (text: string) => void;
@@ -138,7 +137,6 @@ export function DailyReportsView({
   aiAgents,
   projects,
   onOpenReportModal,
-  onGenerateAiAgentReports,
   onLocateInCockpit,
   onOpenContextMenu,
   onNotify,
@@ -150,11 +148,16 @@ export function DailyReportsView({
   const [searchQuery, setSearchQuery] = useState('');
   const [visibleLimit, setVisibleLimit] = useState(20);
 
+  const todayIso = formatLocalDate();
+  const currentYear = todayIso.slice(0, 4);
   const memberMap = useMemo(() => new Map(members.map((m) => [m.id, m])), [members]);
   const agentMap = useMemo(() => new Map(aiAgents.map((a) => [a.id, a])), [aiAgents]);
   const projectMap = useMemo(() => new Map(projects.map((p) => [p.id, p])), [projects]);
 
-  const calendar2026 = useMemo(() => buildYearCalendarWeeks(2026), []);
+  const calendar2026 = useMemo(
+    () => buildYearCalendarWeeks(Number(currentYear)),
+    [currentYear],
+  );
 
   const resolveAuthor = (rep: DailyReportEntry) => {
     const isAgent = rep.authorType === 'agent' || agentMap.has(rep.memberId);
@@ -193,7 +196,7 @@ export function DailyReportsView({
     });
   }, [reports, heatmapScope, ownerFilter, agentMap]);
 
-  // Aggregate per-date counts & breakdown for 2026 heatmap
+  // Aggregate per-date counts & breakdown for the current-year heatmap
   const dailyBucketMap = useMemo(() => {
     const map = new Map<
       string,
@@ -205,7 +208,7 @@ export function DailyReportsView({
       }
     >();
     for (const r of scopedReports) {
-      if (!r.date.startsWith('2026-')) continue;
+      if (!r.date.startsWith(`${currentYear}-`)) continue;
       const isAgent = r.authorType === 'agent' || agentMap.has(r.memberId);
       const name = isAgent
         ? agentMap.get(r.memberId)?.name ?? 'AI Agent'
@@ -226,11 +229,11 @@ export function DailyReportsView({
       }
     }
     return map;
-  }, [scopedReports, agentMap, memberMap]);
+  }, [scopedReports, agentMap, memberMap, currentYear]);
 
-  // Summary metrics across 2026
+  // Summary metrics across the current year
   const summaryStats = useMemo(() => {
-    const total2026 = reports.filter((r) => r.date.startsWith('2026-'));
+    const total2026 = reports.filter((r) => r.date.startsWith(`${currentYear}-`));
     const humanTotal = total2026.filter(
       (r) => !(r.authorType === 'agent' || agentMap.has(r.memberId)),
     ).length;
@@ -247,7 +250,7 @@ export function DailyReportsView({
       }
     }
 
-    const todayReports = reports.filter((r) => r.date === '2026-12-06');
+    const todayReports = reports.filter((r) => r.date === todayIso);
     const todayHumans = todayReports.filter(
       (r) => !(r.authorType === 'agent' || agentMap.has(r.memberId)),
     ).length;
@@ -263,7 +266,7 @@ export function DailyReportsView({
       todayHumans,
       todayAgents,
     };
-  }, [reports, dailyBucketMap, agentMap]);
+  }, [reports, dailyBucketMap, agentMap, currentYear, todayIso]);
 
   // Ledger list filtered further by clicked heatmap date + text search
   const filteredLedgerReports = useMemo(() => {
@@ -282,7 +285,7 @@ export function DailyReportsView({
     });
   }, [scopedReports, selectedDate, searchQuery, projectMap]);
 
-  const inspectDate = hoveredDate ?? selectedDate ?? '2026-12-06';
+  const inspectDate = hoveredDate ?? selectedDate ?? todayIso;
   const inspectBucket = dailyBucketMap.get(inspectDate);
   const inspectWeekdayLabel = useMemo(() => {
     const d = new Date(`${inspectDate}T00:00:00Z`);
@@ -299,7 +302,7 @@ export function DailyReportsView({
       {/* 4-Column Summary Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 bg-background-primary-default border border-border-button-default rounded-xl divide-y lg:divide-y-0 lg:divide-x divide-border-button-default">
         <div className="p-4">
-          <div className="text-xs text-text-tertiary">2026 年度日报总数</div>
+          <div className="text-xs text-text-tertiary">{currentYear} 年度日报总数</div>
           <div className="mt-1.5 flex items-baseline justify-between gap-2">
             <span className="text-2xl font-bold font-mono-tabular text-text-primary">
               {summaryStats.totalAll} 份
@@ -323,7 +326,7 @@ export function DailyReportsView({
         </div>
 
         <div className="p-4">
-          <div className="text-xs text-text-tertiary">今日提交情况 (12-06)</div>
+          <div className="text-xs text-text-tertiary">今日提交情况 ({todayIso.slice(5)})</div>
           <div className="mt-1.5 flex items-baseline justify-between gap-2">
             <span className="text-2xl font-bold font-mono-tabular text-text-primary">
               {summaryStats.todayHumans + summaryStats.todayAgents} 份
@@ -335,26 +338,20 @@ export function DailyReportsView({
           </div>
         </div>
 
-        <div className="p-4 flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <div className="text-xs text-text-tertiary">AI 员工日报联动</div>
-            <div className="mt-1.5 text-sm font-semibold text-text-primary truncate">
-              蜂一 — 蜂四自动述职
-            </div>
+        <div className="p-4">
+          <div className="text-xs text-text-tertiary">AI 员工今日提交</div>
+          <div className="mt-1.5 flex items-baseline justify-between gap-2">
+            <span className="text-2xl font-bold font-mono-tabular text-status-purple-text">
+              {summaryStats.todayAgents} 份
+            </span>
+            <span className="text-xs font-mono-tabular text-text-tertiary">
+              共 {aiAgents.length} 名 AI 员工
+            </span>
           </div>
-          <button
-            type="button"
-            data-testid="generate-ai-reports-btn"
-            onClick={onGenerateAiAgentReports}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-status-purple-text bg-status-purple-background/40 hover:bg-status-purple-background/60 border border-status-purple-background rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            <span>AI 生成今日日报</span>
-          </button>
         </div>
       </div>
 
-      {/* 2026 Annual Calendar Heatmap Card */}
+      {/* Annual Calendar Heatmap Card */}
       <section
         className="bg-background-primary-default border border-border-button-default rounded-xl p-5 space-y-4"
         data-testid="annual-report-heatmap"
@@ -362,7 +359,7 @@ export function DailyReportsView({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-sm font-semibold text-text-primary flex items-center gap-2">
             <Calendar className="w-4 h-4 text-accent-600" />
-            <span>2026 年度日报提交热力图</span>
+            <span>{currentYear} 年度日报提交热力图</span>
           </h2>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -495,7 +492,7 @@ export function DailyReportsView({
                       const bucket = dailyBucketMap.get(cell.iso);
                       const count = bucket?.total ?? 0;
                       const isSelected = selectedDate === cell.iso;
-                      const isToday = cell.iso === '2026-12-06';
+                      const isToday = cell.iso === todayIso;
                       const colorClass = getHeatCellColor(
                         count,
                         heatmapScope,

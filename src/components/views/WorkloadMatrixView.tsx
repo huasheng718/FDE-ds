@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowRightLeft, Compass, Pause, Play, RefreshCw } from 'lucide-react';
+import { ArrowRightLeft, Compass, Pause, Play } from 'lucide-react';
 import type { AiAgentWorker, FdeGroup, FdeMember, FdeProject, PerspectiveMode, SelectedEntity, WorkMode } from '../../types/fde';
 import { AI_AGENT_STATUS_META, STATUS_META, type MemberMetrics } from '../../utils/fdeMetrics';
 import { MoleCharacterSvg } from '../MoleCharacterSvg';
@@ -11,7 +11,6 @@ interface WorkloadMatrixViewProps {
   projects: FdeProject[];
   onLocateInCockpit: (entity: SelectedEntity, perspective: PerspectiveMode) => void;
   onOpenDispatch: (opts?: { taskId?: string; reason?: string }) => void;
-  onRunAiAgentCycle: (agentId: string) => void;
   onToggleAiAgentStatus: (agentId: string) => void;
 }
 
@@ -21,7 +20,6 @@ export function WorkloadMatrixView({
   projects,
   onLocateInCockpit,
   onOpenDispatch,
-  onRunAiAgentCycle,
   onToggleAiAgentStatus,
 }: WorkloadMatrixViewProps) {
   const [workerKind, setWorkerKind] = useState<'all' | 'human' | 'agent'>('all');
@@ -207,14 +205,6 @@ export function WorkloadMatrixView({
 
                   <div className="mt-4 pt-3 border-t border-separator-border flex items-center justify-between gap-2 text-xs">
                     <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => onRunAiAgentCycle(agent.id)}
-                        className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-text-primary bg-background-tertiary-default hover:bg-background-secondary-hover rounded transition-colors cursor-pointer"
-                      >
-                        <RefreshCw className="w-3 h-3" />
-                        <span>巡检</span>
-                      </button>
                       <button
                         type="button"
                         onClick={() => onToggleAiAgentStatus(agent.id)}

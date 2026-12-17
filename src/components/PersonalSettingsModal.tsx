@@ -583,17 +583,6 @@ export function PersonalSettingsModal({
 
                 <div className="p-3.5 border border-border-button-default rounded-lg space-y-2.5">
                   <label className="flex items-center justify-between gap-3 cursor-pointer">
-                    <span className="text-text-secondary">自动开启实时模拟</span>
-                    <input
-                      type="checkbox"
-                      checked={prefState.autoLiveStreaming}
-                      onChange={(e) =>
-                        setPrefState((p) => ({ ...p, autoLiveStreaming: e.target.checked }))
-                      }
-                      className="rounded border-border-button-hover text-accent-600"
-                    />
-                  </label>
-                  <label className="flex items-center justify-between gap-3 cursor-pointer">
                     <span className="text-text-secondary">紧凑布局</span>
                     <input
                       type="checkbox"

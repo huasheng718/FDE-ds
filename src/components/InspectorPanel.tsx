@@ -10,7 +10,6 @@ import {
   Plus,
   Play,
   Pause,
-  RefreshCw,
   X,
 } from 'lucide-react';
 import {
@@ -47,7 +46,6 @@ interface InspectorPanelProps {
   projects: FdeProject[];
   memberMetrics: MemberMetrics[];
   aiAgents: AiAgentWorker[];
-  onRunAiAgentCycle: (agentId: string) => void;
   onToggleAiAgentStatus: (agentId: string) => void;
   tasks: FdeTask[];
   dailyReports: DailyReportEntry[];
@@ -79,7 +77,6 @@ export const InspectorPanel = React.memo(function InspectorPanel({
   projects,
   memberMetrics,
   aiAgents,
-  onRunAiAgentCycle,
   onToggleAiAgentStatus,
   tasks,
   dailyReports,
@@ -919,14 +916,6 @@ export const InspectorPanel = React.memo(function InspectorPanel({
 
         {/* Controls */}
         <div className="mt-3 flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => onRunAiAgentCycle(selectedAgent.id)}
-            className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-text-white bg-accent-600 hover:bg-accent-700 rounded-lg transition-colors cursor-pointer"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            <span>立即巡检一次</span>
-          </button>
           <button
             type="button"
             onClick={() => onToggleAiAgentStatus(selectedAgent.id)}

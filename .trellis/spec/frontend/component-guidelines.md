@@ -37,3 +37,12 @@ Keep `MeetingsView` aligned with this skeleton when changing it again. Its Markd
 
 - Preserve/use `role="tablist"`/`role="tab"`/`aria-selected` for segmented filters, `role="dialog"`/`aria-modal`/`aria-labelledby` for modals, and `aria-label` for icon-only buttons and search fields.
 - Stable test IDs used by smoke checks: `meetings-view`, `open-add-meeting-btn`, `meeting-search-input`, `meeting-row-<id>`, `meeting-modal`, `save-meeting-btn`, `open-register-member-btn`, `register-member-modal`, `register-member-phone`, `register-member-email`, `register-member-error`, `submit-register-member-btn`, `account-preregister-form` (removed).
+
+## Demo-Free Product Surface (Plan B)
+
+- Demo controls were removed from the product UI and code: no “重置数据”, “实时模拟”, “运送晶石”, “推进一次”, “加油”, “模拟调用”, “AI 生成今日日报”, or Agent “巡检” actions.
+- `UserSettings` no longer contains `autoLiveStreaming`; stale saved settings keys are dropped on read/save.
+- Real workbench data comes only from user/API actions. A fresh SQLite database starts without seeded demo data or users; first-use goes through the admin bootstrap screen.
+- Do not add sample preset buttons or prefilled demo report text; form defaults use `src/utils/date.ts` (`formatLocalDate`, `formatLocalMonthDay`) instead of fixed dates.
+- Do not auto-seed demo collections in `getDb()`; tests that need records must create small inline fixtures or bootstrap an admin explicitly.
+- The “交付吞吐” chart now derives a 10-day daily-report count series from real `dailyReports` state.

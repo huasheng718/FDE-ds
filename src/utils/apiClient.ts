@@ -221,11 +221,6 @@ export const apiClient = {
     });
   },
 
-  resetWorkspace(): Promise<{ ok: boolean; workspace: WorkspaceCollections }> {
-    return apiFetch('/api/workspace/reset', {
-      method: 'POST',
-    });
-  },
 
   updateProfile(patch: Record<string, unknown>): Promise<{ user: AuthUser }> {
     return apiFetch<{ user: AuthUser }>('/api/profile', {

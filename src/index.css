@@ -209,29 +209,6 @@
   animation: towerAbsorb 1.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-@keyframes cheerBurst {
-  0% {
-    opacity: 0;
-    transform: translate3d(-50%, 6px, 0) scale(0.82);
-  }
-  20% {
-    opacity: 1;
-    transform: translate3d(-50%, -8px, 0) scale(1.08);
-  }
-  75% {
-    opacity: 1;
-    transform: translate3d(-50%, -22px, 0) scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: translate3d(-50%, -34px, 0) scale(0.95);
-  }
-}
-
-.cheer-burst {
-  animation: cheerBurst 1.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
 @keyframes towerScanSweep {
   0% {
     opacity: 0;
@@ -313,7 +290,6 @@
   .mole-dig-fast,
   .crystal-pulse,
   .tower-absorb-ring,
-  .cheer-burst,
   .tower-scan-sweep,
   .tower-floor-ripple,
   .tower-floor-ripple-delay,

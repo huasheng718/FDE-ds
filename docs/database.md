@@ -4,7 +4,7 @@
 
 ## 表结构
 
-- `app_meta`：种子与初始化标记
+- `app_meta`：初始化标记（如 admin_claimed）
 - `users` / `sessions` / `user_settings`：认证与设置
 - 领域表：`projects`、`members`、`ai_agents`、`tasks`、`daily_reports`、`requirements`、`issues`、`work_goals`、`okr_nodes`、`performance_records`、`member_dossiers`、`notifications` 等
 - `issue_sync_events`：Issue 与 GitHub 同步审计事件

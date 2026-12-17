@@ -15,16 +15,13 @@ import {
   ZoomOut,
   RotateCcw,
   AlertTriangle,
-  Zap,
   Maximize2,
   Minimize2,
   PanelRightOpen,
   PanelRightClose,
   X,
-  Gem,
   Lock,
   Unlock,
-  ThumbsUp,
   Database,
   Sun,
   Moon,
@@ -32,7 +29,6 @@ import {
   Sunset,
   Play,
   Pause,
-  RefreshCw,
   LayoutGrid,
 } from 'lucide-react';
 import {
@@ -106,15 +102,10 @@ interface IsometricCockpitStageProps {
   highlightBottlenecksOnly: boolean;
   onToggleBottleneckHighlight: () => void;
   onQuickDispatchFromEntity: (entity: { type: 'project' | 'member'; id: string }) => void;
-  onRunAiAgentCycle?: (agentId: string) => void;
   onToggleAiAgentStatus?: (agentId: string) => void;
   spatialEvents: SpatialEvent[];
   activeTransferBeam: TransferBeam | null;
   activeCrystalShipments: CrystalShipment[];
-  onTriggerPulse: () => void;
-  onDispatchCrystalDemo: () => void;
-  cheerCounts?: Record<string, number>;
-  onCheerMember?: (memberId: string) => void;
   isFullscreen: boolean;
   onToggleFullscreen: () => void;
   inspectorOpen: boolean;
@@ -155,15 +146,10 @@ export const IsometricCockpitStage = React.memo(function IsometricCockpitStage({
   highlightBottlenecksOnly,
   onToggleBottleneckHighlight,
   onQuickDispatchFromEntity,
-  onRunAiAgentCycle,
   onToggleAiAgentStatus,
   spatialEvents,
   activeTransferBeam,
   activeCrystalShipments,
-  onTriggerPulse,
-  onDispatchCrystalDemo,
-  cheerCounts = {},
-  onCheerMember,
   isFullscreen,
   onToggleFullscreen,
   inspectorOpen,
@@ -223,8 +209,6 @@ export const IsometricCockpitStage = React.memo(function IsometricCockpitStage({
   } | null>(null);
   const [hoveredLayerId, setHoveredLayerId] = useState<KnowledgeLayerId | null>(null);
   const [hoveredResourceMemberId, setHoveredResourceMemberId] = useState<string | null>(null);
-  const [cheerBursts, setCheerBursts] = useState<Array<{ id: string; memberId: string }>>([]);
-  const [justCheeredId, setJustCheeredId] = useState<string | null>(null);
 
   const towerScanStoreRef = useRef<TowerScanStore | null>(null);
   if (!towerScanStoreRef.current) {
@@ -280,22 +264,6 @@ export const IsometricCockpitStage = React.memo(function IsometricCockpitStage({
       setHoveredEntity((prev) => (prev?.type === 'agent' ? null : prev));
     }, 150);
   }, []);
-
-  const handleSendCheer = useCallback(
-    (memberId: string) => {
-      onCheerMember?.(memberId);
-      const burstId = `cheer-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-      setJustCheeredId(memberId);
-      setCheerBursts((prev) => [...prev.slice(-6), { id: burstId, memberId }]);
-      window.setTimeout(() => {
-        setCheerBursts((prev) => prev.filter((b) => b.id !== burstId));
-      }, 1500);
-      window.setTimeout(() => {
-        setJustCheeredId((prev) => (prev === memberId ? null : prev));
-      }, 1400);
-    },
-    [onCheerMember],
-  );
 
   useEffect(() => {
     if (!timeLightingEnabled) return;
@@ -935,26 +903,6 @@ export const IsometricCockpitStage = React.memo(function IsometricCockpitStage({
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
             type="button"
-            onClick={onDispatchCrystalDemo}
-            data-testid="dispatch-crystal-btn"
-            className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-cyan-800 bg-cyan-50 border border-cyan-200 hover:bg-cyan-100 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <Gem className="w-3.5 h-3.5 text-cyan-600" />
-            <span>运送晶石</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onTriggerPulse}
-            data-testid="trigger-pulse-btn"
-            className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <Zap className="w-3.5 h-3.5 text-amber-600" />
-            <span>推进一次</span>
-          </button>
-
-          <button
-            type="button"
             aria-pressed={highlightBottlenecksOnly}
             onClick={onToggleBottleneckHighlight}
             data-testid="toggle-bottlenecks-btn"
@@ -1408,19 +1356,6 @@ export const IsometricCockpitStage = React.memo(function IsometricCockpitStage({
                 </p>
 
                 <div className="pt-1.5 border-t border-slate-100 flex items-center gap-1.5">
-                  {onRunAiAgentCycle && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onRunAiAgentCycle(hoveredAgent.id);
-                      }}
-                      className="flex-1 flex items-center justify-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium bg-slate-900 text-white hover:bg-blue-600 transition-colors cursor-pointer"
-                    >
-                      <RefreshCw className="w-3 h-3" />
-                      <span>巡检一次</span>
-                    </button>
-                  )}
                   {onToggleAiAgentStatus && (
                     <button
                       type="button"
@@ -1455,7 +1390,6 @@ export const IsometricCockpitStage = React.memo(function IsometricCockpitStage({
           const linkedProjects = projects.filter((p) =>
             mTasks.some((t) => t.projectId === p.id),
           );
-          const memberCheerCount = cheerCounts[member.id] ?? 0;
 
           return (
             <div
@@ -1531,28 +1465,6 @@ export const IsometricCockpitStage = React.memo(function IsometricCockpitStage({
                 ))}
               </div>
 
-              <div className="pt-1.5 border-t border-slate-100 flex items-center justify-between gap-2">
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleSendCheer(member.id);
-                  }}
-                  className={`flex-1 flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-md text-[11px] font-semibold transition-all cursor-pointer ${
-                    justCheeredId === member.id
-                      ? 'bg-emerald-600 text-white shadow-sm scale-[1.02]'
-                      : 'bg-amber-500 hover:bg-amber-600 text-white shadow-xs'
-                  }`}
-                >
-                  <ThumbsUp className="w-3.5 h-3.5" />
-                  <span>{justCheeredId === member.id ? '已加油' : '加油'}</span>
-                </button>
-                {memberCheerCount > 0 && (
-                  <span className="text-[10px] font-mono-tabular text-amber-700 font-semibold shrink-0">
-                    {memberCheerCount}
-                  </span>
-                )}
-              </div>
             </div>
           );
         })()}
@@ -2675,8 +2587,6 @@ export const IsometricCockpitStage = React.memo(function IsometricCockpitStage({
 
             const memberEvents =
               eventsByEntityKey.get(`member::${member.id}`) ?? [];
-            const memberCheerCount = cheerCounts[member.id] ?? 0;
-            const memberBursts = cheerBursts.filter((b) => b.memberId === member.id);
             const moleLift = isHovered ? 8 : 0;
             const padShadow = castVec(baseH + 3, moleLift);
             const loadColShadow = castVec(baseH + colH, moleLift);
@@ -2965,15 +2875,6 @@ export const IsometricCockpitStage = React.memo(function IsometricCockpitStage({
                         >
                           {loadPct}%
                         </span>
-                        {memberCheerCount > 0 && (
-                          <span
-                            className={`text-[10px] font-mono-tabular ${
-                              isSelected ? 'text-amber-300' : 'text-amber-600'
-                            }`}
-                          >
-                            +{memberCheerCount}
-                          </span>
-                        )}
                       </div>
                       {!isHovered && (
                         <div
@@ -2986,15 +2887,6 @@ export const IsometricCockpitStage = React.memo(function IsometricCockpitStage({
                       )}
                     </button>
                   </div>
-
-                  {memberBursts.map((burst) => (
-                    <div
-                      key={burst.id}
-                      className="cheer-burst absolute left-1/2 -top-9 px-2.5 py-1 rounded-md text-[11px] font-bold shadow-md border bg-amber-500 text-white border-amber-600 whitespace-nowrap pointer-events-none"
-                    >
-                      加油 +1
-                    </div>
-                  ))}
 
                   {memberEvents.map((ev) => (
                     <div

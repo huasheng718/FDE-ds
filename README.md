@@ -30,7 +30,3 @@ npm run start
 ## 环境变量
 
 复制 `.env.example` 为 `.env.local`。管理员初始化、GitHub、Gemini 和 SQLite 配置见该文件及后续部署文档。
-
-## 已知迁移注意事项
-
-`src/data/initialFdeState.ts` 是 SQLite 初始种子数据；它曾在 Next.js 迁移提交 `607c21c` 中被误删，当前已恢复并纳入版本控制。

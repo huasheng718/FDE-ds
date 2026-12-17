@@ -11,7 +11,6 @@ import {
   FolderTree,
   Layers,
   Plus,
-  RefreshCw,
   Sparkles,
   Wrench,
   X,
@@ -48,7 +47,6 @@ interface KnowledgeBaseViewProps {
     summary: string;
     sourceProjectId?: string;
   }) => void;
-  onRunCuratorAgent?: (agentId: string) => void;
   onLocateInCockpit: (entity: SelectedEntity, perspective: PerspectiveMode) => void;
   onOpenContextMenu: OpenGlobalContextMenuFn;
   onNotify?: (text: string) => void;
@@ -80,7 +78,6 @@ export function KnowledgeBaseView({
   projects,
   curatorAgent,
   onAddKnowledgeItem,
-  onRunCuratorAgent,
   onLocateInCockpit,
   onOpenContextMenu,
   onNotify,
@@ -339,16 +336,6 @@ export function KnowledgeBaseView({
               </span>
             </div>
           </div>
-          {curatorAgent && onRunCuratorAgent && (
-            <button
-              type="button"
-              onClick={() => onRunCuratorAgent(curatorAgent.id)}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-text-secondary bg-background-secondary-default hover:bg-background-tertiary-default border border-border-button-default rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <RefreshCw className="w-3.5 h-3.5" />
-              <span>巡检</span>
-            </button>
-          )}
         </div>
       </div>
 

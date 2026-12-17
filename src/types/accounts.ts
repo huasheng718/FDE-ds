@@ -42,7 +42,6 @@ export type AiReportStyle = 'concise' | 'detailed' | 'executive';
 export interface UserSettings {
   defaultView: WorkbenchView;
   defaultPerspective: PerspectiveMode;
-  autoLiveStreaming: boolean;
   compactDensity: boolean;
   dailyReportReminderTime: string;
   overloadThresholdPct: number;
