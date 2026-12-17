@@ -957,3 +957,36 @@ M2-M7 核心交付完成：认证持久化、测试、GitHub同步与审计、Ge
 ### Status
 
 [OK] **Completed**
+
+
+## Session 28: 修复会议直接录音权限提示
+
+**Date**: 2026-12-17
+**Task**: 修复会议直接录音权限提示
+**Branch**: `main`
+
+### Summary
+
+将麦克风 Permission denied 转为中文可操作指引，区分安全上下文/无设备/占用/中断场景，失败时清理媒体流；保留文件导入回退。
+
+### Main Changes
+
+- 新增 describeMicrophoneError 与单元测试
+- 会议录音失败时清理媒体流并展示中文错误提示
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `d330190` | (see git log) |
+
+### Testing
+
+- [OK] npm run lint 通过
+- [OK] npm test：33 文件 / 96 用例通过
+- [OK] npm run build 通过
+- [OK] 浏览器冒烟：拒绝权限显示中文指引；授权麦克风可录音并停止生成录音文件
+
+### Status
+
+[OK] **Completed**
