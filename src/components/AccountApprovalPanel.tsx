@@ -20,6 +20,7 @@ import { Chip } from '@/components/base/badges/chip';
 import {
   CHINA_MOBILE_HINT,
   isValidChinaMobile,
+  maskChinaMobile,
   normalizeChinaMobile,
 } from '../utils/phone';
 
@@ -169,7 +170,7 @@ export function AccountApprovalPanel({
 
   const handleStartPhoneEdit = (account: AdminAccountItem) => {
     setPhoneEditId(account.id);
-    setPhoneDraft(account.phone ?? '');
+    setPhoneDraft('');
     setPhoneError(null);
     setError(null);
     setNotice(null);
@@ -203,7 +204,7 @@ export function AccountApprovalPanel({
       } else {
         await loadAccounts();
       }
-      setNotice(`已更新 ${account.name} 的登录手机号为 ${phone}`);
+      setNotice(`已更新 ${account.name} 的登录手机号为 ${maskChinaMobile(phone)}`);
       setPhoneEditId(null);
       setPhoneDraft('');
     } catch (err) {
@@ -229,7 +230,7 @@ export function AccountApprovalPanel({
         await loadAccounts();
       }
       setNotice(
-        `${ACTION_DONE[action]} ${account.name}（${account.phone || account.email || '未登记手机号'}）的账号`,
+        `${ACTION_DONE[action]} ${account.name}（${account.phone ? maskChinaMobile(account.phone) : account.email || '未登记手机号'}）的账号`,
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : `${ACTION_LABEL[action]}失败`);
@@ -365,7 +366,7 @@ export function AccountApprovalPanel({
                             className="font-mono-tabular font-medium text-text-secondary"
                             data-testid={`account-phone-${account.id}`}
                           >
-                            {account.phone}
+                            {maskChinaMobile(account.phone)}
                           </span>
                         ) : (
                           <span
@@ -397,7 +398,11 @@ export function AccountApprovalPanel({
                               leadingIcon={Smartphone}
                               value={phoneDraft}
                               onChange={(e) => setPhoneDraft(e.target.value)}
-                              placeholder="11 位手机号，可带 +86"
+                              placeholder={
+                                account.phone
+                                  ? `当前 ${maskChinaMobile(account.phone)}，输入新手机号`
+                                  : '11 位手机号，可带 +86'
+                              }
                               data-testid={`account-phone-input-${account.id}`}
                             />
                             <Button

@@ -27,6 +27,7 @@ import {
   WorkbenchView,
 } from '../types/fde';
 import { DEFAULT_USER_SETTINGS } from '../config/workspaceConfig';
+import { maskChinaMobile } from '../utils/phone';
 import { ActiveSessionRecord, apiClient } from '../utils/apiClient';
 
 export interface SaveProfilePatch {
@@ -84,7 +85,7 @@ export function PersonalSettingsModal({
   // Profile fields
   const [name, setName] = useState(currentUser.name);
   const [email, setEmail] = useState(currentUser.email);
-  const [phone, setPhone] = useState(currentUser.phone ?? '');
+  const [phone, setPhone] = useState('');
   const [title, setTitle] = useState(currentUser.title ?? currentUser.roleLabel);
   const [department, setDepartment] = useState(currentUser.department);
   const [workspaceName, setWorkspaceName] = useState(currentUser.workspaceName);
@@ -116,7 +117,7 @@ export function PersonalSettingsModal({
     if (!isOpen) return;
     setName(currentUser.name);
     setEmail(currentUser.email);
-    setPhone(currentUser.phone ?? '');
+    setPhone('');
     setTitle(currentUser.title ?? currentUser.roleLabel);
     setDepartment(currentUser.department);
     setWorkspaceName(currentUser.workspaceName);
@@ -141,7 +142,7 @@ export function PersonalSettingsModal({
       department: department.trim() || currentUser.department,
       workspaceName: workspaceName.trim() || currentUser.workspaceName,
       wecomBound,
-      phone: phone.trim(),
+      phone: phone.trim() || undefined,
       title: title.trim(),
       bio: bio.trim(),
       avatarColor,
@@ -226,7 +227,7 @@ export function PersonalSettingsModal({
       profile: {
         name,
         email,
-        phone,
+        phone: maskChinaMobile(currentUser.phone ?? ''),
         title,
         department,
         workspaceName,
@@ -381,13 +382,28 @@ export function PersonalSettingsModal({
                     />
                   </label>
                   <label className="block space-y-1">
-                    <span className="font-medium text-text-secondary">手机</span>
+                    <span className="font-medium text-text-secondary">
+                      手机
+                      <span className="ml-2 font-normal text-text-tertiary">
+                        当前 {currentUser.phone ? maskChinaMobile(currentUser.phone) : '未登记'}
+                      </span>
+                    </span>
                     <input
-                      type="text"
+                      type="tel"
+                      inputMode="tel"
+                      autoComplete="tel"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
+                      placeholder={
+                        currentUser.phone
+                          ? '输入新手机号，留空则不变'
+                          : '输入 11 位手机号'
+                      }
                       className="w-full px-3 py-2 font-mono-tabular bg-background-secondary-default border border-border-button-default rounded-lg focus:outline-none focus:bg-background-primary-default focus:border-accent-600"
                     />
+                    <span className="block text-[11px] text-text-tertiary">
+                      手机号已脱敏展示，修改时请输入完整手机号
+                    </span>
                   </label>
                 </div>
 

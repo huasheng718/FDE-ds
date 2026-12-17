@@ -14,6 +14,7 @@ import {
   updateAccountPhone,
 } from '../src/server/auth';
 import { getDb } from '../src/server/db';
+import { listDirectoryAccounts } from '../src/server/userSettings';
 
 const globalForSqlite = globalThis as typeof globalThis & { __fdeSqliteDb?: unknown };
 
@@ -49,6 +50,18 @@ function registerPhone(phone: string, overrides: Record<string, unknown> = {}) {
 }
 
 describe('account registration / approval flow (phone identity)', () => {
+  it('masks phone numbers in the unauthenticated workspace directory', () => {
+    claimAdminBootstrap({
+      phone: '13000130000',
+      name: '目录管理员',
+      password: 'admin123',
+      deviceLabel: 'test',
+    });
+    const entry = listDirectoryAccounts().find((account) => account.name === '目录管理员');
+    expect(entry?.phone).toBe('130****0000');
+    expect(listDirectoryAccounts().every((account) => !account.phone || account.phone.includes('****'))).toBe(true);
+  });
+
   it('turns an unregistered phone into pending without issuing a session', () => {
     const r = registerPhone('13800138000');
     expect(r.status).toBe('pending');

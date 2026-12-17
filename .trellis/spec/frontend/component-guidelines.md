@@ -46,3 +46,10 @@ Keep `MeetingsView` aligned with this skeleton when changing it again. Its Markd
 - Do not add sample preset buttons or prefilled demo report text; form defaults use `src/utils/date.ts` (`formatLocalDate`, `formatLocalMonthDay`) instead of fixed dates.
 - Do not auto-seed demo collections in `getDb()`; tests that need records must create small inline fixtures or bootstrap an admin explicitly.
 - The “交付吞吐” chart now derives a 10-day daily-report count series from real `dailyReports` state.
+
+## Phone Number Masking
+
+- Render phone numbers in UI with `maskChinaMobile` (`13800138000` → `138****8000`): login team directory, account approval list/notices, toasts, pending-approval messages, and personal settings current-phone display.
+- The unauthenticated session directory endpoint (`listDirectoryAccounts` / `/api/auth/session`) must return masked phones; never expose full numbers to login-page visitors.
+- Phone entry forms (admin phone edit, profile new phone) start empty and show the masked current number in a placeholder/hint; keep full values only in component/API state required for authorized updates.
+- Do not use click-to-fill phone conveniences in public directory lists, and mask phones in exported config JSON.

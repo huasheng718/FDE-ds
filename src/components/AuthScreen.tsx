@@ -18,6 +18,7 @@ import { InputBase } from '@/components/base/input/input';
 import {
   CHINA_MOBILE_HINT,
   isValidChinaMobile,
+  maskChinaMobile,
   normalizeChinaMobile,
 } from '../utils/phone';
 
@@ -42,7 +43,7 @@ export function AuthScreen({
   const [activeTab, setActiveTab] = useState<AuthTab>(
     needsBootstrap ? 'bootstrap' : 'login',
   );
-  const [phone, setPhone] = useState(directory[0]?.phone ?? '');
+  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [authError, setAuthError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -189,19 +190,11 @@ export function AuthScreen({
           <div className="space-y-2.5" role="group" aria-label="团队成员目录">
             <div className="text-xs font-medium text-text-tertiary">团队账号目录</div>
             {directory.map((acc, index) => (
-              <button
-                key={acc.phone ?? acc.email ?? `${acc.name}-${index}`}
-                type="button"
-                data-testid={`directory-fill-${acc.role}`}
-                disabled={!acc.phone}
-                title={acc.phone ? '点击填入登录手机号' : '该账号尚未登记手机号'}
-                onClick={() => {
-                  if (!acc.phone) return;
-                  setPhone(acc.phone);
-                  setAuthError(null);
-                  if (activeTab === 'register') setActiveTab('login');
-                }}
-                className="w-full text-left p-3 bg-accent-900/70 hover:bg-accent-900 border border-accent-800/80 hover:border-accent-500/70 rounded-xl transition-colors cursor-pointer space-y-1 disabled:opacity-60 disabled:cursor-not-allowed"
+              <div
+                key={`${acc.name}-${acc.role}-${index}`}
+                data-testid={`directory-${acc.role}`}
+                title={acc.phone ? '手机号已脱敏，请手动输入登录手机号' : '该账号尚未登记手机号'}
+                className="w-full text-left p-3 bg-accent-900/70 border border-accent-800/80 rounded-xl space-y-1"
               >
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <span className="font-semibold text-text-white">{acc.name}</span>
@@ -211,11 +204,11 @@ export function AuthScreen({
                 </div>
                 <div className="flex items-center justify-between gap-2 text-[11px] text-text-tertiary">
                   <span className="truncate font-mono-tabular">
-                    {acc.phone ?? '未登记手机号'}
+                    {acc.phone ? maskChinaMobile(acc.phone) : '未登记手机号'}
                   </span>
                   <span className="shrink-0">{acc.department}</span>
                 </div>
-              </button>
+              </div>
             ))}
           </div>
         </div>
@@ -450,7 +443,7 @@ export function AuthScreen({
                     <Clock className="w-3.5 h-3.5 shrink-0" />
                     <span>
                       请等待管理员批准，再使用{' '}
-                      <span className="font-medium font-mono-tabular">{pendingApproval.phone}</span>{' '}
+                      <span className="font-medium font-mono-tabular">{maskChinaMobile(pendingApproval.phone)}</span>{' '}
                       和密码登录。
                     </span>
                   </div>

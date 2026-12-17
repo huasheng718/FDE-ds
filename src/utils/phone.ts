@@ -29,3 +29,17 @@ export function formatChinaMobile(raw: string): string {
   if (!CHINA_MOBILE_RE.test(value)) return raw;
   return `${value.slice(0, 3)} ${value.slice(3, 7)} ${value.slice(7)}`;
 }
+
+/** 脱敏展示：保留前 3 位与后 4 位，例如 13800138000 → 138****8000。 */
+export function maskChinaMobile(raw: string): string {
+  const value = normalizeChinaMobile(raw);
+  if (CHINA_MOBILE_RE.test(value)) {
+    return `${value.slice(0, 3)}****${value.slice(7)}`;
+  }
+  const digits = (raw ?? '').replace(/\D/g, '');
+  if (digits.length >= 7) {
+    return `${digits.slice(0, 3)}****${digits.slice(-4)}`;
+  }
+  if (digits.length > 0) return '*'.repeat(digits.length);
+  return raw ?? '';
+}

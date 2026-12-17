@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { getDb } from './db';
 import { DEFAULT_USER_SETTINGS } from '../config/workspaceConfig';
 import type { UserRole, UserSettings } from '../types/fde';
+import { maskChinaMobile } from '../utils/phone';
 
 export function getUserSettings(userId: string): UserSettings {
   const db = getDb();
@@ -79,7 +80,7 @@ export function listDirectoryAccounts(): DirectoryAccount[] {
   }>;
   return rows.map((r) => ({
     name: r.name,
-    phone: r.phone ?? undefined,
+    phone: r.phone ? maskChinaMobile(r.phone) : undefined,
     email: r.email ?? undefined,
     role: r.role as UserRole,
     roleLabel: r.role_label,

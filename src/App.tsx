@@ -103,6 +103,7 @@ import {
   computeWeightedPerformance,
 } from './utils/fdeMetrics';
 import { addLocalDays, formatLocalDate } from './utils/date';
+import { maskChinaMobile } from './utils/phone';
 import { IsometricCockpitStage } from './components/IsometricCockpitStage';
 import { RealtimeChartsPanel } from './components/RealtimeChartsPanel';
 import { InspectorPanel } from './components/InspectorPanel';
@@ -1988,7 +1989,7 @@ export default function App() {
       setToastMessage({
         text: `已登记成员「${payload.name}」并生成个人成长档案${
           payload.employmentStatus !== 'resigned' && payload.phone
-            ? `，已预登记登录手机号 ${payload.phone}`
+            ? `，已预登记登录手机号 ${maskChinaMobile(payload.phone)}`
             : ''
         }`,
       });
