@@ -34,9 +34,9 @@ export interface EnumMeta {
 export const TASK_PRIORITY_OPTIONS: TaskPriority[] = ['高', '中', '常规'];
 
 export const TASK_PRIORITY_META: Record<TaskPriority, EnumMeta> = {
-  高: { label: '高', textColor: 'text-red-600', order: 0 },
-  中: { label: '中', textColor: 'text-amber-600', order: 1 },
-  常规: { label: '常规', textColor: 'text-slate-500', order: 2 },
+  高: { label: '高', textColor: 'text-text-error-primary', order: 0 },
+  中: { label: '中', textColor: 'text-status-yellow-text', order: 1 },
+  常规: { label: '常规', textColor: 'text-text-tertiary', order: 2 },
 };
 
 /** 排序权重：数字越小越靠前。 */
@@ -70,32 +70,32 @@ export const TASK_TYPE_META: Record<
 > = {
   调研: {
     label: '调研',
-    textColor: 'text-sky-700',
+    textColor: 'text-status-blue-text',
     hint: '业务访谈、现场摸底与可行性调研',
   },
   产品: {
     label: '产品',
-    textColor: 'text-indigo-700',
+    textColor: 'text-status-purple-text',
     hint: '方案设计、原型流程与规则清单梳理',
   },
   coding: {
     label: 'coding',
-    textColor: 'text-blue-700',
+    textColor: 'text-accent-700',
     hint: '脚本开发、模型调优与系统联调实现',
   },
   汇报: {
     label: '汇报',
-    textColor: 'text-emerald-700',
+    textColor: 'text-state-success-text',
     hint: '阶段复盘、交付汇报与业务方验收对齐',
   },
   开会: {
     label: '开会',
-    textColor: 'text-amber-700',
+    textColor: 'text-status-yellow-text',
     hint: '需求评审、跨组对齐与项目例会同步',
   },
   学习: {
     label: '学习',
-    textColor: 'text-slate-700',
+    textColor: 'text-text-secondary',
     hint: '知识库研读、技术预研与能力提升',
   },
 };
@@ -106,19 +106,19 @@ export const TASK_STATUS_META: Record<
   TaskWorkStatus,
   { label: string; textColor: string; order: number }
 > = {
-  todo: { label: '待处理', textColor: 'text-slate-600', order: 0 },
-  in_progress: { label: '处理中', textColor: 'text-blue-700', order: 1 },
-  blocked: { label: '已阻塞', textColor: 'text-red-600', order: 2 },
-  done: { label: '已完成', textColor: 'text-emerald-700', order: 3 },
+  todo: { label: '待处理', textColor: 'text-text-secondary', order: 0 },
+  in_progress: { label: '处理中', textColor: 'text-accent-700', order: 1 },
+  blocked: { label: '已阻塞', textColor: 'text-text-error-primary', order: 2 },
+  done: { label: '已完成', textColor: 'text-state-success-text', order: 3 },
 };
 
 /* ------------------------------- 目标状态 ------------------------------- */
 
 export const GOAL_STATUS_META: Record<GoalStatus, EnumMeta> = {
-  planned: { label: '已规划', textColor: 'text-slate-600', order: 0 },
-  in_progress: { label: '推进中', textColor: 'text-blue-700', order: 1 },
-  at_risk: { label: '有风险', textColor: 'text-red-600', order: 2 },
-  completed: { label: '已完成', textColor: 'text-emerald-700', order: 3 },
+  planned: { label: '已规划', textColor: 'text-text-secondary', order: 0 },
+  in_progress: { label: '推进中', textColor: 'text-accent-700', order: 1 },
+  at_risk: { label: '有风险', textColor: 'text-text-error-primary', order: 2 },
+  completed: { label: '已完成', textColor: 'text-state-success-text', order: 3 },
 };
 
 export const GOAL_STATUS_LABEL: Record<GoalStatus, string> = {
@@ -148,9 +148,9 @@ export const GOAL_CADENCE_META: Record<
   GoalCadence,
   { label: string; shortLabel: string; textColor: string }
 > = {
-  weekly: { label: '周目标', shortLabel: '周目标', textColor: 'text-slate-800' },
-  monthly: { label: '月目标', shortLabel: '月目标', textColor: 'text-indigo-700' },
-  probation: { label: '试用期', shortLabel: '试用期', textColor: 'text-amber-700' },
+  weekly: { label: '周目标', shortLabel: '周目标', textColor: 'text-text-primary' },
+  monthly: { label: '月目标', shortLabel: '月目标', textColor: 'text-status-purple-text' },
+  probation: { label: '试用期', shortLabel: '试用期', textColor: 'text-status-yellow-text' },
 };
 
 export const GOAL_CADENCE_LABEL: Record<GoalCadence, string> = {
@@ -162,10 +162,10 @@ export const GOAL_CADENCE_LABEL: Record<GoalCadence, string> = {
 /* ------------------------------ 需求状态 ------------------------------ */
 
 export const REQ_STATUS_META: Record<RequirementStatus, { label: string; textColor: string }> = {
-  new: { label: '待评审', textColor: 'text-amber-700' },
-  triaging: { label: '评估中', textColor: 'text-blue-600' },
-  planned: { label: '已规划', textColor: 'text-emerald-700' },
-  deferred: { label: '已暂缓', textColor: 'text-slate-500' },
+  new: { label: '待评审', textColor: 'text-status-yellow-text' },
+  triaging: { label: '评估中', textColor: 'text-accent-600' },
+  planned: { label: '已规划', textColor: 'text-state-success-text' },
+  deferred: { label: '已暂缓', textColor: 'text-text-tertiary' },
 };
 
 export const REQ_STATUS_ORDER: Record<RequirementStatus, number> = {
@@ -186,21 +186,21 @@ export const REQ_SOURCE_CHANNELS: RequirementSourceChannel[] = [
 /* ------------------------------ Issue 状态 ------------------------------ */
 
 export const ISSUE_STATUS_META: Record<IssueStatus, { label: string; textColor: string }> = {
-  open: { label: '待处理', textColor: 'text-amber-700' },
-  reviewing: { label: '评审中', textColor: 'text-blue-600' },
-  pr_submitted: { label: '已提交 PR', textColor: 'text-indigo-700' },
-  merged: { label: '已合入', textColor: 'text-emerald-700' },
-  closed: { label: '已关闭', textColor: 'text-slate-500' },
+  open: { label: '待处理', textColor: 'text-status-yellow-text' },
+  reviewing: { label: '评审中', textColor: 'text-accent-600' },
+  pr_submitted: { label: '已提交 PR', textColor: 'text-status-purple-text' },
+  merged: { label: '已合入', textColor: 'text-state-success-text' },
+  closed: { label: '已关闭', textColor: 'text-text-tertiary' },
 };
 
 export const ISSUE_REPO_SYNC_META: Record<
   IssueRepoSyncStatus,
   { label: string; textColor: string }
 > = {
-  local_draft: { label: '本地草稿', textColor: 'text-slate-500' },
-  pushed_branch: { label: '已推分支', textColor: 'text-blue-600' },
-  pr_opened: { label: 'PR 待审', textColor: 'text-indigo-700' },
-  merged: { label: '已合入 main', textColor: 'text-emerald-700' },
+  local_draft: { label: '本地草稿', textColor: 'text-text-tertiary' },
+  pushed_branch: { label: '已推分支', textColor: 'text-accent-600' },
+  pr_opened: { label: 'PR 待审', textColor: 'text-status-purple-text' },
+  merged: { label: '已合入 main', textColor: 'text-state-success-text' },
 };
 
 export const ISSUE_KIND_LABEL: Record<IssueKind, string> = {
@@ -214,13 +214,13 @@ export const NOTIFICATION_CATEGORY_META: Record<
   NotificationCategory,
   { label: string; textColor: string }
 > = {
-  sla: { label: 'SLA 预警', textColor: 'text-red-600' },
-  requirement: { label: '需求协同', textColor: 'text-blue-600' },
-  task: { label: '任务推进', textColor: 'text-blue-700' },
-  goal: { label: '目标进度', textColor: 'text-indigo-700' },
-  dispatch: { label: '跨区调度', textColor: 'text-amber-700' },
-  knowledge: { label: '知识资产', textColor: 'text-cyan-700' },
-  performance: { label: '月度绩效', textColor: 'text-emerald-700' },
-  issue: { label: 'Issue 仓', textColor: 'text-violet-700' },
-  system: { label: '系统消息', textColor: 'text-slate-600' },
+  sla: { label: 'SLA 预警', textColor: 'text-text-error-primary' },
+  requirement: { label: '需求协同', textColor: 'text-accent-600' },
+  task: { label: '任务推进', textColor: 'text-accent-700' },
+  goal: { label: '目标进度', textColor: 'text-status-purple-text' },
+  dispatch: { label: '跨区调度', textColor: 'text-status-yellow-text' },
+  knowledge: { label: '知识资产', textColor: 'text-status-cyan-text' },
+  performance: { label: '月度绩效', textColor: 'text-state-success-text' },
+  issue: { label: 'Issue 仓', textColor: 'text-status-purple-text' },
+  system: { label: '系统消息', textColor: 'text-text-secondary' },
 };

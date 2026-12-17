@@ -89,10 +89,10 @@ const PARTY_META: Record<
 };
 
 const STATUS_META: Record<PerformanceReviewStatus, { label: string; color: string }> = {
-  draft: { label: '未开始', color: 'text-slate-500' },
-  in_review: { label: '评分中', color: 'text-amber-700' },
-  calibrated: { label: '待定档', color: 'text-blue-600' },
-  finalized: { label: '已归档', color: 'text-emerald-700' },
+  draft: { label: '未开始', color: 'text-text-tertiary' },
+  in_review: { label: '评分中', color: 'text-status-yellow-text' },
+  calibrated: { label: '待定档', color: 'text-accent-600' },
+  finalized: { label: '已归档', color: 'text-state-success-text' },
 };
 
 import {
@@ -521,46 +521,46 @@ export function PerformanceWorkbenchView({
       data-month={selectedMonth}
     >
       {/* 4-Column Summary KPI Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 bg-white border border-slate-200 rounded-xl divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
+      <div className="grid grid-cols-2 lg:grid-cols-4 bg-background-primary-default border border-border-button-default rounded-xl divide-y lg:divide-y-0 lg:divide-x divide-border-button-default">
         <div className="p-4">
-          <div className="text-xs text-slate-500">{selectedMonth} 团队加权均分</div>
+          <div className="text-xs text-text-tertiary">{selectedMonth} 团队加权均分</div>
           <div className="mt-1.5 flex items-baseline justify-between gap-2">
-            <span className="text-2xl font-bold font-mono-tabular text-slate-900">
+            <span className="text-2xl font-bold font-mono-tabular text-text-primary">
               {teamStats.avgScore}
             </span>
-            <span className="text-xs font-mono-tabular text-slate-500">
+            <span className="text-xs font-mono-tabular text-text-tertiary">
               满分 100
             </span>
           </div>
         </div>
 
         <div className="p-4">
-          <div className="text-xs text-slate-500">自评进度 (20%)</div>
+          <div className="text-xs text-text-tertiary">自评进度 (20%)</div>
           <div className="mt-1.5 flex items-baseline justify-between gap-2">
-            <span className="text-2xl font-bold font-mono-tabular text-blue-600">
+            <span className="text-2xl font-bold font-mono-tabular text-accent-600">
               {teamStats.selfDone} / {rows.length}
             </span>
-            <span className="text-xs font-mono-tabular text-slate-500">已提交</span>
+            <span className="text-xs font-mono-tabular text-text-tertiary">已提交</span>
           </div>
         </div>
 
         <div className="p-4">
-          <div className="text-xs text-slate-500">主管评价进度 (40%)</div>
+          <div className="text-xs text-text-tertiary">主管评价进度 (40%)</div>
           <div className="mt-1.5 flex items-baseline justify-between gap-2">
-            <span className="text-2xl font-bold font-mono-tabular text-indigo-700">
+            <span className="text-2xl font-bold font-mono-tabular text-status-purple-text">
               {teamStats.managerDone} / {rows.length}
             </span>
-            <span className="text-xs font-mono-tabular text-slate-500">已复核</span>
+            <span className="text-xs font-mono-tabular text-text-tertiary">已复核</span>
           </div>
         </div>
 
         <div className="p-4">
-          <div className="text-xs text-slate-500">业务方评价 (40%) · 归档</div>
+          <div className="text-xs text-text-tertiary">业务方评价 (40%) · 归档</div>
           <div className="mt-1.5 flex items-baseline justify-between gap-2">
-            <span className="text-2xl font-bold font-mono-tabular text-emerald-700">
+            <span className="text-2xl font-bold font-mono-tabular text-state-success-text">
               {teamStats.businessDone} / {rows.length}
             </span>
-            <span className="text-xs font-mono-tabular text-slate-500">
+            <span className="text-xs font-mono-tabular text-text-tertiary">
               已定档 {teamStats.finalizedCount}
             </span>
           </div>
@@ -569,23 +569,23 @@ export function PerformanceWorkbenchView({
 
       {/* Annual Performance Distribution Trend Chart (Recharts) */}
       <section
-        className="bg-white border border-slate-200 rounded-xl p-4 space-y-3"
+        className="bg-background-primary-default border border-border-button-default rounded-xl p-4 space-y-3"
         data-testid="annual-performance-trend-chart"
       >
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-separator-border">
           <div className="flex flex-wrap items-baseline gap-3">
-            <h2 className="text-sm font-semibold text-slate-900">
+            <h2 className="text-sm font-semibold text-text-primary">
               年度绩效分布趋势图
             </h2>
-            <div className="flex flex-wrap items-center gap-2 text-xs font-mono-tabular text-slate-500">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-mono-tabular text-text-tertiary">
               <span>
                 全年均分{' '}
-                <strong className="text-slate-900">{annualTrendSummary.annualAvg}</strong>
+                <strong className="text-text-primary">{annualTrendSummary.annualAvg}</strong>
               </span>
               <span aria-hidden="true">·</span>
               <span>
                 峰值 {annualTrendSummary.peakMonth} (
-                <strong className="text-blue-700">{annualTrendSummary.peakScore}</strong>)
+                <strong className="text-accent-700">{annualTrendSummary.peakScore}</strong>)
               </span>
               <span aria-hidden="true">·</span>
               <span>
@@ -599,7 +599,7 @@ export function PerformanceWorkbenchView({
             <div
               role="tablist"
               aria-label="趋势图按部门筛选"
-              className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg"
+              className="flex items-center gap-1 p-1 bg-background-tertiary-default rounded-lg"
             >
               {(
                 [
@@ -617,8 +617,8 @@ export function PerformanceWorkbenchView({
                   onClick={() => setTeamFilter(tab.id)}
                   className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     teamFilter === tab.id
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-background-primary-default text-text-primary shadow-xs'
+                      : 'text-text-secondary hover:text-text-primary'
                   }`}
                 >
                   {tab.label}
@@ -630,15 +630,15 @@ export function PerformanceWorkbenchView({
             <div
               role="group"
               aria-label="图表视图切换"
-              className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg"
+              className="flex items-center gap-1 p-1 bg-background-tertiary-default rounded-lg"
             >
               <button
                 type="button"
                 onClick={() => setTrendMode('trend')}
                 className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   trendMode === 'trend'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-background-primary-default text-text-primary shadow-xs'
+                    : 'text-text-secondary hover:text-text-primary'
                 }`}
               >
                 <TrendingUp className="w-3.5 h-3.5" />
@@ -649,8 +649,8 @@ export function PerformanceWorkbenchView({
                 onClick={() => setTrendMode('distribution')}
                 className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   trendMode === 'distribution'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-background-primary-default text-text-primary shadow-xs'
+                    : 'text-text-secondary hover:text-text-primary'
                 }`}
               >
                 <BarChart3 className="w-3.5 h-3.5" />
@@ -713,41 +713,41 @@ export function PerformanceWorkbenchView({
                     const row = payload[0]?.payload as (typeof annualTrendData)[number];
                     if (!row) return null;
                     return (
-                      <div className="bg-white border border-slate-200 rounded-lg shadow-lg p-3 text-xs space-y-1.5 font-mono-tabular">
-                        <div className="font-bold text-slate-900">
+                      <div className="bg-background-primary-default border border-border-button-default rounded-lg shadow-lg p-3 text-xs space-y-1.5 font-mono-tabular">
+                        <div className="font-bold text-text-primary">
                           {row.monthKey} · {teamFilter === 'ALL' ? '全团队' : teamFilter}
                         </div>
                         <div className="flex items-center justify-between gap-4">
-                          <span className="text-slate-500">加权均分</span>
-                          <span className="font-bold text-slate-900">{row.avgScore} 分</span>
+                          <span className="text-text-tertiary">加权均分</span>
+                          <span className="font-bold text-text-primary">{row.avgScore} 分</span>
                         </div>
                         <div className="flex items-center justify-between gap-4">
-                          <span className="text-slate-500">最高 / 最低</span>
-                          <span className="text-slate-700">
+                          <span className="text-text-tertiary">最高 / 最低</span>
+                          <span className="text-text-secondary">
                             {row.maxScore} / {row.minScore}
                           </span>
                         </div>
                         {teamFilter === 'ALL' && (
-                          <div className="pt-1 border-t border-slate-100 space-y-0.5">
+                          <div className="pt-1 border-t border-separator-border space-y-0.5">
                             {row.bpAvg !== null && (
                               <div className="flex items-center justify-between gap-4">
-                                <span className="text-amber-700">业务 BP 组</span>
-                                <span className="font-semibold text-amber-700">
+                                <span className="text-status-yellow-text">业务 BP 组</span>
+                                <span className="font-semibold text-status-yellow-text">
                                   {row.bpAvg}
                                 </span>
                               </div>
                             )}
                             {row.aiAvg !== null && (
                               <div className="flex items-center justify-between gap-4">
-                                <span className="text-blue-600">AI 项目组</span>
-                                <span className="font-semibold text-blue-600">
+                                <span className="text-accent-600">AI 项目组</span>
+                                <span className="font-semibold text-accent-600">
                                   {row.aiAvg}
                                 </span>
                               </div>
                             )}
                           </div>
                         )}
-                        <div className="pt-1 border-t border-slate-100 text-[11px] text-slate-500">
+                        <div className="pt-1 border-t border-separator-border text-[11px] text-text-tertiary">
                           S/A {row.highCount}人 · B+/B {row.midCount}人 · 待提升 {row.lowCount}人
                         </div>
                       </div>
@@ -835,19 +835,19 @@ export function PerformanceWorkbenchView({
                     const row = payload[0]?.payload as (typeof annualTrendData)[number];
                     if (!row) return null;
                     return (
-                      <div className="bg-white border border-slate-200 rounded-lg shadow-lg p-3 text-xs space-y-1 font-mono-tabular">
-                        <div className="font-bold text-slate-900">
+                      <div className="bg-background-primary-default border border-border-button-default rounded-lg shadow-lg p-3 text-xs space-y-1 font-mono-tabular">
+                        <div className="font-bold text-text-primary">
                           {row.monthKey} · 档位分布
                         </div>
-                        <div className="flex items-center justify-between gap-4 text-emerald-700">
+                        <div className="flex items-center justify-between gap-4 text-state-success-text">
                           <span>S / A (≥85分)</span>
                           <span className="font-bold">{row.highCount} 人</span>
                         </div>
-                        <div className="flex items-center justify-between gap-4 text-blue-700">
+                        <div className="flex items-center justify-between gap-4 text-accent-700">
                           <span>B+ / B (70–84分)</span>
                           <span className="font-bold">{row.midCount} 人</span>
                         </div>
-                        <div className="flex items-center justify-between gap-4 text-amber-700">
+                        <div className="flex items-center justify-between gap-4 text-status-yellow-text">
                           <span>C (&lt;70分)</span>
                           <span className="font-bold">{row.lowCount} 人</span>
                         </div>
@@ -882,42 +882,42 @@ export function PerformanceWorkbenchView({
         </div>
 
         {/* Chart Legend Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-slate-500 font-mono-tabular">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-text-tertiary font-mono-tabular">
           {trendMode === 'trend' ? (
             <div className="flex flex-wrap items-center gap-4">
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-3 h-0.5 bg-slate-900 inline-block" />
-                <span className="text-slate-700 font-medium">综合均分</span>
+                <span className="w-3 h-0.5 bg-text-primary inline-block" />
+                <span className="text-text-secondary font-medium">综合均分</span>
               </span>
               {teamFilter === 'ALL' && (
                 <>
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="w-3 h-0.5 bg-amber-600 inline-block" />
+                    <span className="w-3 h-0.5 bg-status-yellow-text inline-block" />
                     <span>业务 BP 组</span>
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="w-3 h-0.5 bg-blue-600 inline-block" />
+                    <span className="w-3 h-0.5 bg-accent-600 inline-block" />
                     <span>AI 项目组</span>
                   </span>
                 </>
               )}
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-3 h-0.5 border-t border-dashed border-blue-400 inline-block" />
+                <span className="w-3 h-0.5 border-t border-dashed border-accent-400 inline-block" />
                 <span>最高分 / 最低分波动带</span>
               </span>
             </div>
           ) : (
             <div className="flex flex-wrap items-center gap-4">
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-xs bg-emerald-700 inline-block" />
+                <span className="w-2.5 h-2.5 rounded-xs bg-state-success-text/85 inline-block" />
                 <span>S / A (≥85分)</span>
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-xs bg-blue-600 inline-block" />
+                <span className="w-2.5 h-2.5 rounded-xs bg-accent-600 inline-block" />
                 <span>B+ / B (70–84分)</span>
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-xs bg-amber-600 inline-block" />
+                <span className="w-2.5 h-2.5 rounded-xs bg-status-yellow-text inline-block" />
                 <span>C (&lt;70分)</span>
               </span>
             </div>
@@ -928,7 +928,7 @@ export function PerformanceWorkbenchView({
       </section>
 
       {/* Month & Team Filter Bar */}
-      <div className="bg-white border border-slate-200 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-background-primary-default border border-border-button-default rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <div
             className="flex flex-wrap items-center gap-1"
@@ -943,8 +943,8 @@ export function PerformanceWorkbenchView({
                 onClick={() => setSelectedMonth(m)}
                 className={`px-2 py-1 text-[11px] font-mono-tabular rounded-md border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   selectedMonth === m
-                    ? 'bg-slate-900 text-white border-slate-900 font-semibold'
-                    : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                    ? 'bg-accent-600 text-text-white border-accent-600 font-semibold'
+                    : 'bg-background-primary-default text-text-secondary border-border-button-default hover:bg-background-secondary-default'
                 }`}
               >
                 {Number(m.slice(5))}月
@@ -957,7 +957,7 @@ export function PerformanceWorkbenchView({
           <div
             role="tablist"
             aria-label="按组别筛选"
-            className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg"
+            className="flex items-center gap-1 p-1 bg-background-tertiary-default rounded-lg"
           >
             {(
               [
@@ -974,8 +974,8 @@ export function PerformanceWorkbenchView({
                 onClick={() => setTeamFilter(tab.id)}
                 className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   teamFilter === tab.id
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-background-primary-default text-text-primary shadow-xs'
+                    : 'text-text-secondary hover:text-text-primary'
                 }`}
               >
                 {tab.label}
@@ -983,7 +983,7 @@ export function PerformanceWorkbenchView({
             ))}
           </div>
 
-          <span className="text-xs font-mono-tabular text-slate-500 whitespace-nowrap shrink-0">
+          <span className="text-xs font-mono-tabular text-text-tertiary whitespace-nowrap shrink-0">
             权重：自评 20% · 主管 40% · 业务方 40%
           </span>
         </div>
@@ -1006,25 +1006,25 @@ export function PerformanceWorkbenchView({
                 onContextMenu={(e) => buildRowContextMenu(e, row)}
                 className={`p-4 rounded-xl border transition-colors cursor-pointer ${
                   isSelected
-                    ? 'bg-blue-50/40 border-blue-500'
-                    : 'bg-white border-slate-200 hover:border-slate-300'
+                    ? 'bg-accent-50/40 border-accent-500'
+                    : 'bg-background-primary-default border-border-button-default hover:border-border-button-hover'
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="w-8 h-8 rounded-lg bg-slate-900 text-white text-xs font-bold flex items-center justify-center shrink-0">
+                    <span className="w-8 h-8 rounded-lg bg-text-primary text-background-primary-default text-xs font-bold flex items-center justify-center shrink-0">
                       {member.initials}
                     </span>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-bold text-slate-900">
+                        <span className="text-sm font-bold text-text-primary">
                           {member.name}
                         </span>
-                        <span className="text-xs text-slate-500 truncate">
+                        <span className="text-xs text-text-tertiary truncate">
                           {member.teamGroup} · {member.role}
                         </span>
                       </div>
-                      <div className="text-[11px] font-mono-tabular text-slate-500 mt-0.5">
+                      <div className="text-[11px] font-mono-tabular text-text-tertiary mt-0.5">
                         目标均达成 {obj.goalAvgPct}% · 晶石 +{obj.monthCrystals} · 日报{' '}
                         {obj.monthReports} 篇
                       </div>
@@ -1045,11 +1045,11 @@ export function PerformanceWorkbenchView({
                 </div>
 
                 {/* 4 Dimensions Weighted Breakdown */}
-                <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2.5 border-t border-slate-100 text-xs font-mono-tabular">
+                <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2.5 border-t border-separator-border text-xs font-mono-tabular">
                   {DIMENSION_META.map((dim) => (
                     <div key={dim.key} className="flex items-center justify-between gap-1">
-                      <span className="text-slate-500">{dim.label}</span>
-                      <span className="font-semibold text-slate-800">
+                      <span className="text-text-tertiary">{dim.label}</span>
+                      <span className="font-semibold text-text-primary">
                         {calc.dimWeighted[dim.key]}/{dim.max}
                       </span>
                     </div>
@@ -1057,11 +1057,11 @@ export function PerformanceWorkbenchView({
                 </div>
 
                 {/* 3-Party Completion Status */}
-                <div className="mt-2.5 pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-tabular">
+                <div className="mt-2.5 pt-2 border-t border-separator-border flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-tabular">
                   <div className="flex flex-wrap items-center gap-3">
                     <span
                       className={
-                        record.self.submitted ? 'text-blue-700 font-medium' : 'text-slate-400'
+                        record.self.submitted ? 'text-accent-700 font-medium' : 'text-text-tertiary'
                       }
                     >
                       自评20% {calc.selfTotal}
@@ -1070,8 +1070,8 @@ export function PerformanceWorkbenchView({
                     <span
                       className={
                         record.manager.submitted
-                          ? 'text-indigo-700 font-medium'
-                          : 'text-slate-400'
+                          ? 'text-status-purple-text font-medium'
+                          : 'text-text-tertiary'
                       }
                     >
                       主管40% {calc.managerTotal}
@@ -1080,8 +1080,8 @@ export function PerformanceWorkbenchView({
                     <span
                       className={
                         record.business.submitted
-                          ? 'text-emerald-700 font-medium'
-                          : 'text-slate-400'
+                          ? 'text-state-success-text font-medium'
+                          : 'text-text-tertiary'
                       }
                     >
                       业务40% {calc.businessTotal}
@@ -1089,7 +1089,7 @@ export function PerformanceWorkbenchView({
                     </span>
                   </div>
 
-                  <span className="text-slate-400">右键快速校准</span>
+                  <span className="text-text-tertiary">右键快速校准</span>
                 </div>
               </div>
             );
@@ -1097,9 +1097,9 @@ export function PerformanceWorkbenchView({
         </div>
 
         {/* Right Scoring & Calibration Workbench */}
-        <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-4 space-y-4 lg:sticky lg:top-4">
+        <div className="lg:col-span-5 bg-background-primary-default border border-border-button-default rounded-xl p-4 space-y-4 lg:sticky lg:top-4">
           {!activeRow ? (
-            <div className="py-12 text-center text-xs text-slate-500">
+            <div className="py-12 text-center text-xs text-text-tertiary">
               选择左侧成员查看并评分 {selectedMonth} 月度绩效
             </div>
           ) : (
@@ -1112,11 +1112,11 @@ export function PerformanceWorkbenchView({
               return (
                 <>
                   {/* Member & Total Header */}
-                  <div className="pb-3 border-b border-slate-100 space-y-2">
+                  <div className="pb-3 border-b border-separator-border space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <Award className="w-4 h-4 text-blue-600 shrink-0" />
-                        <span className="text-sm font-bold text-slate-900">
+                        <Award className="w-4 h-4 text-accent-600 shrink-0" />
+                        <span className="text-sm font-bold text-text-primary">
                           {member.name} · {selectedMonth} 绩效评分
                         </span>
                       </div>
@@ -1131,7 +1131,7 @@ export function PerformanceWorkbenchView({
                               status: e.target.value as PerformanceReviewStatus,
                             })
                           }
-                          className="px-2 py-1 text-[11px] bg-slate-50 border border-slate-200 rounded-md text-slate-800 cursor-pointer"
+                          className="px-2 py-1 text-[11px] bg-background-secondary-default border border-border-button-default rounded-md text-text-primary cursor-pointer"
                         >
                           <option value="draft">未开始</option>
                           <option value="in_review">评分中</option>
@@ -1141,10 +1141,10 @@ export function PerformanceWorkbenchView({
                         <button
                           type="button"
                           onClick={() => handleCopyPerformanceSummary(activeRow)}
-                          className="inline-flex items-center gap-1 px-2 py-1 text-[11px] text-slate-600 hover:text-slate-900 bg-slate-50 border border-slate-200 rounded-md cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2 py-1 text-[11px] text-text-secondary hover:text-text-primary bg-background-secondary-default border border-border-button-default rounded-md cursor-pointer"
                         >
                           {copiedId === member.id ? (
-                            <Check className="w-3 h-3 text-emerald-600" />
+                            <Check className="w-3 h-3 text-state-success-text" />
                           ) : (
                             <Copy className="w-3 h-3" />
                           )}
@@ -1154,7 +1154,7 @@ export function PerformanceWorkbenchView({
                     </div>
 
                     <div className="flex items-baseline justify-between gap-2 pt-1">
-                      <div className="text-xs font-mono-tabular text-slate-500">
+                      <div className="text-xs font-mono-tabular text-text-tertiary">
                         自评 {calc.selfTotal}×20% + 主管 {calc.managerTotal}×40% + 业务{' '}
                         {calc.businessTotal}×40%
                       </div>
@@ -1172,14 +1172,14 @@ export function PerformanceWorkbenchView({
                   {/* 4 Dimensions Weighted Progress Bars */}
                   <div className="space-y-2 text-xs">
                     <div className="flex items-center justify-between">
-                      <span className="font-semibold text-slate-800">
+                      <span className="font-semibold text-text-primary">
                         四维加权汇总（满分 100）
                       </span>
                       <button
                         type="button"
                         data-testid="apply-objective-ref-btn"
                         onClick={() => handleApplyObjectiveRef(activeRow, activeParty)}
-                        className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:underline cursor-pointer"
+                        className="inline-flex items-center gap-1 text-[11px] font-medium text-accent-600 hover:underline cursor-pointer"
                       >
                         <Sparkles className="w-3 h-3" />
                         <span>引用目标/晶石参考分</span>
@@ -1193,17 +1193,17 @@ export function PerformanceWorkbenchView({
                         return (
                           <div
                             key={dim.key}
-                            className="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80 space-y-1.5"
+                            className="p-2.5 rounded-lg bg-background-secondary-default border border-border-button-default/80 space-y-1.5"
                           >
                             <div className="flex items-center justify-between font-mono-tabular">
-                              <span className="font-medium text-slate-700">{dim.label}</span>
-                              <span className="font-bold text-slate-900">
+                              <span className="font-medium text-text-secondary">{dim.label}</span>
+                              <span className="font-bold text-text-primary">
                                 {val} / {dim.max}
                               </span>
                             </div>
-                            <div className="h-1.5 w-full bg-slate-200 rounded-sm overflow-hidden">
+                            <div className="h-1.5 w-full bg-background-secondary-hover rounded-sm overflow-hidden">
                               <div
-                                className="h-full bg-slate-900 rounded-sm"
+                                className="h-full bg-text-primary rounded-sm"
                                 style={{ width: `${pct}%` }}
                               />
                             </div>
@@ -1212,7 +1212,7 @@ export function PerformanceWorkbenchView({
                       })}
                     </div>
 
-                    <div className="text-[11px] font-mono-tabular text-slate-500 flex items-center justify-between pt-0.5">
+                    <div className="text-[11px] font-mono-tabular text-text-tertiary flex items-center justify-between pt-0.5">
                       <span>
                         客观依据：目标达成均值 {obj.goalAvgPct}% · 晶石 +{obj.monthCrystals} · 日报{' '}
                         {obj.monthReports} 篇
@@ -1222,7 +1222,7 @@ export function PerformanceWorkbenchView({
                         onClick={() =>
                           onLocateInCockpit({ type: 'member', id: member.id }, 'isometric')
                         }
-                        className="inline-flex items-center gap-1 text-blue-600 hover:underline cursor-pointer"
+                        className="inline-flex items-center gap-1 text-accent-600 hover:underline cursor-pointer"
                       >
                         <Compass className="w-3 h-3" />
                         <span>定位</span>
@@ -1231,11 +1231,11 @@ export function PerformanceWorkbenchView({
                   </div>
 
                   {/* 3-Party Evaluator Tabs */}
-                  <div className="space-y-3 pt-2 border-t border-slate-100">
+                  <div className="space-y-3 pt-2 border-t border-separator-border">
                     <div
                       role="tablist"
                       aria-label="评分方切换"
-                      className="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-lg"
+                      className="grid grid-cols-3 gap-1 p-1 bg-background-tertiary-default rounded-lg"
                     >
                       {(['self', 'manager', 'business'] as PerformanceEvaluatorRole[]).map(
                         (party) => {
@@ -1252,15 +1252,15 @@ export function PerformanceWorkbenchView({
                               onClick={() => setActiveParty(party)}
                               className={`px-2 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer flex items-center justify-center gap-1 ${
                                 isTabActive
-                                  ? 'bg-white text-slate-900 shadow-xs'
-                                  : 'text-slate-600 hover:text-slate-900'
+                                  ? 'bg-background-primary-default text-text-primary shadow-xs'
+                                  : 'text-text-secondary hover:text-text-primary'
                               }`}
                             >
                               <span>
                                 {meta.label} {meta.weightPct}%
                               </span>
                               {isDone && (
-                                <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
+                                <CheckCircle2 className="w-3 h-3 text-state-success-text shrink-0" />
                               )}
                             </button>
                           );
@@ -1268,12 +1268,12 @@ export function PerformanceWorkbenchView({
                       )}
                     </div>
 
-                    <div className="flex items-center justify-between text-[11px] font-mono-tabular text-slate-500">
+                    <div className="flex items-center justify-between text-[11px] font-mono-tabular text-text-tertiary">
                       <span>
                         评价人：{currentPartyData.evaluatorName}
                         {currentPartyData.updatedAt ? ` · ${currentPartyData.updatedAt}` : ''}
                       </span>
-                      <span className="font-semibold text-slate-900">
+                      <span className="font-semibold text-text-primary">
                         本方小计 {currentPartySubtotal} 分（折算{' '}
                         {(currentPartySubtotal * currentPartyWeight).toFixed(1)}）
                       </span>
@@ -1287,8 +1287,8 @@ export function PerformanceWorkbenchView({
                           <div key={dim.key} className="space-y-1">
                             <div className="flex items-center justify-between gap-2">
                               <div>
-                                <span className="font-medium text-slate-800">{dim.label}</span>
-                                <span className="ml-2 text-[11px] text-slate-400">
+                                <span className="font-medium text-text-primary">{dim.label}</span>
+                                <span className="ml-2 text-[11px] text-text-tertiary">
                                   {dim.hint}
                                 </span>
                               </div>
@@ -1309,9 +1309,9 @@ export function PerformanceWorkbenchView({
                                       dim.max,
                                     )
                                   }
-                                  className="w-14 px-1.5 py-1 text-right bg-white border border-slate-300 rounded font-semibold text-slate-900 focus:outline-none focus:border-blue-500"
+                                  className="w-14 px-1.5 py-1 text-right bg-background-primary-default border border-border-button-hover rounded font-semibold text-text-primary focus:outline-none focus:border-accent-500"
                                 />
-                                <span className="text-[11px] text-slate-400">/{dim.max}</span>
+                                <span className="text-[11px] text-text-tertiary">/{dim.max}</span>
                               </div>
                             </div>
                             <input
@@ -1328,7 +1328,7 @@ export function PerformanceWorkbenchView({
                                   dim.max,
                                 )
                               }
-                              className="w-full accent-slate-900 cursor-pointer"
+                              className="w-full accent-accent-600 cursor-pointer"
                             />
                           </div>
                         );
@@ -1336,7 +1336,7 @@ export function PerformanceWorkbenchView({
                     </div>
 
                     <label className="block space-y-1 text-xs">
-                      <span className="font-medium text-slate-700">
+                      <span className="font-medium text-text-secondary">
                         {PARTY_META[activeParty].label}评语
                       </span>
                       <textarea
@@ -1346,7 +1346,7 @@ export function PerformanceWorkbenchView({
                           handleUpdateComment(record, activeParty, e.target.value)
                         }
                         placeholder={`填写${PARTY_META[activeParty].label}核心事实与改进建议...`}
-                        className="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500"
+                        className="w-full px-2.5 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-500"
                       />
                     </label>
 
@@ -1355,7 +1355,7 @@ export function PerformanceWorkbenchView({
                         type="button"
                         data-testid="submit-party-review-btn"
                         onClick={() => handleSubmitParty(record, activeParty)}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium text-white bg-slate-900 hover:bg-blue-600 rounded-lg cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium text-text-white bg-accent-600 hover:bg-accent-700 rounded-lg cursor-pointer"
                       >
                         <UserCheck className="w-3.5 h-3.5" />
                         <span>
@@ -1377,7 +1377,7 @@ export function PerformanceWorkbenchView({
                             `已定档归档「${member.name}」${selectedMonth} 绩效：${calc.weightedTotal} 分 (${calc.grade})`,
                           );
                         }}
-                        className="px-3 py-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg cursor-pointer"
+                        className="px-3 py-1.5 text-xs font-medium text-state-success-text bg-state-success-base/30 hover:bg-state-success-base/60 border border-state-success-base rounded-lg cursor-pointer"
                       >
                         定档归档
                       </button>
@@ -1385,8 +1385,8 @@ export function PerformanceWorkbenchView({
                   </div>
 
                   {/* Calibration Note */}
-                  <div className="pt-3 border-t border-slate-100 space-y-1 text-xs">
-                    <span className="font-medium text-slate-700">月度校准说明</span>
+                  <div className="pt-3 border-t border-separator-border space-y-1 text-xs">
+                    <span className="font-medium text-text-secondary">月度校准说明</span>
                     <input
                       type="text"
                       value={record.calibrationNote ?? ''}
@@ -1397,7 +1397,7 @@ export function PerformanceWorkbenchView({
                         })
                       }
                       placeholder="记录本月跨评委校准结论或绩效等级说明..."
-                      className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-blue-500 focus:bg-white"
+                      className="w-full px-2.5 py-1.5 bg-background-secondary-default border border-border-button-default rounded-lg focus:outline-none focus:border-accent-500 focus:bg-background-primary-default"
                     />
                   </div>
                 </>

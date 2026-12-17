@@ -178,7 +178,7 @@ export function AuthScreen({
     >
       <div className="w-full max-w-4xl bg-background-primary-default border border-border-button-default rounded-3xl overflow-hidden grid grid-cols-1 lg:grid-cols-12">
         {/* Left: Workspace Directory */}
-        <div className="lg:col-span-5 bg-slate-900 text-white p-7 flex flex-col justify-between gap-6">
+        <div className="lg:col-span-5 bg-accent-950 text-text-white p-7 flex flex-col justify-between gap-6">
           <div>
             <h1 className="text-xl font-bold tracking-tight">FDE 工作台</h1>
             <p className="mt-1.5 text-[11px] text-text-tertiary">
@@ -187,7 +187,7 @@ export function AuthScreen({
           </div>
 
           <div className="space-y-2.5" role="group" aria-label="团队成员目录">
-            <div className="text-xs font-medium text-slate-400">团队账号目录</div>
+            <div className="text-xs font-medium text-text-tertiary">团队账号目录</div>
             {directory.map((acc, index) => (
               <button
                 key={acc.phone ?? acc.email ?? `${acc.name}-${index}`}
@@ -201,11 +201,11 @@ export function AuthScreen({
                   setAuthError(null);
                   if (activeTab === 'register') setActiveTab('login');
                 }}
-                className="w-full text-left p-3 bg-slate-800/70 hover:bg-slate-800 border border-slate-700/80 hover:border-blue-500/70 rounded-xl transition-colors cursor-pointer space-y-1 disabled:opacity-60 disabled:cursor-not-allowed"
+                className="w-full text-left p-3 bg-accent-900/70 hover:bg-accent-900 border border-accent-800/80 hover:border-accent-500/70 rounded-xl transition-colors cursor-pointer space-y-1 disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="font-semibold text-white">{acc.name}</span>
-                  <span className="text-[11px] font-mono-tabular text-blue-300">
+                  <span className="font-semibold text-text-white">{acc.name}</span>
+                  <span className="text-[11px] font-mono-tabular text-accent-300">
                     {acc.roleLabel.split('/')[0].trim()}
                   </span>
                 </div>
@@ -577,7 +577,7 @@ export function AuthScreen({
                     id="reg-role"
                     value={regRole}
                     onChange={(e) => setRegRole(e.target.value as 'member' | 'bp_viewer')}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600 cursor-pointer"
+                    className="w-full px-3 py-2 bg-background-secondary-default border border-border-button-default rounded-lg focus:outline-none focus:border-accent-600 cursor-pointer"
                   >
                     <option value="member">FDE 工程师</option>
                     <option value="bp_viewer">业务方 / 需求提出人</option>

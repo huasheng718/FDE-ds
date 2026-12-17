@@ -49,11 +49,12 @@ import {
   ListChecks,
   Plus,
   RotateCcw,
-  Search,
   Square,
   Trash2,
   X,
+  Search,
 } from 'lucide-react';
+import { InputBase } from '@/components/base/input/input';
 import {
   AiAgentWorker,
   FdeMember,
@@ -309,7 +310,7 @@ export function GoalsManagementView({
                 aria-label="全选当前行"
                 checked={table.getIsAllRowsSelected()}
                 onChange={table.getToggleAllRowsSelectedHandler()}
-                className="rounded border-slate-300 text-blue-600 cursor-pointer"
+                className="rounded border-border-button-hover text-accent-600 cursor-pointer"
               />
             </div>
           ),
@@ -321,7 +322,7 @@ export function GoalsManagementView({
                 checked={row.getIsSelected()}
                 disabled={!row.getCanSelect()}
                 onChange={row.getToggleSelectedHandler()}
-                className="rounded border-slate-300 text-blue-600 cursor-pointer"
+                className="rounded border-border-button-hover text-accent-600 cursor-pointer"
               />
             </div>
           ),
@@ -335,7 +336,7 @@ export function GoalsManagementView({
           enableResizing: false,
           enableGrouping: false,
           cell: ({ row }) => (
-            <div className="text-center font-mono-tabular text-[11px] text-slate-400">
+            <div className="text-center font-mono-tabular text-[11px] text-text-tertiary">
               {row.index + 1}
             </div>
           ),
@@ -362,7 +363,7 @@ export function GoalsManagementView({
                     nextCadence === 'weekly' ? goal.parentMonthlyGoalId : undefined,
                 });
               }}
-              className={`w-full h-10 px-2 bg-transparent text-xs font-medium focus:outline-none focus:bg-white focus:ring-1 focus:ring-inset focus:ring-blue-600 cursor-pointer ${GOAL_CADENCE_META[goal.cadence].textColor}`}
+              className={`w-full h-10 px-2 bg-transparent text-xs font-medium focus:outline-none focus:bg-background-primary-default focus:ring-1 focus:ring-inset focus:ring-border-focus-ring cursor-pointer ${GOAL_CADENCE_META[goal.cadence].textColor}`}
             >
               <option value="weekly">周目标</option>
               <option value="monthly">月目标</option>
@@ -389,7 +390,7 @@ export function GoalsManagementView({
                   periodLabel: resolvePeriodLabel(goal.cadence, nextKey),
                 });
               }}
-              className="w-full h-10 px-2 bg-transparent text-xs text-slate-700 focus:outline-none focus:bg-white focus:ring-1 focus:ring-inset focus:ring-blue-600 cursor-pointer truncate"
+              className="w-full h-10 px-2 bg-transparent text-xs text-text-secondary focus:outline-none focus:bg-background-primary-default focus:ring-1 focus:ring-inset focus:ring-border-focus-ring cursor-pointer truncate"
             >
               {periodOptions.map((opt) => (
                 <option key={opt.key} value={opt.key}>
@@ -414,7 +415,7 @@ export function GoalsManagementView({
               aria-label="核心工作内容"
               value={goal.title}
               onChange={(e) => onUpdateGoal(goal.id, { title: e.target.value })}
-              className="w-full h-10 px-2.5 bg-transparent font-medium text-slate-900 focus:outline-none focus:bg-white focus:ring-1 focus:ring-inset focus:ring-blue-600 truncate"
+              className="w-full h-10 px-2.5 bg-transparent font-medium text-text-primary focus:outline-none focus:bg-background-primary-default focus:ring-1 focus:ring-inset focus:ring-border-focus-ring truncate"
             />
           );
         },
@@ -432,7 +433,7 @@ export function GoalsManagementView({
               aria-label="量化验收标准"
               value={goal.targetLabel}
               onChange={(e) => onUpdateGoal(goal.id, { targetLabel: e.target.value })}
-              className="w-full h-10 px-2.5 bg-transparent text-slate-600 focus:outline-none focus:bg-white focus:ring-1 focus:ring-inset focus:ring-blue-600 truncate"
+              className="w-full h-10 px-2.5 bg-transparent text-text-secondary focus:outline-none focus:bg-background-primary-default focus:ring-1 focus:ring-inset focus:ring-border-focus-ring truncate"
             />
           );
         },
@@ -454,8 +455,8 @@ export function GoalsManagementView({
                   ownerId: oId,
                 });
               }}
-              className={`w-full h-10 px-2 bg-transparent text-xs focus:outline-none focus:bg-white focus:ring-1 focus:ring-inset focus:ring-blue-600 cursor-pointer truncate ${
-                goal.ownerType === 'agent' ? 'text-indigo-700 font-medium' : 'text-slate-800'
+              className={`w-full h-10 px-2 bg-transparent text-xs focus:outline-none focus:bg-background-primary-default focus:ring-1 focus:ring-inset focus:ring-border-focus-ring cursor-pointer truncate ${
+                goal.ownerType === 'agent' ? 'text-status-purple-text font-medium' : 'text-text-primary'
               }`}
             >
               <optgroup label="人类 FDE">
@@ -489,7 +490,7 @@ export function GoalsManagementView({
               onChange={(e) =>
                 onUpdateGoal(goal.id, { projectId: e.target.value || undefined })
               }
-              className="w-full h-10 px-2 bg-transparent text-xs text-slate-700 focus:outline-none focus:bg-white focus:ring-1 focus:ring-inset focus:ring-blue-600 cursor-pointer truncate"
+              className="w-full h-10 px-2 bg-transparent text-xs text-text-secondary focus:outline-none focus:bg-background-primary-default focus:ring-1 focus:ring-inset focus:ring-border-focus-ring cursor-pointer truncate"
             >
               <option value="">全局 / 无</option>
               {projects.map((p) => (
@@ -509,7 +510,7 @@ export function GoalsManagementView({
         cell: ({ row }) => {
           const goal = row.original;
           if (goal.cadence !== 'weekly') {
-            return <div className="px-2.5 text-slate-300 select-none">—</div>;
+            return <div className="px-2.5 text-text-disabled select-none">—</div>;
           }
           return (
             <select
@@ -520,7 +521,7 @@ export function GoalsManagementView({
                   parentMonthlyGoalId: e.target.value || undefined,
                 })
               }
-              className="w-full h-10 px-2 bg-transparent text-xs text-blue-700 focus:outline-none focus:bg-white focus:ring-1 focus:ring-inset focus:ring-blue-600 cursor-pointer truncate"
+              className="w-full h-10 px-2 bg-transparent text-xs text-accent-700 focus:outline-none focus:bg-background-primary-default focus:ring-1 focus:ring-inset focus:ring-border-focus-ring cursor-pointer truncate"
             >
               <option value="">—</option>
               {monthlyGoalsAll.map((mg) => (
@@ -546,7 +547,7 @@ export function GoalsManagementView({
               onChange={(e) =>
                 onUpdateGoal(goal.id, { priority: e.target.value as TaskPriority })
               }
-              className={`w-full h-10 px-2 bg-transparent text-xs font-medium focus:outline-none focus:bg-white focus:ring-1 focus:ring-inset focus:ring-blue-600 cursor-pointer ${TASK_PRIORITY_TEXT_COLOR[goal.priority]}`}
+              className={`w-full h-10 px-2 bg-transparent text-xs font-medium focus:outline-none focus:bg-background-primary-default focus:ring-1 focus:ring-inset focus:ring-border-focus-ring cursor-pointer ${TASK_PRIORITY_TEXT_COLOR[goal.priority]}`}
             >
               <option value="高">高</option>
               <option value="中">中</option>
@@ -569,7 +570,7 @@ export function GoalsManagementView({
               onChange={(e) =>
                 onUpdateGoal(goal.id, { status: e.target.value as GoalStatus })
               }
-              className={`w-full h-10 px-2 bg-transparent text-xs font-medium focus:outline-none focus:bg-white focus:ring-1 focus:ring-inset focus:ring-blue-600 cursor-pointer ${statusMeta.textColor}`}
+              className={`w-full h-10 px-2 bg-transparent text-xs font-medium focus:outline-none focus:bg-background-primary-default focus:ring-1 focus:ring-inset focus:ring-border-focus-ring cursor-pointer ${statusMeta.textColor}`}
             >
               <option value="planned">规划中</option>
               <option value="in_progress">进行中</option>
@@ -598,19 +599,19 @@ export function GoalsManagementView({
                 onChange={(e) =>
                   onUpdateGoal(goal.id, { progressPct: Number(e.target.value || 0) })
                 }
-                className="w-full bg-transparent text-right font-mono-tabular font-semibold text-slate-800 focus:outline-none focus:bg-white pr-3"
+                className="w-full bg-transparent text-right font-mono-tabular font-semibold text-text-primary focus:outline-none focus:bg-background-primary-default pr-3"
               />
-              <span className="text-[11px] font-mono-tabular text-slate-400 pointer-events-none">
+              <span className="text-[11px] font-mono-tabular text-text-tertiary pointer-events-none">
                 %
               </span>
-              <div className="absolute left-0 right-0 bottom-0 h-0.5 bg-slate-100">
+              <div className="absolute left-0 right-0 bottom-0 h-0.5 bg-background-tertiary-default">
                 <div
                   className={`h-full ${
                     goal.status === 'completed'
-                      ? 'bg-emerald-600'
+                      ? 'bg-state-success-text'
                       : goal.status === 'at_risk'
-                      ? 'bg-red-600'
-                      : 'bg-blue-600'
+                      ? 'bg-text-error-primary'
+                      : 'bg-accent-600'
                   }`}
                   style={{ width: `${goal.progressPct}%` }}
                 />
@@ -632,7 +633,7 @@ export function GoalsManagementView({
               aria-label={`${goal.title} 截止日期`}
               value={goal.dueDate}
               onChange={(e) => onUpdateGoal(goal.id, { dueDate: e.target.value })}
-              className="w-full h-10 px-2 text-center font-mono-tabular text-slate-600 bg-transparent focus:outline-none focus:bg-white focus:ring-1 focus:ring-inset focus:ring-blue-600"
+              className="w-full h-10 px-2 text-center font-mono-tabular text-text-secondary bg-transparent focus:outline-none focus:bg-background-primary-default focus:ring-1 focus:ring-inset focus:ring-border-focus-ring"
             />
           );
         },
@@ -649,10 +650,10 @@ export function GoalsManagementView({
               <button
                 type="button"
                 onClick={() => setActiveKrGoalId(goal.id)}
-                className="w-full h-10 inline-flex items-center justify-center gap-1 font-mono-tabular text-xs text-slate-700 hover:text-blue-600 hover:bg-blue-50/50 transition-colors cursor-pointer"
+                className="w-full h-10 inline-flex items-center justify-center gap-1 font-mono-tabular text-xs text-text-secondary hover:text-accent-600 hover:bg-accent-50/50 transition-colors cursor-pointer"
                 title="查看与编辑关键拆解项"
               >
-                <ListChecks className="w-3.5 h-3.5 text-slate-400" />
+                <ListChecks className="w-3.5 h-3.5 text-text-tertiary" />
                 <span>
                   {goal.keyResults.length > 0
                     ? `${doneKrs}/${goal.keyResults.length}`
@@ -686,7 +687,7 @@ export function GoalsManagementView({
                 }
                 title="在 2.5D 驾驶舱定位"
                 aria-label={`在驾驶舱定位 ${goal.title}`}
-                className="p-1 text-blue-600 hover:bg-blue-50 rounded cursor-pointer"
+                className="p-1 text-accent-600 hover:bg-accent-50 rounded cursor-pointer"
               >
                 <Compass className="w-3.5 h-3.5" />
               </button>
@@ -695,7 +696,7 @@ export function GoalsManagementView({
                 onClick={() => onBulkDeleteGoals([goal.id])}
                 title="删除此行"
                 aria-label={`删除 ${goal.title}`}
-                className="p-1 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded cursor-pointer"
+                className="p-1 text-text-tertiary hover:text-text-error-primary hover:bg-background-tertiary-error/60 rounded cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
@@ -1127,16 +1128,16 @@ export function GoalsManagementView({
   return (
     <div className="space-y-4" data-testid="goals-management-view">
       {/* 4-Column Summary Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 bg-white border border-slate-200 rounded-xl divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
+      <div className="grid grid-cols-2 lg:grid-cols-4 bg-background-primary-default border border-border-button-default rounded-xl divide-y lg:divide-y-0 lg:divide-x divide-border-button-default">
         <div className="p-4">
-          <div className="text-xs text-slate-500">当前视图目标</div>
+          <div className="text-xs text-text-tertiary">当前视图目标</div>
           <div className="mt-1.5 flex items-baseline justify-between gap-2">
-            <span className="text-2xl font-bold font-mono-tabular text-slate-900">
+            <span className="text-2xl font-bold font-mono-tabular text-text-primary">
               {kpi.total} 行
             </span>
             <span
               className={`text-xs font-mono-tabular font-medium ${
-                kpi.atRiskCount > 0 ? 'text-red-600' : 'text-emerald-700'
+                kpi.atRiskCount > 0 ? 'text-text-error-primary' : 'text-state-success-text'
               }`}
             >
               完成 {kpi.completed} · 风险 {kpi.atRiskCount}
@@ -1145,36 +1146,36 @@ export function GoalsManagementView({
         </div>
 
         <div className="p-4">
-          <div className="text-xs text-slate-500">周目标</div>
+          <div className="text-xs text-text-tertiary">周目标</div>
           <div className="mt-1.5 flex items-baseline justify-between gap-2">
-            <span className="text-2xl font-bold font-mono-tabular text-slate-900">
+            <span className="text-2xl font-bold font-mono-tabular text-text-primary">
               {kpi.weeklyCount} 项
             </span>
-            <span className="text-xs font-mono-tabular text-slate-500">
+            <span className="text-xs font-mono-tabular text-text-tertiary">
               达成 {kpi.weeklyDone}/{kpi.weeklyCount}
             </span>
           </div>
         </div>
 
         <div className="p-4">
-          <div className="text-xs text-slate-500">月目标</div>
+          <div className="text-xs text-text-tertiary">月目标</div>
           <div className="mt-1.5 flex items-baseline justify-between gap-2">
-            <span className="text-2xl font-bold font-mono-tabular text-slate-900">
+            <span className="text-2xl font-bold font-mono-tabular text-text-primary">
               {kpi.monthlyCount} 项
             </span>
-            <span className="text-xs font-mono-tabular text-blue-600 font-medium">
+            <span className="text-xs font-mono-tabular text-accent-600 font-medium">
               均值 {kpi.monthlyAvg}%
             </span>
           </div>
         </div>
 
         <div className="p-4">
-          <div className="text-xs text-slate-500">试用期目标</div>
+          <div className="text-xs text-text-tertiary">试用期目标</div>
           <div className="mt-1.5 flex items-baseline justify-between gap-2">
-            <span className="text-2xl font-bold font-mono-tabular text-amber-700">
+            <span className="text-2xl font-bold font-mono-tabular text-status-yellow-text">
               {kpi.probationCount} 项
             </span>
-            <span className="text-xs font-mono-tabular text-slate-500">
+            <span className="text-xs font-mono-tabular text-text-tertiary">
               均进度 {kpi.probationAvg}%
             </span>
           </div>
@@ -1182,12 +1183,12 @@ export function GoalsManagementView({
       </div>
 
       {/* Bitable Toolbar (TanStack Grouping + Field Config + Batch Operations) */}
-      <div className="bg-white border border-slate-200 rounded-xl px-4 py-3 space-y-3">
+      <div className="bg-background-primary-default border border-border-button-default rounded-xl px-4 py-3 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           {/* Left: Grouping + Cadence */}
           <div className="flex flex-wrap items-center gap-2.5">
             <div
-              className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg"
+              className="flex items-center gap-1 p-1 bg-background-tertiary-default rounded-lg"
               role="tablist"
               aria-label="多维表分组维度"
             >
@@ -1208,8 +1209,8 @@ export function GoalsManagementView({
                   onClick={() => handleGroupModeChange(tab.id)}
                   className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     groupBy === tab.id
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-background-primary-default text-text-primary shadow-xs'
+                      : 'text-text-secondary hover:text-text-primary'
                   }`}
                 >
                   {tab.label}
@@ -1218,7 +1219,7 @@ export function GoalsManagementView({
             </div>
 
             <div
-              className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg"
+              className="flex items-center gap-1 p-1 bg-background-tertiary-default rounded-lg"
               role="tablist"
               aria-label="目标周期筛选"
             >
@@ -1246,8 +1247,8 @@ export function GoalsManagementView({
                   }}
                   className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     cadenceFilter === c.id
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-background-primary-default text-text-primary shadow-xs'
+                      : 'text-text-secondary hover:text-text-primary'
                   }`}
                 >
                   {c.label}
@@ -1263,18 +1264,18 @@ export function GoalsManagementView({
                 type="button"
                 aria-expanded={isFieldMenuOpen}
                 onClick={() => setIsFieldMenuOpen((v) => !v)}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 hover:bg-slate-100 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-text-secondary bg-background-secondary-default border border-border-button-default hover:bg-background-tertiary-default rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <Columns3 className="w-3.5 h-3.5 text-slate-500" />
+                <Columns3 className="w-3.5 h-3.5 text-text-tertiary" />
                 <span>字段配置</span>
               </button>
 
               {isFieldMenuOpen && (
                 <div
-                  className="absolute right-0 top-full mt-1.5 w-52 bg-white border border-slate-200 rounded-lg shadow-xl p-2 z-30 space-y-1"
+                  className="absolute right-0 top-full mt-1.5 w-52 bg-background-primary-default border border-border-button-default rounded-lg shadow-xl p-2 z-30 space-y-1"
                   onMouseLeave={() => setIsFieldMenuOpen(false)}
                 >
-                  <div className="px-2 py-1 text-[11px] font-semibold text-slate-500 border-b border-slate-100 flex items-center justify-between">
+                  <div className="px-2 py-1 text-[11px] font-semibold text-text-tertiary border-b border-separator-border flex items-center justify-between">
                     <span>显示字段</span>
                     <button
                       type="button"
@@ -1282,7 +1283,7 @@ export function GoalsManagementView({
                         table.resetColumnVisibility();
                         table.resetColumnSizing();
                       }}
-                      className="text-blue-600 hover:underline font-normal cursor-pointer"
+                      className="text-accent-600 hover:underline font-normal cursor-pointer"
                     >
                       重置默认
                     </button>
@@ -1293,13 +1294,13 @@ export function GoalsManagementView({
                     .map((col) => (
                       <label
                         key={col.id}
-                        className="flex items-center gap-2 px-2 py-1 text-xs text-slate-700 hover:bg-slate-50 rounded cursor-pointer"
+                        className="flex items-center gap-2 px-2 py-1 text-xs text-text-secondary hover:bg-background-secondary-default rounded cursor-pointer"
                       >
                         <input
                           type="checkbox"
                           checked={col.getIsVisible()}
                           onChange={col.getToggleVisibilityHandler()}
-                          className="rounded border-slate-300 text-blue-600 cursor-pointer"
+                          className="rounded border-border-button-hover text-accent-600 cursor-pointer"
                         />
                         <span>
                           {typeof col.columnDef.header === 'string'
@@ -1316,7 +1317,7 @@ export function GoalsManagementView({
               type="button"
               data-testid="focus-quick-row-btn"
               onClick={() => quickTitleInputRef.current?.focus()}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-text-white bg-accent-600 hover:bg-accent-700 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>新增一行</span>
@@ -1326,16 +1327,16 @@ export function GoalsManagementView({
               type="button"
               data-testid="open-batch-paste-btn"
               onClick={() => setIsBatchPasteOpen(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-800 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-text-primary bg-background-primary-default border border-border-button-hover hover:bg-background-secondary-default rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <ClipboardPaste className="w-3.5 h-3.5 text-blue-600" />
+              <ClipboardPaste className="w-3.5 h-3.5 text-accent-600" />
               <span>批量粘贴录入</span>
             </button>
 
             <button
               type="button"
               onClick={handleExportCsv}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 hover:bg-slate-100 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-text-secondary bg-background-secondary-default border border-border-button-default hover:bg-background-tertiary-default rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
               <span>导出 CSV</span>
@@ -1344,25 +1345,24 @@ export function GoalsManagementView({
         </div>
 
         {/* Filter Strip + Bulk Selection Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2.5 border-t border-slate-100">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2.5 border-t border-separator-border">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                aria-label="筛选表格内容"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="筛选工作内容、标准、负责人..."
-                className="pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600 w-52"
-              />
-            </div>
+            <InputBase
+              type="text"
+              size="small"
+              aria-label="筛选表格内容"
+              leadingIcon={Search}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="筛选工作内容、标准、负责人..."
+              fieldClassName="w-52"
+            />
 
             <select
               aria-label="按时间段筛选"
               value={periodFilter}
               onChange={(e) => setPeriodFilter(e.target.value)}
-              className="px-2.5 py-1.5 text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600 cursor-pointer"
+              className="px-2.5 py-1.5 text-xs text-text-secondary bg-background-secondary-default border border-border-button-default rounded-lg focus:outline-none focus:border-accent-600 cursor-pointer"
             >
               <option value="all">全部时间段</option>
               {(cadenceFilter === 'all'
@@ -1379,7 +1379,7 @@ export function GoalsManagementView({
               aria-label="按负责人筛选"
               value={ownerFilter}
               onChange={(e) => setOwnerFilter(e.target.value)}
-              className="px-2.5 py-1.5 text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600 cursor-pointer"
+              className="px-2.5 py-1.5 text-xs text-text-secondary bg-background-secondary-default border border-border-button-default rounded-lg focus:outline-none focus:border-accent-600 cursor-pointer"
             >
               <option value="all">全部负责人</option>
               <optgroup label="人类 FDE">
@@ -1402,7 +1402,7 @@ export function GoalsManagementView({
               aria-label="按状态筛选"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as 'all' | GoalStatus)}
-              className="px-2.5 py-1.5 text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600 cursor-pointer"
+              className="px-2.5 py-1.5 text-xs text-text-secondary bg-background-secondary-default border border-border-button-default rounded-lg focus:outline-none focus:border-accent-600 cursor-pointer"
             >
               <option value="all">全部状态</option>
               <option value="in_progress">进行中</option>
@@ -1415,7 +1415,7 @@ export function GoalsManagementView({
               <button
                 type="button"
                 onClick={() => setSorting([])}
-                className="px-2 py-1 text-xs text-blue-600 hover:text-blue-800 cursor-pointer whitespace-nowrap"
+                className="px-2 py-1 text-xs text-accent-600 hover:text-accent-800 cursor-pointer whitespace-nowrap"
               >
                 清除排序
               </button>
@@ -1424,10 +1424,10 @@ export function GoalsManagementView({
 
           {selectedGoalIds.length > 0 && (
             <div
-              className="flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-xs"
+              className="flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-lg bg-accent-50 border border-accent-200 text-xs"
               data-testid="bulk-goal-toolbar"
             >
-              <span className="font-semibold font-mono-tabular text-blue-900">
+              <span className="font-semibold font-mono-tabular text-accent-900">
                 已选 {selectedGoalIds.length} 行
               </span>
 
@@ -1440,7 +1440,7 @@ export function GoalsManagementView({
                     status: e.target.value as GoalStatus,
                   });
                 }}
-                className="px-2 py-1 bg-white border border-blue-200 rounded text-xs text-slate-800 cursor-pointer"
+                className="px-2 py-1 bg-background-primary-default border border-accent-200 rounded text-xs text-text-primary cursor-pointer"
               >
                 <option value="">批量改状态…</option>
                 <option value="planned">设为 规划中</option>
@@ -1460,7 +1460,7 @@ export function GoalsManagementView({
                     ownerId: oId,
                   });
                 }}
-                className="px-2 py-1 bg-white border border-blue-200 rounded text-xs text-slate-800 cursor-pointer"
+                className="px-2 py-1 bg-background-primary-default border border-accent-200 rounded text-xs text-text-primary cursor-pointer"
               >
                 <option value="">批量改负责人…</option>
                 <optgroup label="人类 FDE">
@@ -1492,7 +1492,7 @@ export function GoalsManagementView({
                     periodLabel: opt.label,
                   });
                 }}
-                className="px-2 py-1 bg-white border border-blue-200 rounded text-xs text-slate-800 cursor-pointer"
+                className="px-2 py-1 bg-background-primary-default border border-accent-200 rounded text-xs text-text-primary cursor-pointer"
               >
                 <option value="">批量移至时间段…</option>
                 {ALL_PERIOD_OPTIONS.map((opt) => (
@@ -1505,7 +1505,7 @@ export function GoalsManagementView({
               <button
                 type="button"
                 onClick={() => onDuplicateGoals(selectedGoalIds)}
-                className="inline-flex items-center gap-1 px-2 py-1 bg-white border border-blue-200 hover:bg-blue-100 rounded text-slate-800 cursor-pointer"
+                className="inline-flex items-center gap-1 px-2 py-1 bg-background-primary-default border border-accent-200 hover:bg-accent-100 rounded text-text-primary cursor-pointer"
               >
                 <Copy className="w-3 h-3" />
                 <span>复制行</span>
@@ -1517,7 +1517,7 @@ export function GoalsManagementView({
                   onBulkDeleteGoals(selectedGoalIds);
                   setRowSelection({});
                 }}
-                className="inline-flex items-center gap-1 px-2 py-1 bg-white border border-red-200 hover:bg-red-50 text-red-600 rounded cursor-pointer"
+                className="inline-flex items-center gap-1 px-2 py-1 bg-background-primary-default border border-border-error-default/50 hover:bg-background-tertiary-error/60 text-text-error-primary rounded cursor-pointer"
               >
                 <Trash2 className="w-3 h-3" />
                 <span>批量删除</span>
@@ -1526,7 +1526,7 @@ export function GoalsManagementView({
               <button
                 type="button"
                 onClick={() => setRowSelection({})}
-                className="text-blue-700 hover:text-blue-900 underline cursor-pointer ml-1"
+                className="text-accent-700 hover:text-accent-900 underline cursor-pointer ml-1"
               >
                 取消
               </button>
@@ -1536,7 +1536,7 @@ export function GoalsManagementView({
       </div>
 
       {/* TanStack Table Multi-Dimensional Grid */}
-      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+      <div className="bg-background-primary-default border border-border-button-default rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
           <table
             className="text-left border-collapse table-fixed"
@@ -1546,7 +1546,7 @@ export function GoalsManagementView({
               {table.getHeaderGroups().map((headerGroup) => (
                 <tr
                   key={headerGroup.id}
-                  className="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-600 h-9"
+                  className="bg-background-secondary-default border-b border-border-button-default text-[11px] font-semibold text-text-secondary h-9"
                 >
                   {headerGroup.headers.map((header) => {
                     const isStickySelect = header.column.id === 'select';
@@ -1580,11 +1580,11 @@ export function GoalsManagementView({
                             groupableMode: getGroupableModeForColumn(header.column.id),
                           });
                         }}
-                        className={`relative px-2 border-r border-slate-200 select-none ${
+                        className={`relative px-2 border-r border-border-button-default select-none ${
                           isStickySelect
-                            ? 'sticky left-0 z-20 bg-slate-50'
+                            ? 'sticky left-0 z-20 bg-background-secondary-default'
                             : isStickyNum
-                            ? 'sticky left-[38px] z-20 bg-slate-50'
+                            ? 'sticky left-[38px] z-20 bg-background-secondary-default'
                             : ''
                         }`}
                       >
@@ -1592,7 +1592,7 @@ export function GoalsManagementView({
                           <button
                             type="button"
                             onClick={header.column.getToggleSortingHandler()}
-                            className="w-full flex items-center justify-between gap-1 text-left hover:text-slate-900 cursor-pointer"
+                            className="w-full flex items-center justify-between gap-1 text-left hover:text-text-primary cursor-pointer"
                           >
                             <span className="truncate">
                               {flexRender(
@@ -1601,11 +1601,11 @@ export function GoalsManagementView({
                               )}
                             </span>
                             {sortedDir === 'asc' ? (
-                              <ArrowUp className="w-3 h-3 text-blue-600 shrink-0" />
+                              <ArrowUp className="w-3 h-3 text-accent-600 shrink-0" />
                             ) : sortedDir === 'desc' ? (
-                              <ArrowDown className="w-3 h-3 text-blue-600 shrink-0" />
+                              <ArrowDown className="w-3 h-3 text-accent-600 shrink-0" />
                             ) : (
-                              <ArrowUpDown className="w-3 h-3 text-slate-300 shrink-0" />
+                              <ArrowUpDown className="w-3 h-3 text-text-disabled shrink-0" />
                             )}
                           </button>
                         ) : (
@@ -1618,8 +1618,8 @@ export function GoalsManagementView({
                             onTouchStart={header.getResizeHandler()}
                             className={`absolute right-0 top-0 h-full w-1.5 cursor-col-resize select-none touch-none ${
                               header.column.getIsResizing()
-                                ? 'bg-blue-600'
-                                : 'hover:bg-blue-400/60'
+                                ? 'bg-accent-600'
+                                : 'hover:bg-accent-400/60'
                             }`}
                             title="拖拽调整列宽"
                           />
@@ -1636,7 +1636,7 @@ export function GoalsManagementView({
                 <tr>
                   <td
                     colSpan={visibleLeafColumns.length}
-                    className="py-10 text-center text-xs text-slate-500 border-b border-slate-200"
+                    className="py-10 text-center text-xs text-text-tertiary border-b border-border-button-default"
                   >
                     当前筛选条件下暂无目标行，可直接在下方末行快速填写，或清空筛选条件
                   </td>
@@ -1676,22 +1676,22 @@ export function GoalsManagementView({
                             presetPatch,
                           });
                         }}
-                        className="bg-slate-100/80 border-b border-slate-200 h-9"
+                        className="bg-background-tertiary-default/80 border-b border-border-button-default h-9"
                       >
                         <td colSpan={visibleLeafColumns.length} className="px-3">
                           <div className="flex items-center justify-between gap-3">
                             <button
                               type="button"
                               onClick={() => toggleGroupRow(row.id)}
-                              className="inline-flex items-center gap-2 font-semibold text-xs text-slate-800 cursor-pointer"
+                              className="inline-flex items-center gap-2 font-semibold text-xs text-text-primary cursor-pointer"
                             >
                               {isExpanded ? (
-                                <ChevronDown className="w-3.5 h-3.5 text-slate-500" />
+                                <ChevronDown className="w-3.5 h-3.5 text-text-tertiary" />
                               ) : (
-                                <ChevronRight className="w-3.5 h-3.5 text-slate-500" />
+                                <ChevronRight className="w-3.5 h-3.5 text-text-tertiary" />
                               )}
                               <span>{title}</span>
-                              <span className="font-mono-tabular text-[11px] font-normal text-slate-500">
+                              <span className="font-mono-tabular text-[11px] font-normal text-text-tertiary">
                                 {leafList.length} 行 · 均进度 {avgPct}%
                               </span>
                             </button>
@@ -1699,7 +1699,7 @@ export function GoalsManagementView({
                             <button
                               type="button"
                               onClick={() => handleGroupQuickInsert(presetPatch)}
-                              className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:text-blue-800 cursor-pointer whitespace-nowrap"
+                              className="inline-flex items-center gap-1 text-[11px] font-medium text-accent-600 hover:text-accent-800 cursor-pointer whitespace-nowrap"
                             >
                               <Plus className="w-3 h-3" />
                               <span>在此组新增行</span>
@@ -1727,12 +1727,12 @@ export function GoalsManagementView({
                           goalId: row.original.id,
                         });
                       }}
-                      className={`border-b border-slate-200 h-10 transition-colors ${
+                      className={`border-b border-border-button-default h-10 transition-colors ${
                         isContextActive
-                          ? 'bg-blue-50/80 ring-1 ring-inset ring-blue-500'
+                          ? 'bg-accent-50/80 ring-1 ring-inset ring-border-focus-ring'
                           : isChecked
-                          ? 'bg-blue-50/55'
-                          : 'hover:bg-slate-50/70'
+                          ? 'bg-accent-50/55'
+                          : 'hover:bg-background-secondary-default/70'
                       }`}
                     >
                       {row.getVisibleCells().map((cell) => {
@@ -1742,11 +1742,11 @@ export function GoalsManagementView({
                           <td
                             key={cell.id}
                             style={{ width: cell.column.getSize() }}
-                            className={`p-0 border-r border-slate-200 ${
+                            className={`p-0 border-r border-border-button-default ${
                               isStickySelect
-                                ? `sticky left-0 z-10 ${isChecked ? 'bg-blue-50' : 'bg-white'}`
+                                ? `sticky left-0 z-10 ${isChecked ? 'bg-accent-50' : 'bg-background-primary-default'}`
                                 : isStickyNum
-                                ? `sticky left-[38px] z-10 ${isChecked ? 'bg-blue-50' : 'bg-white'}`
+                                ? `sticky left-[38px] z-10 ${isChecked ? 'bg-accent-50' : 'bg-background-primary-default'}`
                                 : ''
                             }`}
                           >
@@ -1761,7 +1761,7 @@ export function GoalsManagementView({
 
               {/* Bottom Continuous Quick-Add Row (auto-aligns with visible TanStack columns) */}
               <tr
-                className="bg-slate-50/95 border-t-2 border-slate-200 h-10"
+                className="bg-background-secondary-default/95 border-t-2 border-border-button-default h-10"
                 data-testid="quick-add-goal-row"
               >
                 {visibleLeafColumns.map((col) => {
@@ -1771,9 +1771,9 @@ export function GoalsManagementView({
                       <td
                         key={id}
                         style={{ width: col.getSize() }}
-                        className="px-2 text-center border-r border-slate-200 sticky left-0 z-10 bg-slate-50"
+                        className="px-2 text-center border-r border-border-button-default sticky left-0 z-10 bg-background-secondary-default"
                       >
-                        <Plus className="w-3.5 h-3.5 text-blue-600 mx-auto" />
+                        <Plus className="w-3.5 h-3.5 text-accent-600 mx-auto" />
                       </td>
                     );
                   }
@@ -1782,7 +1782,7 @@ export function GoalsManagementView({
                       <td
                         key={id}
                         style={{ width: col.getSize() }}
-                        className="px-2 text-center border-r border-slate-200 sticky left-[38px] z-10 bg-slate-50 font-mono-tabular text-[11px] text-blue-600 font-semibold"
+                        className="px-2 text-center border-r border-border-button-default sticky left-[38px] z-10 bg-background-secondary-default font-mono-tabular text-[11px] text-accent-600 font-semibold"
                       >
                         +
                       </td>
@@ -1790,7 +1790,7 @@ export function GoalsManagementView({
                   }
                   if (id === 'cadence') {
                     return (
-                      <td key={id} style={{ width: col.getSize() }} className="p-0 border-r border-slate-200">
+                      <td key={id} style={{ width: col.getSize() }} className="p-0 border-r border-border-button-default">
                         <select
                           aria-label="新增行周期"
                           value={quickCadence}
@@ -1800,7 +1800,7 @@ export function GoalsManagementView({
                             setQuickPeriodKey(getPeriodOptionsByCadence(next)[0].key);
                             setQuickDueDate(getDefaultDueDateByCadence(next));
                           }}
-                          className="w-full h-10 px-2 bg-transparent text-xs font-medium text-slate-800 focus:outline-none focus:bg-white cursor-pointer"
+                          className="w-full h-10 px-2 bg-transparent text-xs font-medium text-text-primary focus:outline-none focus:bg-background-primary-default cursor-pointer"
                         >
                           <option value="weekly">周目标</option>
                           <option value="monthly">月目标</option>
@@ -1811,12 +1811,12 @@ export function GoalsManagementView({
                   }
                   if (id === 'periodKey') {
                     return (
-                      <td key={id} style={{ width: col.getSize() }} className="p-0 border-r border-slate-200">
+                      <td key={id} style={{ width: col.getSize() }} className="p-0 border-r border-border-button-default">
                         <select
                           aria-label="新增行时间段"
                           value={quickPeriodKey}
                           onChange={(e) => setQuickPeriodKey(e.target.value)}
-                          className="w-full h-10 px-2 bg-transparent text-xs text-slate-700 focus:outline-none focus:bg-white cursor-pointer"
+                          className="w-full h-10 px-2 bg-transparent text-xs text-text-secondary focus:outline-none focus:bg-background-primary-default cursor-pointer"
                         >
                           {getPeriodOptionsByCadence(quickCadence).map((opt) => (
                             <option key={opt.key} value={opt.key}>
@@ -1829,7 +1829,7 @@ export function GoalsManagementView({
                   }
                   if (id === 'title') {
                     return (
-                      <td key={id} style={{ width: col.getSize() }} className="p-0 border-r border-slate-200">
+                      <td key={id} style={{ width: col.getSize() }} className="p-0 border-r border-border-button-default">
                         <input
                           ref={quickTitleInputRef}
                           type="text"
@@ -1844,14 +1844,14 @@ export function GoalsManagementView({
                             }
                           }}
                           placeholder="输入目标内容，按 Enter 连续新增…"
-                          className="w-full h-10 px-2.5 bg-white/85 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:ring-1 focus:ring-inset focus:ring-blue-600"
+                          className="w-full h-10 px-2.5 bg-background-primary-default/85 text-xs text-text-primary placeholder:text-text-tertiary focus:outline-none focus:bg-background-primary-default focus:ring-1 focus:ring-inset focus:ring-border-focus-ring"
                         />
                       </td>
                     );
                   }
                   if (id === 'targetLabel') {
                     return (
-                      <td key={id} style={{ width: col.getSize() }} className="p-0 border-r border-slate-200">
+                      <td key={id} style={{ width: col.getSize() }} className="p-0 border-r border-border-button-default">
                         <input
                           type="text"
                           aria-label="快速填写量化验收标准"
@@ -1864,19 +1864,19 @@ export function GoalsManagementView({
                             }
                           }}
                           placeholder="量化验收标准（可选）"
-                          className="w-full h-10 px-2.5 bg-white/85 text-xs text-slate-700 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:ring-1 focus:ring-inset focus:ring-blue-600"
+                          className="w-full h-10 px-2.5 bg-background-primary-default/85 text-xs text-text-secondary placeholder:text-text-tertiary focus:outline-none focus:bg-background-primary-default focus:ring-1 focus:ring-inset focus:ring-border-focus-ring"
                         />
                       </td>
                     );
                   }
                   if (id === 'ownerKey') {
                     return (
-                      <td key={id} style={{ width: col.getSize() }} className="p-0 border-r border-slate-200">
+                      <td key={id} style={{ width: col.getSize() }} className="p-0 border-r border-border-button-default">
                         <select
                           aria-label="新增行主责人"
                           value={quickOwnerComposite}
                           onChange={(e) => setQuickOwnerComposite(e.target.value)}
-                          className="w-full h-10 px-2 bg-transparent text-xs text-slate-800 focus:outline-none focus:bg-white cursor-pointer"
+                          className="w-full h-10 px-2 bg-transparent text-xs text-text-primary focus:outline-none focus:bg-background-primary-default cursor-pointer"
                         >
                           <optgroup label="人类 FDE">
                             {members.map((m) => (
@@ -1898,12 +1898,12 @@ export function GoalsManagementView({
                   }
                   if (id === 'projectKey') {
                     return (
-                      <td key={id} style={{ width: col.getSize() }} className="p-0 border-r border-slate-200">
+                      <td key={id} style={{ width: col.getSize() }} className="p-0 border-r border-border-button-default">
                         <select
                           aria-label="新增行关联项目"
                           value={quickProjectId}
                           onChange={(e) => setQuickProjectId(e.target.value)}
-                          className="w-full h-10 px-2 bg-transparent text-xs text-slate-700 focus:outline-none focus:bg-white cursor-pointer"
+                          className="w-full h-10 px-2 bg-transparent text-xs text-text-secondary focus:outline-none focus:bg-background-primary-default cursor-pointer"
                         >
                           <option value="">全局 / 无</option>
                           {projects.map((p) => (
@@ -1917,13 +1917,13 @@ export function GoalsManagementView({
                   }
                   if (id === 'parentMonthlyGoalId') {
                     return (
-                      <td key={id} style={{ width: col.getSize() }} className="p-0 border-r border-slate-200">
+                      <td key={id} style={{ width: col.getSize() }} className="p-0 border-r border-border-button-default">
                         {quickCadence === 'weekly' ? (
                           <select
                             aria-label="新增行承接月目标"
                             value={quickParentMonthlyId}
                             onChange={(e) => setQuickParentMonthlyId(e.target.value)}
-                            className="w-full h-10 px-2 bg-transparent text-xs text-slate-700 focus:outline-none focus:bg-white cursor-pointer"
+                            className="w-full h-10 px-2 bg-transparent text-xs text-text-secondary focus:outline-none focus:bg-background-primary-default cursor-pointer"
                           >
                             <option value="">不关联月目标</option>
                             {monthlyGoalsAll.map((mg) => (
@@ -1933,19 +1933,19 @@ export function GoalsManagementView({
                             ))}
                           </select>
                         ) : (
-                          <div className="px-2.5 text-slate-300 select-none">—</div>
+                          <div className="px-2.5 text-text-disabled select-none">—</div>
                         )}
                       </td>
                     );
                   }
                   if (id === 'priority') {
                     return (
-                      <td key={id} style={{ width: col.getSize() }} className="p-0 border-r border-slate-200">
+                      <td key={id} style={{ width: col.getSize() }} className="p-0 border-r border-border-button-default">
                         <select
                           aria-label="新增行优先级"
                           value={quickPriority}
                           onChange={(e) => setQuickPriority(e.target.value as TaskPriority)}
-                          className="w-full h-10 px-2 bg-transparent text-xs text-slate-800 focus:outline-none focus:bg-white cursor-pointer"
+                          className="w-full h-10 px-2 bg-transparent text-xs text-text-primary focus:outline-none focus:bg-background-primary-default cursor-pointer"
                         >
                           <option value="高">高</option>
                           <option value="中">中</option>
@@ -1956,34 +1956,34 @@ export function GoalsManagementView({
                   }
                   if (id === 'status') {
                     return (
-                      <td key={id} style={{ width: col.getSize() }} className="px-2.5 border-r border-slate-200 text-slate-400">
+                      <td key={id} style={{ width: col.getSize() }} className="px-2.5 border-r border-border-button-default text-text-tertiary">
                         进行中
                       </td>
                     );
                   }
                   if (id === 'progressPct') {
                     return (
-                      <td key={id} style={{ width: col.getSize() }} className="px-2.5 border-r border-slate-200 text-right font-mono-tabular text-slate-400">
+                      <td key={id} style={{ width: col.getSize() }} className="px-2.5 border-r border-border-button-default text-right font-mono-tabular text-text-tertiary">
                         0%
                       </td>
                     );
                   }
                   if (id === 'dueDate') {
                     return (
-                      <td key={id} style={{ width: col.getSize() }} className="p-0 border-r border-slate-200">
+                      <td key={id} style={{ width: col.getSize() }} className="p-0 border-r border-border-button-default">
                         <input
                           type="text"
                           aria-label="新增行截止日期"
                           value={quickDueDate}
                           onChange={(e) => setQuickDueDate(e.target.value)}
-                          className="w-full h-10 px-2 text-center font-mono-tabular text-slate-700 bg-transparent focus:outline-none focus:bg-white"
+                          className="w-full h-10 px-2 text-center font-mono-tabular text-text-secondary bg-transparent focus:outline-none focus:bg-background-primary-default"
                         />
                       </td>
                     );
                   }
                   if (id === 'keyResults') {
                     return (
-                      <td key={id} style={{ width: col.getSize() }} className="px-2 text-center border-r border-slate-200 text-slate-300">
+                      <td key={id} style={{ width: col.getSize() }} className="px-2 text-center border-r border-border-button-default text-text-disabled">
                         —
                       </td>
                     );
@@ -1994,7 +1994,7 @@ export function GoalsManagementView({
                         type="button"
                         data-testid="quick-add-submit-btn"
                         onClick={() => handleQuickAddRow()}
-                        className="w-full py-1 px-1.5 text-[11px] font-medium text-white bg-slate-900 hover:bg-blue-600 rounded transition-colors cursor-pointer whitespace-nowrap"
+                        className="w-full py-1 px-1.5 text-[11px] font-medium text-text-white bg-accent-600 hover:bg-accent-700 rounded transition-colors cursor-pointer whitespace-nowrap"
                       >
                         添加
                       </button>
@@ -2010,26 +2010,26 @@ export function GoalsManagementView({
       {/* Key Results Slide-Over Drawer */}
       {activeKrGoal && (
         <div
-          className="fixed inset-0 z-50 flex justify-end bg-slate-900/30"
+          className="fixed inset-0 z-50 flex justify-end bg-black/30"
           role="dialog"
           aria-modal="true"
           aria-label="关键拆解项管理"
           onClick={() => setActiveKrGoalId(null)}
         >
           <div
-            className="w-full max-w-md bg-white h-full border-l border-slate-200 shadow-2xl flex flex-col"
+            className="w-full max-w-md bg-background-primary-default h-full border-l border-border-button-default shadow-2xl flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-5 py-4 border-b border-slate-200 flex items-start justify-between gap-3">
+            <div className="px-5 py-4 border-b border-border-button-default flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <div className="text-[11px] font-mono-tabular text-slate-500">
+                <div className="text-[11px] font-mono-tabular text-text-tertiary">
                   {activeKrGoal.periodLabel} ·{' '}
                   {resolveOwnerName(activeKrGoal.ownerType, activeKrGoal.ownerId)}
                   {activeKrGoal.sourceRequirementCode
                     ? ` · 来源需求 ${activeKrGoal.sourceRequirementCode}`
                     : ''}
                 </div>
-                <h3 className="mt-1 text-sm font-semibold text-slate-900 leading-snug">
+                <h3 className="mt-1 text-sm font-semibold text-text-primary leading-snug">
                   {activeKrGoal.title}
                 </h3>
               </div>
@@ -2037,7 +2037,7 @@ export function GoalsManagementView({
                 type="button"
                 onClick={() => setActiveKrGoalId(null)}
                 aria-label="关闭拆解项抽屉"
-                className="p-1 text-slate-400 hover:text-slate-700 rounded cursor-pointer"
+                className="p-1 text-text-tertiary hover:text-text-secondary rounded cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -2045,22 +2045,22 @@ export function GoalsManagementView({
 
             <div className="p-5 flex-1 overflow-y-auto space-y-4">
               <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-500">拆解完成度（勾选自动同步表格进度）</span>
-                <span className="font-mono-tabular font-semibold text-blue-600">
+                <span className="text-text-tertiary">拆解完成度（勾选自动同步表格进度）</span>
+                <span className="font-mono-tabular font-semibold text-accent-600">
                   {activeKrGoal.progressPct}%
                 </span>
               </div>
 
-              <div className="divide-y divide-slate-100 border border-slate-200 rounded-lg">
+              <div className="divide-y divide-separator-border border border-border-button-default rounded-lg">
                 {activeKrGoal.keyResults.length === 0 ? (
-                  <div className="p-6 text-center text-xs text-slate-500">
+                  <div className="p-6 text-center text-xs text-text-tertiary">
                     暂无子任务或拆解项，在下方输入即可快速添加
                   </div>
                 ) : (
                   activeKrGoal.keyResults.map((kr) => (
                     <div
                       key={kr.id}
-                      className="flex items-center justify-between gap-2 px-3 py-2.5 hover:bg-slate-50"
+                      className="flex items-center justify-between gap-2 px-3 py-2.5 hover:bg-background-secondary-default"
                     >
                       <button
                         type="button"
@@ -2068,13 +2068,13 @@ export function GoalsManagementView({
                         className="flex items-start gap-2.5 text-left text-xs flex-1 min-w-0 cursor-pointer"
                       >
                         {kr.done ? (
-                          <CheckSquare className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                          <CheckSquare className="w-4 h-4 text-state-success-text shrink-0 mt-0.5" />
                         ) : (
-                          <Square className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+                          <Square className="w-4 h-4 text-text-tertiary shrink-0 mt-0.5" />
                         )}
                         <span
                           className={
-                            kr.done ? 'line-through text-slate-400' : 'text-slate-800'
+                            kr.done ? 'line-through text-text-tertiary' : 'text-text-primary'
                           }
                         >
                           {kr.title}
@@ -2084,7 +2084,7 @@ export function GoalsManagementView({
                         type="button"
                         onClick={() => onDeleteKeyResult(activeKrGoal.id, kr.id)}
                         aria-label={`移除拆解项 ${kr.title}`}
-                        className="p-1 text-slate-400 hover:text-red-600 rounded cursor-pointer shrink-0"
+                        className="p-1 text-text-tertiary hover:text-text-error-primary rounded cursor-pointer shrink-0"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -2109,11 +2109,11 @@ export function GoalsManagementView({
                   value={newKrText}
                   onChange={(e) => setNewKrText(e.target.value)}
                   placeholder="输入子任务或拆解动作，按 Enter 添加..."
-                  className="flex-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
+                  className="flex-1 px-3 py-2 text-xs bg-background-secondary-default border border-border-button-default rounded-lg focus:outline-none focus:bg-background-primary-default focus:border-accent-600"
                 />
                 <button
                   type="submit"
-                  className="px-3.5 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg cursor-pointer whitespace-nowrap"
+                  className="px-3.5 py-2 text-xs font-medium text-text-white bg-accent-600 hover:bg-accent-700 rounded-lg cursor-pointer whitespace-nowrap"
                 >
                   添加
                 </button>
@@ -2126,25 +2126,25 @@ export function GoalsManagementView({
       {/* Batch Paste / Multi-Row Import Modal */}
       {isBatchPasteOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="batch-paste-title"
           onClick={() => setIsBatchPasteOpen(false)}
         >
           <div
-            className="w-full max-w-3xl bg-white border border-slate-200 rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+            className="w-full max-w-3xl bg-background-primary-default border border-border-button-default rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
-              <h3 id="batch-paste-title" className="text-sm font-semibold text-slate-900">
+            <div className="px-5 py-3.5 border-b border-border-button-default flex items-center justify-between">
+              <h3 id="batch-paste-title" className="text-sm font-semibold text-text-primary">
                 批量粘贴录入（支持 Excel / 飞书表格多行粘贴）
               </h3>
               <button
                 type="button"
                 onClick={() => setIsBatchPasteOpen(false)}
                 aria-label="关闭批量导入"
-                className="p-1 text-slate-400 hover:text-slate-700 rounded cursor-pointer"
+                className="p-1 text-text-tertiary hover:text-text-secondary rounded cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -2153,7 +2153,7 @@ export function GoalsManagementView({
             <div className="p-5 space-y-4 overflow-y-auto text-xs">
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div>
-                  <label className="block font-medium text-slate-700 mb-1">默认周期</label>
+                  <label className="block font-medium text-text-secondary mb-1">默认周期</label>
                   <select
                     value={pasteCadence}
                     onChange={(e) => {
@@ -2161,7 +2161,7 @@ export function GoalsManagementView({
                       setPasteCadence(next);
                       setPastePeriodKey(getPeriodOptionsByCadence(next)[0].key);
                     }}
-                    className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg"
+                    className="w-full px-2.5 py-1.5 bg-background-secondary-default border border-border-button-default rounded-lg"
                   >
                     <option value="weekly">周目标</option>
                     <option value="monthly">月目标</option>
@@ -2170,11 +2170,11 @@ export function GoalsManagementView({
                 </div>
 
                 <div>
-                  <label className="block font-medium text-slate-700 mb-1">默认时间段</label>
+                  <label className="block font-medium text-text-secondary mb-1">默认时间段</label>
                   <select
                     value={pastePeriodKey}
                     onChange={(e) => setPastePeriodKey(e.target.value)}
-                    className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg"
+                    className="w-full px-2.5 py-1.5 bg-background-secondary-default border border-border-button-default rounded-lg"
                   >
                     {getPeriodOptionsByCadence(pasteCadence).map((opt) => (
                       <option key={opt.key} value={opt.key}>
@@ -2185,11 +2185,11 @@ export function GoalsManagementView({
                 </div>
 
                 <div>
-                  <label className="block font-medium text-slate-700 mb-1">默认主责人</label>
+                  <label className="block font-medium text-text-secondary mb-1">默认主责人</label>
                   <select
                     value={pasteDefaultOwner}
                     onChange={(e) => setPasteDefaultOwner(e.target.value)}
-                    className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg"
+                    className="w-full px-2.5 py-1.5 bg-background-secondary-default border border-border-button-default rounded-lg"
                   >
                     <optgroup label="人类 FDE">
                       {members.map((m) => (
@@ -2209,11 +2209,11 @@ export function GoalsManagementView({
                 </div>
 
                 <div>
-                  <label className="block font-medium text-slate-700 mb-1">默认关联项目</label>
+                  <label className="block font-medium text-text-secondary mb-1">默认关联项目</label>
                   <select
                     value={pasteDefaultProject}
                     onChange={(e) => setPasteDefaultProject(e.target.value)}
-                    className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg"
+                    className="w-full px-2.5 py-1.5 bg-background-secondary-default border border-border-button-default rounded-lg"
                   >
                     <option value="">全局 / 无</option>
                     {projects.map((p) => (
@@ -2228,7 +2228,7 @@ export function GoalsManagementView({
               <div>
                 <label
                   htmlFor="batch-paste-textarea"
-                  className="block font-medium text-slate-700 mb-1"
+                  className="block font-medium text-text-secondary mb-1"
                 >
                   粘贴多行文本（每行一条；支持用 Tab 或 | 分隔：目标内容 | 验收标准 | 负责人 | 截止日期）
                 </label>
@@ -2240,37 +2240,37 @@ export function GoalsManagementView({
                   placeholder={
                     '完成企微卡片回调压力测试 | 200 并发下零丢包 | 立夫 | 12-06\n对齐海外拓展部脱敏字段 | 涉敏字段 100% 校验 | 存中 | 12-08\n蜂二巡检补齐 2F 方案模板 | 存量达标 | 蜂二 | 12-06'
                   }
-                  className="w-full p-3 font-mono-tabular text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600 resize-y"
+                  className="w-full p-3 font-mono-tabular text-xs bg-background-secondary-default border border-border-button-default rounded-lg focus:outline-none focus:bg-background-primary-default focus:border-accent-600 resize-y"
                 />
               </div>
 
               {parsedBatchPreview.length > 0 && (
-                <div className="border border-slate-200 rounded-lg overflow-hidden">
-                  <div className="px-3 py-2 bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-600 flex items-center justify-between">
+                <div className="border border-border-button-default rounded-lg overflow-hidden">
+                  <div className="px-3 py-2 bg-background-secondary-default border-b border-border-button-default text-[11px] font-semibold text-text-secondary flex items-center justify-between">
                     <span>解析预览</span>
                     <span className="font-mono-tabular">{parsedBatchPreview.length} 行</span>
                   </div>
                   <div className="max-h-44 overflow-y-auto">
                     <table className="w-full text-left border-collapse text-xs">
                       <thead>
-                        <tr className="border-b border-slate-200 text-[11px] text-slate-500">
+                        <tr className="border-b border-border-button-default text-[11px] text-text-tertiary">
                           <th className="py-1.5 px-2.5">目标内容</th>
                           <th className="py-1.5 px-2.5">验收标准</th>
                           <th className="py-1.5 px-2.5">主责人</th>
                           <th className="py-1.5 px-2.5 text-center">截止</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100">
+                      <tbody className="divide-y divide-separator-border">
                         {parsedBatchPreview.map((row, idx) => (
                           <tr key={idx}>
-                            <td className="py-1.5 px-2.5 font-medium text-slate-900">
+                            <td className="py-1.5 px-2.5 font-medium text-text-primary">
                               {row.title}
                             </td>
-                            <td className="py-1.5 px-2.5 text-slate-600">{row.targetLabel}</td>
-                            <td className="py-1.5 px-2.5 text-slate-700">
+                            <td className="py-1.5 px-2.5 text-text-secondary">{row.targetLabel}</td>
+                            <td className="py-1.5 px-2.5 text-text-secondary">
                               {resolveOwnerName(row.ownerType, row.ownerId)}
                             </td>
-                            <td className="py-1.5 px-2.5 text-center font-mono-tabular text-slate-600">
+                            <td className="py-1.5 px-2.5 text-center font-mono-tabular text-text-secondary">
                               {row.dueDate}
                             </td>
                           </tr>
@@ -2282,11 +2282,11 @@ export function GoalsManagementView({
               )}
             </div>
 
-            <div className="px-5 py-3.5 border-t border-slate-200 flex items-center justify-end gap-2">
+            <div className="px-5 py-3.5 border-t border-border-button-default flex items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setIsBatchPasteOpen(false)}
-                className="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg cursor-pointer"
+                className="px-4 py-2 text-xs font-medium text-text-secondary hover:bg-background-tertiary-default rounded-lg cursor-pointer"
               >
                 取消
               </button>
@@ -2295,7 +2295,7 @@ export function GoalsManagementView({
                 data-testid="confirm-batch-paste-btn"
                 disabled={parsedBatchPreview.length === 0}
                 onClick={handleConfirmBatchPaste}
-                className="px-4 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-45 rounded-lg cursor-pointer"
+                className="px-4 py-2 text-xs font-medium text-text-white bg-accent-600 hover:bg-accent-700 disabled:opacity-45 rounded-lg cursor-pointer"
               >
                 批量导入 ({parsedBatchPreview.length} 条)
               </button>
@@ -2316,7 +2316,7 @@ export function GoalsManagementView({
               const initPos = clampMenuPos(contextMenu.x, contextMenu.y, 320);
               return { left: initPos.x, top: initPos.y };
             })()}
-            className="fixed z-[9999] w-60 max-h-[calc(100vh-24px)] overflow-y-auto bg-white border border-slate-200 rounded-lg shadow-xl py-1.5 text-xs text-slate-700 select-none"
+            className="fixed z-[9999] w-60 max-h-[calc(100vh-24px)] overflow-y-auto bg-background-primary-default border border-border-button-default rounded-lg shadow-xl py-1.5 text-xs text-text-secondary select-none"
           >
           {contextMenu.kind === 'row' && (() => {
             const goal = goals.find((g) => g.id === contextMenu.goalId);
@@ -2328,7 +2328,7 @@ export function GoalsManagementView({
 
             return (
               <>
-                <div className="px-3 py-1.5 text-[11px] font-medium text-slate-500 border-b border-slate-100 truncate">
+                <div className="px-3 py-1.5 text-[11px] font-medium text-text-tertiary border-b border-separator-border truncate">
                   {isInMultiSelection
                     ? `批量操作 · 已选 ${targetIds.length} 行`
                     : goal.title}
@@ -2354,9 +2354,9 @@ export function GoalsManagementView({
                     );
                     setContextMenu(null);
                   }}
-                  className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-emerald-50 text-emerald-700 font-medium text-left cursor-pointer"
+                  className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-state-success-base/30 text-state-success-text font-medium text-left cursor-pointer"
                 >
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-state-success-text shrink-0" />
                   <span>
                     {!isInMultiSelection && goal.status === 'completed'
                       ? '重设为进行中'
@@ -2374,9 +2374,9 @@ export function GoalsManagementView({
                       newKrInputRef.current?.focus();
                     });
                   }}
-                  className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-100 text-left cursor-pointer"
+                  className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-background-tertiary-default text-left cursor-pointer"
                 >
-                  <ListChecks className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                  <ListChecks className="w-3.5 h-3.5 text-accent-600 shrink-0" />
                   <span>
                     添加子任务
                     {goal.keyResults.length > 0 ? ` (${goal.keyResults.length})` : ''}
@@ -2397,9 +2397,9 @@ export function GoalsManagementView({
                     });
                     setContextMenu(null);
                   }}
-                  className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-100 text-left cursor-pointer"
+                  className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-background-tertiary-default text-left cursor-pointer"
                 >
-                  <Plus className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                  <Plus className="w-3.5 h-3.5 text-text-tertiary shrink-0" />
                   <span>在同周期新增一行</span>
                 </button>
 
@@ -2410,9 +2410,9 @@ export function GoalsManagementView({
                     onDuplicateGoals(targetIds);
                     setContextMenu(null);
                   }}
-                  className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-100 text-left cursor-pointer"
+                  className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-background-tertiary-default text-left cursor-pointer"
                 >
-                  <Copy className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                  <Copy className="w-3.5 h-3.5 text-text-tertiary shrink-0" />
                   <span>复制{isInMultiSelection ? `已选行${scopeHint}` : '此行'}</span>
                 </button>
 
@@ -2428,9 +2428,9 @@ export function GoalsManagementView({
                     );
                     setContextMenu(null);
                   }}
-                  className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-100 text-left cursor-pointer"
+                  className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-background-tertiary-default text-left cursor-pointer"
                 >
-                  <Compass className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                  <Compass className="w-3.5 h-3.5 text-accent-600 shrink-0" />
                   <span>在 2.5D 驾驶舱定位</span>
                 </button>
 
@@ -2443,16 +2443,16 @@ export function GoalsManagementView({
                     onNotify('已复制该行内容到剪贴板');
                     setContextMenu(null);
                   }}
-                  className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-100 text-left cursor-pointer"
+                  className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-background-tertiary-default text-left cursor-pointer"
                 >
-                  <ClipboardCopy className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                  <ClipboardCopy className="w-3.5 h-3.5 text-text-tertiary shrink-0" />
                   <span>复制文本内容</span>
                 </button>
 
-                <div className="my-1 border-t border-slate-100" />
+                <div className="my-1 border-t border-separator-border" />
 
                 <div className="px-3 py-1">
-                  <div className="text-[11px] text-slate-400 mb-1">状态快切{scopeHint}</div>
+                  <div className="text-[11px] text-text-tertiary mb-1">状态快切{scopeHint}</div>
                   <div className="grid grid-cols-2 gap-1">
                     {(
                       ['planned', 'in_progress', 'at_risk', 'completed'] as GoalStatus[]
@@ -2469,8 +2469,8 @@ export function GoalsManagementView({
                         }}
                         className={`px-2 py-1 rounded text-[11px] text-left border transition-colors cursor-pointer ${
                           goal.status === st && !isInMultiSelection
-                            ? 'bg-slate-900 text-white border-slate-900 font-medium'
-                            : 'bg-slate-50 hover:bg-slate-100 border-slate-200 ' +
+                            ? 'bg-accent-600 text-text-white border-accent-600 font-medium'
+                            : 'bg-background-secondary-default hover:bg-background-tertiary-default border-border-button-default ' +
                               GOAL_STATUS_META[st].textColor
                         }`}
                       >
@@ -2481,7 +2481,7 @@ export function GoalsManagementView({
                 </div>
 
                 <div className="px-3 py-1">
-                  <div className="text-[11px] text-slate-400 mb-1">优先级{scopeHint}</div>
+                  <div className="text-[11px] text-text-tertiary mb-1">优先级{scopeHint}</div>
                   <div className="grid grid-cols-3 gap-1">
                     {(['高', '中', '常规'] as TaskPriority[]).map((p) => (
                       <button
@@ -2493,8 +2493,8 @@ export function GoalsManagementView({
                         }}
                         className={`px-2 py-1 rounded text-[11px] text-center border transition-colors cursor-pointer ${
                           goal.priority === p && !isInMultiSelection
-                            ? 'bg-slate-900 text-white border-slate-900 font-medium'
-                            : 'bg-slate-50 hover:bg-slate-100 border-slate-200 ' +
+                            ? 'bg-accent-600 text-text-white border-accent-600 font-medium'
+                            : 'bg-background-secondary-default hover:bg-background-tertiary-default border-border-button-default ' +
                               TASK_PRIORITY_TEXT_COLOR[p]
                         }`}
                       >
@@ -2504,7 +2504,7 @@ export function GoalsManagementView({
                   </div>
                 </div>
 
-                <div className="my-1 border-t border-slate-100" />
+                <div className="my-1 border-t border-separator-border" />
 
                 <button
                   type="button"
@@ -2514,7 +2514,7 @@ export function GoalsManagementView({
                     if (isInMultiSelection) setRowSelection({});
                     setContextMenu(null);
                   }}
-                  className="w-full px-3 py-1.5 flex items-center gap-2 text-red-600 hover:bg-red-50 text-left cursor-pointer"
+                  className="w-full px-3 py-1.5 flex items-center gap-2 text-text-error-primary hover:bg-background-tertiary-error/60 text-left cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5 shrink-0" />
                   <span>删除目标{scopeHint}</span>
@@ -2525,7 +2525,7 @@ export function GoalsManagementView({
 
           {contextMenu.kind === 'group' && (
             <>
-              <div className="px-3 py-1.5 text-[11px] font-medium text-slate-500 border-b border-slate-100 truncate">
+              <div className="px-3 py-1.5 text-[11px] font-medium text-text-tertiary border-b border-separator-border truncate">
                 分组 · {contextMenu.title}
               </div>
 
@@ -2536,12 +2536,12 @@ export function GoalsManagementView({
                   toggleGroupRow(contextMenu.rowId);
                   setContextMenu(null);
                 }}
-                className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-100 text-left cursor-pointer"
+                className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-background-tertiary-default text-left cursor-pointer"
               >
                 {contextMenu.isExpanded ? (
-                  <ChevronRight className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                  <ChevronRight className="w-3.5 h-3.5 text-text-tertiary shrink-0" />
                 ) : (
-                  <ChevronDown className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                  <ChevronDown className="w-3.5 h-3.5 text-text-tertiary shrink-0" />
                 )}
                 <span>{contextMenu.isExpanded ? '收起此分组' : '展开此分组'}</span>
               </button>
@@ -2553,9 +2553,9 @@ export function GoalsManagementView({
                   handleGroupQuickInsert(contextMenu.presetPatch);
                   setContextMenu(null);
                 }}
-                className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-100 text-left cursor-pointer"
+                className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-background-tertiary-default text-left cursor-pointer"
               >
-                <Plus className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                <Plus className="w-3.5 h-3.5 text-accent-600 shrink-0" />
                 <span>在此组新增一行</span>
               </button>
 
@@ -2570,13 +2570,13 @@ export function GoalsManagementView({
                   });
                   setContextMenu(null);
                 }}
-                className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-100 text-left cursor-pointer"
+                className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-background-tertiary-default text-left cursor-pointer"
               >
-                <CheckSquare className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                <CheckSquare className="w-3.5 h-3.5 text-text-tertiary shrink-0" />
                 <span>选中本组全部 ({contextMenu.leafGoalIds.length} 行)</span>
               </button>
 
-              <div className="my-1 border-t border-slate-100" />
+              <div className="my-1 border-t border-separator-border" />
 
               <button
                 type="button"
@@ -2585,9 +2585,9 @@ export function GoalsManagementView({
                   setExpanded(true);
                   setContextMenu(null);
                 }}
-                className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-100 text-left cursor-pointer"
+                className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-background-tertiary-default text-left cursor-pointer"
               >
-                <ChevronDown className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                <ChevronDown className="w-3.5 h-3.5 text-text-tertiary shrink-0" />
                 <span>展开全部分组</span>
               </button>
 
@@ -2598,9 +2598,9 @@ export function GoalsManagementView({
                   setExpanded({});
                   setContextMenu(null);
                 }}
-                className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-100 text-left cursor-pointer"
+                className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-background-tertiary-default text-left cursor-pointer"
               >
-                <ChevronRight className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                <ChevronRight className="w-3.5 h-3.5 text-text-tertiary shrink-0" />
                 <span>收起全部分组</span>
               </button>
             </>
@@ -2608,7 +2608,7 @@ export function GoalsManagementView({
 
           {contextMenu.kind === 'header' && (
             <>
-              <div className="px-3 py-1.5 text-[11px] font-medium text-slate-500 border-b border-slate-100 truncate">
+              <div className="px-3 py-1.5 text-[11px] font-medium text-text-tertiary border-b border-separator-border truncate">
                 列 · {contextMenu.label}
               </div>
 
@@ -2621,9 +2621,9 @@ export function GoalsManagementView({
                       setSorting([{ id: contextMenu.columnId, desc: false }]);
                       setContextMenu(null);
                     }}
-                    className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-100 text-left cursor-pointer"
+                    className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-background-tertiary-default text-left cursor-pointer"
                   >
-                    <ArrowUp className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                    <ArrowUp className="w-3.5 h-3.5 text-text-tertiary shrink-0" />
                     <span>按此列升序排列</span>
                   </button>
 
@@ -2634,9 +2634,9 @@ export function GoalsManagementView({
                       setSorting([{ id: contextMenu.columnId, desc: true }]);
                       setContextMenu(null);
                     }}
-                    className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-100 text-left cursor-pointer"
+                    className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-background-tertiary-default text-left cursor-pointer"
                   >
-                    <ArrowDown className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                    <ArrowDown className="w-3.5 h-3.5 text-text-tertiary shrink-0" />
                     <span>按此列降序排列</span>
                   </button>
 
@@ -2650,9 +2650,9 @@ export function GoalsManagementView({
                         );
                         setContextMenu(null);
                       }}
-                      className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-100 text-left cursor-pointer"
+                      className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-background-tertiary-default text-left cursor-pointer"
                     >
-                      <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <ArrowUpDown className="w-3.5 h-3.5 text-text-tertiary shrink-0" />
                       <span>取消此列排序</span>
                     </button>
                   )}
@@ -2667,15 +2667,15 @@ export function GoalsManagementView({
                     handleGroupModeChange(contextMenu.groupableMode!);
                     setContextMenu(null);
                   }}
-                  className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-100 text-left cursor-pointer"
+                  className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-background-tertiary-default text-left cursor-pointer"
                 >
-                  <Layers className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                  <Layers className="w-3.5 h-3.5 text-accent-600 shrink-0" />
                   <span>按「{contextMenu.label}」分组</span>
                 </button>
               )}
 
               {(contextMenu.canResize || contextMenu.canHide) && (
-                <div className="my-1 border-t border-slate-100" />
+                <div className="my-1 border-t border-separator-border" />
               )}
 
               {contextMenu.canResize && (
@@ -2686,9 +2686,9 @@ export function GoalsManagementView({
                     table.getColumn(contextMenu.columnId)?.resetSize();
                     setContextMenu(null);
                   }}
-                  className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-100 text-left cursor-pointer"
+                  className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-background-tertiary-default text-left cursor-pointer"
                 >
-                  <RotateCcw className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                  <RotateCcw className="w-3.5 h-3.5 text-text-tertiary shrink-0" />
                   <span>重置此列宽度</span>
                 </button>
               )}
@@ -2701,9 +2701,9 @@ export function GoalsManagementView({
                     table.getColumn(contextMenu.columnId)?.toggleVisibility(false);
                     setContextMenu(null);
                   }}
-                  className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-100 text-left cursor-pointer"
+                  className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-background-tertiary-default text-left cursor-pointer"
                 >
-                  <EyeOff className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                  <EyeOff className="w-3.5 h-3.5 text-text-tertiary shrink-0" />
                   <span>隐藏此列</span>
                 </button>
               )}

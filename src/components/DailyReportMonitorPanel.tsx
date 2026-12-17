@@ -99,16 +99,16 @@ export const DailyReportMonitorPanel = React.memo(function DailyReportMonitorPan
     }, [reports, projects, members, aiAgents]);
 
   return (
-    <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+    <section className="bg-background-primary-default border border-border-button-default rounded-xl overflow-hidden">
       {/* Header & Segmented Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-slate-200 bg-slate-50/70">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-border-button-default bg-background-secondary-default/70">
         <div className="flex flex-wrap items-center gap-3">
-          <h2 className="text-sm font-semibold text-slate-900">日报监测</h2>
+          <h2 className="text-sm font-semibold text-text-primary">日报监测</h2>
 
           <div
             role="tablist"
             aria-label="日报监测分类"
-            className="flex items-center gap-1 p-1 bg-slate-200/70 rounded-lg"
+            className="flex items-center gap-1 p-1 bg-background-secondary-hover/70 rounded-lg"
           >
             {(
               [
@@ -129,8 +129,8 @@ export const DailyReportMonitorPanel = React.memo(function DailyReportMonitorPan
                   onClick={() => setActiveTab(tab.id)}
                   className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     active
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-background-primary-default text-text-primary shadow-xs'
+                      : 'text-text-secondary hover:text-text-primary'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -146,7 +146,7 @@ export const DailyReportMonitorPanel = React.memo(function DailyReportMonitorPan
             <button
               type="button"
               onClick={() => onLocateInCockpit({ type: 'agent', id: collectorAgent.id }, 'isometric')}
-              className="hidden sm:inline-flex items-center gap-1.5 text-xs text-slate-600 hover:text-blue-600 font-mono-tabular cursor-pointer whitespace-nowrap"
+              className="hidden sm:inline-flex items-center gap-1.5 text-xs text-text-secondary hover:text-accent-600 font-mono-tabular cursor-pointer whitespace-nowrap"
             >
               <span>{collectorAgent.name}归集</span>
               <span aria-hidden="true">·</span>
@@ -156,9 +156,9 @@ export const DailyReportMonitorPanel = React.memo(function DailyReportMonitorPan
           <button
             type="button"
             onClick={onOpenReportModal}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-900 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-text-primary bg-background-primary-default border border-border-button-hover hover:bg-background-secondary-default rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <FilePlus2 className="w-3.5 h-3.5 text-blue-600" />
+            <FilePlus2 className="w-3.5 h-3.5 text-accent-600" />
             <span>录入日报</span>
           </button>
         </div>
@@ -203,22 +203,22 @@ export const DailyReportMonitorPanel = React.memo(function DailyReportMonitorPan
                 }
                 className={`p-3 rounded-lg border flex flex-col justify-between gap-2 ${
                   rk.resolved
-                    ? 'bg-slate-50 border-slate-200 opacity-65'
+                    ? 'bg-background-secondary-default border-border-button-default opacity-65'
                     : rk.severity === 'critical'
-                    ? 'bg-red-50/50 border-red-200'
-                    : 'bg-amber-50/45 border-amber-200'
+                    ? 'bg-background-tertiary-error/30 border-border-error-default/50'
+                    : 'bg-status-yellow-background/14 border-status-yellow-background'
                 }`}
               >
                 <div>
-                  <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
+                  <div className="flex items-center justify-between gap-2 text-[11px] text-text-tertiary">
                     <span>{rk.project?.name}</span>
                     <span
                       className={`font-medium ${
                         rk.resolved
-                          ? 'text-emerald-700'
+                          ? 'text-state-success-text'
                           : rk.severity === 'critical'
-                          ? 'text-red-600'
-                          : 'text-amber-600'
+                          ? 'text-text-error-primary'
+                          : 'text-status-yellow-text'
                       }`}
                     >
                       {rk.resolved ? '已化解' : rk.severity === 'critical' ? '高危' : '预警'}
@@ -226,15 +226,15 @@ export const DailyReportMonitorPanel = React.memo(function DailyReportMonitorPan
                   </div>
                   <div
                     className={`mt-1 text-xs font-medium leading-relaxed ${
-                      rk.resolved ? 'line-through text-slate-400' : 'text-slate-900'
+                      rk.resolved ? 'line-through text-text-tertiary' : 'text-text-primary'
                     }`}
                   >
                     {rk.text}
                   </div>
                 </div>
 
-                <div className="pt-2 border-t border-slate-200/60 flex items-center justify-between text-[11px]">
-                  <span className="text-slate-500 font-mono-tabular">
+                <div className="pt-2 border-t border-border-button-default/60 flex items-center justify-between text-[11px]">
+                  <span className="text-text-tertiary font-mono-tabular">
                     {rk.authorName} · {rk.time}
                   </span>
                   <div className="flex items-center gap-2">
@@ -244,7 +244,7 @@ export const DailyReportMonitorPanel = React.memo(function DailyReportMonitorPan
                         onClick={() =>
                           onLocateInCockpit({ type: 'project', id: rk.project!.id }, 'blueprint')
                         }
-                        className="flex items-center gap-1 text-blue-600 hover:text-blue-700 cursor-pointer"
+                        className="flex items-center gap-1 text-accent-600 hover:text-accent-700 cursor-pointer"
                       >
                         <Compass className="w-3 h-3" />
                         <span>定位</span>
@@ -253,7 +253,7 @@ export const DailyReportMonitorPanel = React.memo(function DailyReportMonitorPan
                     <button
                       type="button"
                       onClick={() => onToggleRiskResolved(rk.reportId, rk.id)}
-                      className="font-medium text-slate-700 hover:text-emerald-700 underline cursor-pointer"
+                      className="font-medium text-text-secondary hover:text-state-success-text underline cursor-pointer"
                     >
                       {rk.resolved ? '重开' : '已化解'}
                     </button>
@@ -293,7 +293,7 @@ export const DailyReportMonitorPanel = React.memo(function DailyReportMonitorPan
                     ],
                   })
                 }
-                className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg border border-slate-200 hover:bg-slate-50/70 transition-colors"
+                className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg border border-border-button-default hover:bg-background-secondary-default/70 transition-colors"
               >
                 <button
                   type="button"
@@ -301,19 +301,19 @@ export const DailyReportMonitorPanel = React.memo(function DailyReportMonitorPan
                   className="flex items-start gap-2.5 text-left min-w-0 flex-1 cursor-pointer"
                 >
                   {td.done ? (
-                    <CheckSquare className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                    <CheckSquare className="w-4 h-4 text-state-success-text shrink-0 mt-0.5" />
                   ) : (
-                    <Square className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+                    <Square className="w-4 h-4 text-text-tertiary shrink-0 mt-0.5" />
                   )}
                   <div className="min-w-0">
                     <div
                       className={`text-xs font-medium ${
-                        td.done ? 'line-through text-slate-400' : 'text-slate-900'
+                        td.done ? 'line-through text-text-tertiary' : 'text-text-primary'
                       }`}
                     >
                       {td.text}
                     </div>
-                    <div className="text-[11px] text-slate-500 mt-0.5">
+                    <div className="text-[11px] text-text-tertiary mt-0.5">
                       {td.project?.name} · {td.authorName}
                     </div>
                   </div>
@@ -321,10 +321,10 @@ export const DailyReportMonitorPanel = React.memo(function DailyReportMonitorPan
                 <span
                   className={`text-[11px] font-medium shrink-0 ${
                     td.priority === '高'
-                      ? 'text-red-600'
+                      ? 'text-text-error-primary'
                       : td.priority === '中'
-                      ? 'text-amber-600'
-                      : 'text-slate-500'
+                      ? 'text-status-yellow-text'
+                      : 'text-text-tertiary'
                   }`}
                 >
                   {td.priority}优先
@@ -357,27 +357,27 @@ export const DailyReportMonitorPanel = React.memo(function DailyReportMonitorPan
                       ],
                     })
                   }
-                  className="text-left p-3 rounded-lg border border-slate-200 hover:border-slate-400 transition-colors cursor-pointer"
+                  className="text-left p-3 rounded-lg border border-border-button-default hover:border-border-button-active transition-colors cursor-pointer"
                 >
                   <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="font-semibold text-slate-900 truncate">{proj.name}</span>
+                    <span className="font-semibold text-text-primary truncate">{proj.name}</span>
                     <span
                       className={`font-mono-tabular font-semibold ${
-                        gap >= 0 ? 'text-emerald-700' : 'text-amber-600'
+                        gap >= 0 ? 'text-state-success-text' : 'text-status-yellow-text'
                       }`}
                     >
                       {proj.monthlyGoalPct}% / {proj.monthlyGoalTarget}%
                     </span>
                   </div>
-                  <div className="relative mt-2.5 h-2 w-full bg-slate-100 rounded-sm">
+                  <div className="relative mt-2.5 h-2 w-full bg-background-tertiary-default rounded-sm">
                     <div
                       className={`h-full rounded-sm ${
-                        gap >= 0 ? 'bg-emerald-600' : 'bg-amber-500'
+                        gap >= 0 ? 'bg-state-success-text' : 'bg-status-yellow-text'
                       }`}
                       style={{ width: `${Math.min(100, proj.monthlyGoalPct)}%` }}
                     />
                     <div
-                      className="absolute -top-0.5 -bottom-0.5 w-0.5 bg-slate-800"
+                      className="absolute -top-0.5 -bottom-0.5 w-0.5 bg-text-primary"
                       style={{ left: `${Math.min(99, proj.monthlyGoalTarget)}%` }}
                     />
                   </div>
@@ -420,18 +420,18 @@ export const DailyReportMonitorPanel = React.memo(function DailyReportMonitorPan
                     ],
                   })
                 }
-                className="p-3 rounded-lg border border-cyan-200/80 bg-cyan-50/35 flex flex-col justify-between"
+                className="p-3 rounded-lg border border-status-cyan-background/80 bg-status-cyan-background/14 flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 text-[11px]">
-                    <span className="font-medium text-cyan-800">{kn.docType}</span>
-                    <span className="font-mono-tabular text-slate-500">{kn.date}</span>
+                    <span className="font-medium text-status-cyan-text">{kn.docType}</span>
+                    <span className="font-mono-tabular text-text-tertiary">{kn.date}</span>
                   </div>
-                  <div className="mt-1 text-xs font-semibold text-slate-900 leading-snug">
+                  <div className="mt-1 text-xs font-semibold text-text-primary leading-snug">
                     {kn.title}
                   </div>
                 </div>
-                <div className="mt-2.5 pt-2 border-t border-cyan-200/60 flex items-center justify-between text-[11px] text-slate-600">
+                <div className="mt-2.5 pt-2 border-t border-status-cyan-background/60 flex items-center justify-between text-[11px] text-text-secondary">
                   <span>{kn.authorName}</span>
                   <button
                     type="button"
@@ -439,7 +439,7 @@ export const DailyReportMonitorPanel = React.memo(function DailyReportMonitorPan
                       kn.project &&
                       onLocateInCockpit({ type: 'project', id: kn.project.id }, 'isometric')
                     }
-                    className="text-cyan-700 hover:text-cyan-900 font-medium cursor-pointer"
+                    className="text-status-cyan-text hover:text-status-cyan-text font-medium cursor-pointer"
                   >
                     {kn.project?.name}
                   </button>

@@ -126,9 +126,9 @@ export const STATUS_META: Record<
 > = {
   nominal: {
     label: '正常推进',
-    textColor: 'text-emerald-700',
-    bgColor: 'bg-emerald-50',
-    borderColor: 'border-emerald-200',
+    textColor: 'text-state-success-text',
+    bgColor: 'bg-state-success-base/30',
+    borderColor: 'border-state-success-base',
     accentHex: '#16A34A',
     topFaceHex: '#22C55E',
     leftFaceHex: '#16A34A',
@@ -136,9 +136,9 @@ export const STATUS_META: Record<
   },
   warning: {
     label: '临期承压',
-    textColor: 'text-amber-700',
-    bgColor: 'bg-amber-50',
-    borderColor: 'border-amber-200',
+    textColor: 'text-status-yellow-text',
+    bgColor: 'bg-status-yellow-background/30',
+    borderColor: 'border-status-yellow-background',
     accentHex: '#D97706',
     topFaceHex: '#F59E0B',
     leftFaceHex: '#D97706',
@@ -146,9 +146,9 @@ export const STATUS_META: Record<
   },
   critical: {
     label: '瓶颈阻塞',
-    textColor: 'text-red-700',
-    bgColor: 'bg-red-50',
-    borderColor: 'border-red-200',
+    textColor: 'text-text-destructive',
+    bgColor: 'bg-background-tertiary-error/60',
+    borderColor: 'border-border-error-default/50',
     accentHex: '#DC2626',
     topFaceHex: '#EF4444',
     leftFaceHex: '#DC2626',
@@ -199,17 +199,17 @@ export const AI_AGENT_STATUS_META: Record<
 > = {
   running: {
     label: '运行中',
-    textColor: 'text-emerald-700',
+    textColor: 'text-state-success-text',
     accentHex: '#059669',
   },
   busy: {
     label: '高并发',
-    textColor: 'text-amber-700',
+    textColor: 'text-status-yellow-text',
     accentHex: '#D97706',
   },
   paused: {
     label: '已暂停',
-    textColor: 'text-slate-500',
+    textColor: 'text-text-tertiary',
     accentHex: '#64748B',
   },
 };
@@ -266,22 +266,22 @@ export function computeWeightedPerformance(record: MonthlyPerformanceRecord) {
   };
 
   let grade: 'S' | 'A' | 'B+' | 'B' | 'C' = 'B';
-  let gradeColor = 'text-slate-700';
+  let gradeColor = 'text-text-secondary';
   if (weightedTotal >= 90) {
     grade = 'S';
-    gradeColor = 'text-emerald-700';
+    gradeColor = 'text-state-success-text';
   } else if (weightedTotal >= 85) {
     grade = 'A';
-    gradeColor = 'text-blue-700';
+    gradeColor = 'text-accent-700';
   } else if (weightedTotal >= 78) {
     grade = 'B+';
-    gradeColor = 'text-indigo-700';
+    gradeColor = 'text-status-purple-text';
   } else if (weightedTotal >= 70) {
     grade = 'B';
-    gradeColor = 'text-amber-700';
+    gradeColor = 'text-status-yellow-text';
   } else {
     grade = 'C';
-    gradeColor = 'text-red-600';
+    gradeColor = 'text-text-error-primary';
   }
 
   return {

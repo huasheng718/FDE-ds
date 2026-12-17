@@ -51,23 +51,23 @@ const STATUS_META: Record<
 > = {
   pending: {
     label: '待审批',
-    badge: 'bg-amber-50 text-amber-700 border-amber-200',
-    dot: 'bg-amber-500',
+    badge: 'bg-status-yellow-background/30 text-status-yellow-text border-status-yellow-background',
+    dot: 'bg-status-yellow-text',
   },
   active: {
     label: '已启用',
-    badge: 'bg-background-secondary-default text-emerald-700 border-separator-border',
-    dot: 'bg-background-secondary-default0',
+    badge: 'bg-background-secondary-default text-state-success-text border-separator-border',
+    dot: 'bg-state-success-text',
   },
   rejected: {
     label: '已拒绝',
     badge: 'bg-background-secondary-default text-text-error-primary border-border-error-default',
-    dot: 'bg-background-secondary-default0',
+    dot: 'bg-text-error-primary',
   },
   disabled: {
     label: '已停用',
-    badge: 'bg-slate-100 text-text-secondary border-border-button-default',
-    dot: 'bg-slate-400',
+    badge: 'bg-background-tertiary-default text-text-secondary border-border-button-default',
+    dot: 'bg-background-quaternary-hover',
   },
   invited: {
     label: '已预登记',
@@ -554,7 +554,7 @@ export function AccountApprovalPanel({
                       <div className="flex items-center gap-1.5">
                         <span className="font-semibold text-text-primary">{account.name}</span>
                         {isSelf && (
-                          <span className="px-1 py-0.5 text-[10px] font-medium rounded bg-slate-100 text-text-tertiary border border-border-button-default">
+                          <span className="px-1 py-0.5 text-[10px] font-medium rounded bg-background-tertiary-default text-text-tertiary border border-border-button-default">
                             当前账号
                           </span>
                         )}
@@ -575,7 +575,7 @@ export function AccountApprovalPanel({
                           </span>
                         ) : (
                           <span
-                            className="px-1 py-0.5 text-[10px] font-medium rounded bg-amber-50 text-amber-700 border border-amber-200"
+                            className="px-1 py-0.5 text-[10px] font-medium rounded bg-status-yellow-background/30 text-status-yellow-text border border-status-yellow-background"
                             data-testid={`account-missing-phone-${account.id}`}
                           >
                             未登记手机号

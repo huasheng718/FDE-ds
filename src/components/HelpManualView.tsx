@@ -592,9 +592,9 @@ export function HelpManualView({
       data-user-role={currentUser.role}
     >
       {/* Clean Navigation Bar */}
-      <div className="bg-white border border-slate-200 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-background-primary-default border border-border-button-default rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div
-          className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg"
+          className="flex items-center gap-1 p-1 bg-background-tertiary-default rounded-lg"
           role="tablist"
           aria-label="帮助手册分类"
         >
@@ -617,8 +617,8 @@ export function HelpManualView({
                 onClick={() => setActiveTab(t.id)}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
                   active
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-background-primary-default text-text-primary shadow-xs'
+                    : 'text-text-secondary hover:text-text-primary'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -628,7 +628,7 @@ export function HelpManualView({
           })}
         </div>
 
-        <div className="flex items-center gap-4 text-xs font-mono-tabular text-slate-600">
+        <div className="flex items-center gap-4 text-xs font-mono-tabular text-text-secondary">
           <span>Tools {MCP_TOOLS.length}</span>
           <span>Resources {MCP_RESOURCES.length}</span>
           <span>
@@ -644,13 +644,13 @@ export function HelpManualView({
         <div className="space-y-4">
           {/* 01. Client Config Generator */}
           <section
-            className="bg-white border border-slate-200 rounded-xl overflow-hidden"
+            className="bg-background-primary-default border border-border-button-default rounded-xl overflow-hidden"
             data-mcp-client={clientType}
           >
-            <div className="px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-sm font-semibold text-slate-900">01. 客户端配置</h2>
+            <div className="px-5 py-3.5 border-b border-border-button-default flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-sm font-semibold text-text-primary">01. 客户端配置</h2>
               <div
-                className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg"
+                className="flex items-center gap-1 p-1 bg-background-tertiary-default rounded-lg"
                 role="tablist"
                 aria-label="MCP 客户端类型"
               >
@@ -663,8 +663,8 @@ export function HelpManualView({
                     onClick={() => setClientType(cid)}
                     className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
                       clientType === cid
-                        ? 'bg-white text-slate-900 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
+                        ? 'bg-background-primary-default text-text-primary shadow-xs'
+                        : 'text-text-secondary hover:text-text-primary'
                     }`}
                   >
                     {CLIENT_META[cid].label}
@@ -673,35 +673,35 @@ export function HelpManualView({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
+            <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch divide-y lg:divide-y-0 lg:divide-x divide-border-button-default">
               {/* Left: Structured Connection Spec */}
               <div className="lg:col-span-5 p-5 flex flex-col justify-between gap-4 text-xs">
-                <dl className="divide-y divide-slate-100">
+                <dl className="divide-y divide-separator-border">
                   <div className="py-2.5 flex items-start justify-between gap-4">
-                    <dt className="text-slate-500 shrink-0">配置文件</dt>
-                    <dd className="font-mono-tabular text-slate-900 text-right break-all">
+                    <dt className="text-text-tertiary shrink-0">配置文件</dt>
+                    <dd className="font-mono-tabular text-text-primary text-right break-all">
                       {clientMeta.configPath}
                     </dd>
                   </div>
                   <div className="py-2.5 flex items-center justify-between gap-4">
-                    <dt className="text-slate-500 shrink-0">传输协议</dt>
-                    <dd className="font-mono-tabular text-slate-900">{clientMeta.transport}</dd>
+                    <dt className="text-text-tertiary shrink-0">传输协议</dt>
+                    <dd className="font-mono-tabular text-text-primary">{clientMeta.transport}</dd>
                   </div>
                   <div className="py-2.5 flex items-start justify-between gap-4">
-                    <dt className="text-slate-500 shrink-0">服务入口</dt>
-                    <dd className="font-mono-tabular text-slate-900 text-right break-all">
+                    <dt className="text-text-tertiary shrink-0">服务入口</dt>
+                    <dd className="font-mono-tabular text-text-primary text-right break-all">
                       {clientMeta.command}
                     </dd>
                   </div>
                   <div className="py-2.5 flex items-center justify-between gap-4">
-                    <dt className="text-slate-500 shrink-0">绑定账号</dt>
-                    <dd className="font-medium text-slate-900">
+                    <dt className="text-text-tertiary shrink-0">绑定账号</dt>
+                    <dd className="font-medium text-text-primary">
                       {currentUser.name} · {currentUser.role}
                     </dd>
                   </div>
                   <div className="py-2.5 flex items-center justify-between gap-4">
-                    <dt className="text-slate-500 shrink-0">权限范围</dt>
-                    <dd className="font-mono-tabular text-blue-700 font-medium">
+                    <dt className="text-text-tertiary shrink-0">权限范围</dt>
+                    <dd className="font-mono-tabular text-accent-700 font-medium">
                       {currentUser.role === 'bp_viewer'
                         ? '只读查询'
                         : currentUser.role === 'member'
@@ -713,20 +713,20 @@ export function HelpManualView({
               </div>
 
               {/* Right: JSON Config Output */}
-              <div className="lg:col-span-7 p-5 bg-slate-950 text-slate-100 flex flex-col justify-between">
-                <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-800">
-                  <span className="text-xs font-mono-tabular text-slate-400">
+              <div className="lg:col-span-7 p-5 bg-accent-950 text-accent-100 flex flex-col justify-between">
+                <div className="flex items-center justify-between gap-2 pb-3 border-b border-accent-800">
+                  <span className="text-xs font-mono-tabular text-text-tertiary">
                     {clientMeta.configPath}
                   </span>
                   <button
                     type="button"
                     data-testid="copy-mcp-config-btn"
                     onClick={() => copyText('mcp-config', mcpConfigJson, 'MCP 配置')}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-100 rounded-md transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium bg-accent-900 hover:bg-accent-800 text-accent-100 rounded-md transition-colors cursor-pointer"
                   >
                     {copiedKey === 'mcp-config' ? (
                       <>
-                        <Check className="w-3.5 h-3.5 text-emerald-400" />
+                        <Check className="w-3.5 h-3.5 text-state-success-base" />
                         <span>已复制</span>
                       </>
                     ) : (
@@ -737,7 +737,7 @@ export function HelpManualView({
                     )}
                   </button>
                 </div>
-                <pre className="mt-3 text-xs font-mono-tabular leading-relaxed overflow-x-auto text-emerald-300">
+                <pre className="mt-3 text-xs font-mono-tabular leading-relaxed overflow-x-auto text-state-success-base">
                   {mcpConfigJson}
                 </pre>
               </div>
@@ -746,20 +746,20 @@ export function HelpManualView({
 
           {/* 02. Interactive MCP Tools & Sandbox */}
           <section
-            className="bg-white border border-slate-200 rounded-xl overflow-hidden"
+            className="bg-background-primary-default border border-border-button-default rounded-xl overflow-hidden"
             data-selected-tool={selectedTool.name}
             data-tool-allowed={String(toolAllowedForCurrentUser)}
           >
-            <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-slate-900">02. MCP Tools</h2>
-              <span className="text-xs text-slate-500 font-mono-tabular">
+            <div className="px-5 py-3.5 border-b border-border-button-default flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-text-primary">02. MCP Tools</h2>
+              <span className="text-xs text-text-tertiary font-mono-tabular">
                 {MCP_TOOLS.length} Tools
               </span>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
+            <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-border-button-default">
               {/* Tool List */}
-              <div className="lg:col-span-4 divide-y divide-slate-100" role="listbox" aria-label="MCP 工具列表">
+              <div className="lg:col-span-4 divide-y divide-separator-border" role="listbox" aria-label="MCP 工具列表">
                 {MCP_TOOLS.map((tool) => {
                   const active = tool.id === selectedTool.id;
                   const permitted = tool.allowedRoles.includes(currentUser.role);
@@ -774,25 +774,25 @@ export function HelpManualView({
                       data-tool-access={tool.access}
                       onClick={() => setSelectedToolId(tool.id)}
                       className={`w-full text-left p-4 transition-colors cursor-pointer ${
-                        active ? 'bg-blue-50/70' : 'hover:bg-slate-50'
+                        active ? 'bg-accent-50/70' : 'hover:bg-background-secondary-default'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono-tabular text-xs font-semibold text-slate-900 truncate">
+                        <span className="font-mono-tabular text-xs font-semibold text-text-primary truncate">
                           {tool.name}
                         </span>
                         <span
                           className={`text-[11px] font-medium shrink-0 ${
-                            tool.access === 'read' ? 'text-emerald-700' : 'text-amber-700'
+                            tool.access === 'read' ? 'text-state-success-text' : 'text-status-yellow-text'
                           }`}
                         >
                           {tool.access === 'read' ? '只读' : '写入'}
                         </span>
                       </div>
-                      <div className="mt-1 flex items-center gap-2 text-[11px] text-slate-500">
+                      <div className="mt-1 flex items-center gap-2 text-[11px] text-text-tertiary">
                         <span>{tool.category}</span>
                         <span aria-hidden="true">·</span>
-                        <span className={permitted ? 'text-slate-500' : 'text-red-600 font-medium'}>
+                        <span className={permitted ? 'text-text-tertiary' : 'text-text-error-primary font-medium'}>
                           {permitted ? '有权限' : '受限'}
                         </span>
                       </div>
@@ -805,24 +805,24 @@ export function HelpManualView({
               <div className="lg:col-span-8 p-5 space-y-4 text-xs">
                 <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
                   <div>
-                    <div className="flex items-center gap-2 text-slate-500">
+                    <div className="flex items-center gap-2 text-text-tertiary">
                       <span>{selectedTool.category}</span>
                       <span aria-hidden="true">·</span>
                       <span>{selectedTool.access === 'read' ? '只读' : '写入'}</span>
                       <span aria-hidden="true">·</span>
                       <span className="font-mono-tabular">{selectedTool.allowedRoles.join(' / ')}</span>
                     </div>
-                    <h3 className="mt-1 text-base font-bold font-mono-tabular text-slate-900">
+                    <h3 className="mt-1 text-base font-bold font-mono-tabular text-text-primary">
                       {selectedTool.name}
                     </h3>
-                    <p className="mt-1 text-slate-600">{selectedTool.summary}</p>
+                    <p className="mt-1 text-text-secondary">{selectedTool.summary}</p>
                   </div>
 
                   <button
                     type="button"
                     data-testid="run-mcp-sandbox-btn"
                     onClick={() => handleRunSandboxTool(selectedTool)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-text-white bg-accent-600 hover:bg-accent-700 rounded-lg transition-colors cursor-pointer shrink-0 whitespace-nowrap"
                   >
                     <Play className="w-3.5 h-3.5" />
                     <span>模拟调用</span>
@@ -830,23 +830,23 @@ export function HelpManualView({
                 </div>
 
                 {/* Sample Prompt Row */}
-                <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg flex items-center justify-between gap-3">
-                  <span className="text-slate-800 truncate">{selectedTool.samplePrompt}</span>
+                <div className="p-3 bg-background-secondary-default border border-border-button-default rounded-lg flex items-center justify-between gap-3">
+                  <span className="text-text-primary truncate">{selectedTool.samplePrompt}</span>
                   <button
                     type="button"
                     onClick={() =>
                       copyText(`prompt-${selectedTool.id}`, selectedTool.samplePrompt, '调用指令')
                     }
-                    className="px-2.5 py-1 text-[11px] font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-100 rounded cursor-pointer shrink-0 whitespace-nowrap"
+                    className="px-2.5 py-1 text-[11px] font-medium text-text-secondary bg-background-primary-default border border-border-button-default hover:bg-background-tertiary-default rounded cursor-pointer shrink-0 whitespace-nowrap"
                   >
                     {copiedKey === `prompt-${selectedTool.id}` ? '已复制' : '复制指令'}
                   </button>
                 </div>
 
                 {/* Input Parameters Table */}
-                <div className="border border-slate-200 rounded-lg overflow-hidden">
+                <div className="border border-border-button-default rounded-lg overflow-hidden">
                   <table className="w-full text-left border-collapse">
-                    <thead className="bg-slate-50 text-[11px] text-slate-500 border-b border-slate-200">
+                    <thead className="bg-background-secondary-default text-[11px] text-text-tertiary border-b border-border-button-default">
                       <tr>
                         <th className="py-2 px-3 font-medium">参数</th>
                         <th className="py-2 px-3 font-medium">类型</th>
@@ -854,23 +854,23 @@ export function HelpManualView({
                         <th className="py-2 px-3 font-medium">说明</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 text-xs">
+                    <tbody className="divide-y divide-separator-border text-xs">
                       {selectedTool.params.map((p) => (
                         <tr key={p.name}>
-                          <td className="py-2 px-3 font-mono-tabular font-semibold text-slate-900">
+                          <td className="py-2 px-3 font-mono-tabular font-semibold text-text-primary">
                             {p.name}
                           </td>
-                          <td className="py-2 px-3 font-mono-tabular text-slate-600">{p.type}</td>
+                          <td className="py-2 px-3 font-mono-tabular text-text-secondary">{p.type}</td>
                           <td className="py-2 px-3">
                             <span
                               className={
-                                p.required ? 'text-blue-700 font-medium' : 'text-slate-400'
+                                p.required ? 'text-accent-700 font-medium' : 'text-text-tertiary'
                               }
                             >
                               {p.required ? '是' : '否'}
                             </span>
                           </td>
-                          <td className="py-2 px-3 text-slate-600">{p.description}</td>
+                          <td className="py-2 px-3 text-text-secondary">{p.description}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -882,21 +882,21 @@ export function HelpManualView({
                   <div
                     data-testid="mcp-sandbox-result"
                     data-sandbox-status={sandboxOutput.status}
-                    className="bg-slate-950 text-slate-100 rounded-lg p-4 space-y-2 border border-slate-800"
+                    className="bg-accent-950 text-accent-100 rounded-lg p-4 space-y-2 border border-accent-800"
                   >
                     <div className="flex items-center justify-between text-[11px]">
                       <span
                         className={`font-mono-tabular font-semibold ${
-                          sandboxOutput.status === 'ok' ? 'text-emerald-400' : 'text-red-400'
+                          sandboxOutput.status === 'ok' ? 'text-state-success-base' : 'text-text-error-primary'
                         }`}
                       >
                         {sandboxOutput.status === 'ok' ? '200 OK' : '403 FORBIDDEN'}
                       </span>
-                      <span className="font-mono-tabular text-slate-400">
+                      <span className="font-mono-tabular text-text-tertiary">
                         {sandboxOutput.executedAt}
                       </span>
                     </div>
-                    <pre className="text-[11px] font-mono-tabular leading-relaxed overflow-x-auto max-h-64 text-slate-200">
+                    <pre className="text-[11px] font-mono-tabular leading-relaxed overflow-x-auto max-h-64 text-text-disabled">
                       {JSON.stringify(sandboxOutput.payload, null, 2)}
                     </pre>
                   </div>
@@ -907,22 +907,22 @@ export function HelpManualView({
 
           {/* 03 & 04. Resources + Prompts */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
-            <section className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between">
+            <section className="bg-background-primary-default border border-border-button-default rounded-xl p-5 flex flex-col justify-between">
               <div className="space-y-3">
-                <h2 className="text-sm font-semibold text-slate-900">03. MCP Resources</h2>
-                <div className="divide-y divide-slate-100">
+                <h2 className="text-sm font-semibold text-text-primary">03. MCP Resources</h2>
+                <div className="divide-y divide-separator-border">
                   {MCP_RESOURCES.map((res) => (
                     <div key={res.uri} className="py-2.5 flex items-center justify-between gap-3 text-xs">
                       <div className="min-w-0">
-                        <div className="font-mono-tabular font-semibold text-blue-700 truncate">
+                        <div className="font-mono-tabular font-semibold text-accent-700 truncate">
                           {res.uri}
                         </div>
-                        <div className="text-slate-600 mt-0.5">{res.name}</div>
+                        <div className="text-text-secondary mt-0.5">{res.name}</div>
                       </div>
                       <button
                         type="button"
                         onClick={() => copyText(res.uri, res.uri, 'Resource URI')}
-                        className="px-2 py-1 text-[11px] text-slate-600 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded cursor-pointer shrink-0"
+                        className="px-2 py-1 text-[11px] text-text-secondary bg-background-secondary-default hover:bg-background-tertiary-default border border-border-button-default rounded cursor-pointer shrink-0"
                       >
                         {copiedKey === res.uri ? '已复制' : '复制'}
                       </button>
@@ -932,22 +932,22 @@ export function HelpManualView({
               </div>
             </section>
 
-            <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
-              <h2 className="text-sm font-semibold text-slate-900">04. MCP Prompts</h2>
-              <div className="divide-y divide-slate-100">
+            <section className="bg-background-primary-default border border-border-button-default rounded-xl p-5 space-y-3">
+              <h2 className="text-sm font-semibold text-text-primary">04. MCP Prompts</h2>
+              <div className="divide-y divide-separator-border">
                 {MCP_PROMPTS.map((pr) => (
                   <div key={pr.id} className="py-2.5 space-y-1.5 text-xs">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-slate-900">{pr.title}</span>
+                      <span className="font-semibold text-text-primary">{pr.title}</span>
                       <button
                         type="button"
                         onClick={() => copyText(pr.id, pr.promptText, pr.title)}
-                        className="px-2 py-1 text-[11px] text-slate-600 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded cursor-pointer shrink-0"
+                        className="px-2 py-1 text-[11px] text-text-secondary bg-background-secondary-default hover:bg-background-tertiary-default border border-border-button-default rounded cursor-pointer shrink-0"
                       >
                         {copiedKey === pr.id ? '已复制' : '复制'}
                       </button>
                     </div>
-                    <div className="p-2.5 bg-slate-50 border border-slate-200 rounded text-[11px] text-slate-700 leading-relaxed">
+                    <div className="p-2.5 bg-background-secondary-default border border-border-button-default rounded text-[11px] text-text-secondary leading-relaxed">
                       {pr.promptText}
                     </div>
                   </div>
@@ -968,30 +968,30 @@ export function HelpManualView({
                 <section
                   key={mod.view}
                   data-handbook-view={mod.view}
-                  className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between gap-4"
+                  className="bg-background-primary-default border border-border-button-default rounded-xl p-5 flex flex-col justify-between gap-4"
                 >
                   <div className="space-y-3">
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-2.5">
-                        <div className="p-2 bg-slate-100 text-slate-700 rounded-lg shrink-0">
+                        <div className="p-2 bg-background-tertiary-default text-text-secondary rounded-lg shrink-0">
                           <Icon className="w-4 h-4" />
                         </div>
                         <div>
-                          <h3 className="text-sm font-semibold text-slate-900">{mod.name}</h3>
-                          <div className="text-xs text-slate-500">{mod.audience}</div>
+                          <h3 className="text-sm font-semibold text-text-primary">{mod.name}</h3>
+                          <div className="text-xs text-text-tertiary">{mod.audience}</div>
                         </div>
                       </div>
                       <button
                         type="button"
                         onClick={() => onNavigateView(mod.view)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-md cursor-pointer shrink-0 whitespace-nowrap"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-accent-700 bg-accent-50 hover:bg-accent-100 rounded-md cursor-pointer shrink-0 whitespace-nowrap"
                       >
                         <span>前往</span>
                         <ArrowUpRight className="w-3.5 h-3.5" />
                       </button>
                     </div>
 
-                    <ol className="space-y-1.5 text-xs text-slate-700 leading-relaxed list-decimal list-inside">
+                    <ol className="space-y-1.5 text-xs text-text-secondary leading-relaxed list-decimal list-inside">
                       {mod.steps.map((s, idx) => (
                         <li key={idx}>{s}</li>
                       ))}
@@ -1002,27 +1002,27 @@ export function HelpManualView({
             })}
           </div>
 
-          <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+          <section className="bg-background-primary-default border border-border-button-default rounded-xl p-5 space-y-3">
             <div className="flex items-center gap-2">
-              <Bot className="w-4 h-4 text-indigo-600" />
-              <h3 className="text-sm font-semibold text-slate-900">AI 数字员工编队</h3>
+              <Bot className="w-4 h-4 text-status-purple-text" />
+              <h3 className="text-sm font-semibold text-text-primary">AI 数字员工编队</h3>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
               {aiAgents.map((agent) => (
                 <div
                   key={agent.id}
                   data-agent-id={agent.id}
-                  className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg space-y-1.5"
+                  className="p-3.5 bg-background-secondary-default border border-border-button-default rounded-lg space-y-1.5"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-semibold text-slate-900">
+                    <span className="font-semibold text-text-primary">
                       {agent.name} · {agent.role}
                     </span>
-                    <span className="font-mono-tabular text-[11px] text-slate-500">
+                    <span className="font-mono-tabular text-[11px] text-text-tertiary">
                       {agent.code}
                     </span>
                   </div>
-                  <p className="text-slate-600 leading-relaxed">{agent.currentJob}</p>
+                  <p className="text-text-secondary leading-relaxed">{agent.currentJob}</p>
                 </div>
               ))}
             </div>
@@ -1033,13 +1033,13 @@ export function HelpManualView({
       {/* TAB 3: RBAC MATRIX & FAQ */}
       {activeTab === 'rbac_faq' && (
         <div className="space-y-4">
-          <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-slate-200">
-              <h2 className="text-sm font-semibold text-slate-900">角色权限矩阵</h2>
+          <section className="bg-background-primary-default border border-border-button-default rounded-xl overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-border-button-default">
+              <h2 className="text-sm font-semibold text-text-primary">角色权限矩阵</h2>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
-                <thead className="bg-slate-50 text-slate-600 border-b border-slate-200">
+                <thead className="bg-background-secondary-default text-text-secondary border-b border-border-button-default">
                   <tr>
                     <th className="py-2.5 px-4 font-semibold">能力 / 模块</th>
                     <th className="py-2.5 px-4 font-semibold">管理员 (admin)</th>
@@ -1048,66 +1048,66 @@ export function HelpManualView({
                     <th className="py-2.5 px-4 font-semibold">业务方 (bp_viewer)</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-separator-border">
                   <tr>
-                    <td className="py-2.5 px-4 font-medium text-slate-900">驾驶舱与项目核查</td>
-                    <td className="py-2.5 px-4 text-emerald-700">全部可看</td>
-                    <td className="py-2.5 px-4 text-emerald-700">全部可看</td>
-                    <td className="py-2.5 px-4 text-emerald-700">全部可看</td>
-                    <td className="py-2.5 px-4 text-emerald-700">只读</td>
+                    <td className="py-2.5 px-4 font-medium text-text-primary">驾驶舱与项目核查</td>
+                    <td className="py-2.5 px-4 text-state-success-text">全部可看</td>
+                    <td className="py-2.5 px-4 text-state-success-text">全部可看</td>
+                    <td className="py-2.5 px-4 text-state-success-text">全部可看</td>
+                    <td className="py-2.5 px-4 text-state-success-text">只读</td>
                   </tr>
                   <tr>
-                    <td className="py-2.5 px-4 font-medium text-slate-900">需求登记与目标规划</td>
-                    <td className="py-2.5 px-4 text-emerald-700">读写</td>
-                    <td className="py-2.5 px-4 text-emerald-700">读写</td>
-                    <td className="py-2.5 px-4 text-emerald-700">读写</td>
-                    <td className="py-2.5 px-4 text-slate-500">只读</td>
+                    <td className="py-2.5 px-4 font-medium text-text-primary">需求登记与目标规划</td>
+                    <td className="py-2.5 px-4 text-state-success-text">读写</td>
+                    <td className="py-2.5 px-4 text-state-success-text">读写</td>
+                    <td className="py-2.5 px-4 text-state-success-text">读写</td>
+                    <td className="py-2.5 px-4 text-text-tertiary">只读</td>
                   </tr>
                   <tr>
-                    <td className="py-2.5 px-4 font-medium text-slate-900">跨区调度与 MCP 调度</td>
-                    <td className="py-2.5 px-4 text-emerald-700">允许</td>
-                    <td className="py-2.5 px-4 text-emerald-700">允许</td>
-                    <td className="py-2.5 px-4 text-amber-700">仅提请</td>
-                    <td className="py-2.5 px-4 text-red-600 font-medium">禁止</td>
+                    <td className="py-2.5 px-4 font-medium text-text-primary">跨区调度与 MCP 调度</td>
+                    <td className="py-2.5 px-4 text-state-success-text">允许</td>
+                    <td className="py-2.5 px-4 text-state-success-text">允许</td>
+                    <td className="py-2.5 px-4 text-status-yellow-text">仅提请</td>
+                    <td className="py-2.5 px-4 text-text-error-primary font-medium">禁止</td>
                   </tr>
                   <tr>
-                    <td className="py-2.5 px-4 font-medium text-slate-900">日报提交与知识归档</td>
-                    <td className="py-2.5 px-4 text-emerald-700">读写</td>
-                    <td className="py-2.5 px-4 text-emerald-700">读写</td>
-                    <td className="py-2.5 px-4 text-emerald-700">读写</td>
-                    <td className="py-2.5 px-4 text-slate-500">只读</td>
+                    <td className="py-2.5 px-4 font-medium text-text-primary">日报提交与知识归档</td>
+                    <td className="py-2.5 px-4 text-state-success-text">读写</td>
+                    <td className="py-2.5 px-4 text-state-success-text">读写</td>
+                    <td className="py-2.5 px-4 text-state-success-text">读写</td>
+                    <td className="py-2.5 px-4 text-text-tertiary">只读</td>
                   </tr>
                   <tr>
-                    <td className="py-2.5 px-4 font-medium text-slate-900">AI 员工启停与成长评价</td>
-                    <td className="py-2.5 px-4 text-emerald-700">全部</td>
-                    <td className="py-2.5 px-4 text-emerald-700">评价与编排</td>
-                    <td className="py-2.5 px-4 text-slate-500">本人档案</td>
-                    <td className="py-2.5 px-4 text-slate-400">不可见</td>
+                    <td className="py-2.5 px-4 font-medium text-text-primary">AI 员工启停与成长评价</td>
+                    <td className="py-2.5 px-4 text-state-success-text">全部</td>
+                    <td className="py-2.5 px-4 text-state-success-text">评价与编排</td>
+                    <td className="py-2.5 px-4 text-text-tertiary">本人档案</td>
+                    <td className="py-2.5 px-4 text-text-tertiary">不可见</td>
                   </tr>
                 </tbody>
               </table>
             </div>
           </section>
 
-          <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+          <section className="bg-background-primary-default border border-border-button-default rounded-xl p-5 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-              <h2 className="text-sm font-semibold text-slate-900">常见问题</h2>
+              <h2 className="text-sm font-semibold text-text-primary">常见问题</h2>
               <div className="relative w-full sm:w-64">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-3.5 h-3.5 text-text-tertiary absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   aria-label="搜索常见问题"
                   value={faqQuery}
                   onChange={(e) => setFaqQuery(e.target.value)}
                   placeholder="搜索问题..."
-                  className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
+                  className="w-full pl-8 pr-3 py-1.5 text-xs bg-background-secondary-default border border-border-button-default rounded-lg focus:outline-none focus:bg-background-primary-default focus:border-accent-600"
                 />
               </div>
             </div>
 
-            <div className="divide-y divide-slate-100 border border-slate-200 rounded-lg">
+            <div className="divide-y divide-separator-border border border-border-button-default rounded-lg">
               {filteredFaqs.length === 0 ? (
-                <div className="p-6 text-center text-xs text-slate-500">无匹配问题</div>
+                <div className="p-6 text-center text-xs text-text-tertiary">无匹配问题</div>
               ) : (
                 filteredFaqs.map((item, idx) => {
                   const expanded = openFaqIdx === idx;
@@ -1117,17 +1117,17 @@ export function HelpManualView({
                         type="button"
                         aria-expanded={expanded}
                         onClick={() => setOpenFaqIdx(expanded ? null : idx)}
-                        className="w-full px-4 py-3 text-left flex items-center justify-between gap-3 hover:bg-slate-50 transition-colors cursor-pointer"
+                        className="w-full px-4 py-3 text-left flex items-center justify-between gap-3 hover:bg-background-secondary-default transition-colors cursor-pointer"
                       >
-                        <span className="text-xs font-semibold text-slate-900">{item.q}</span>
+                        <span className="text-xs font-semibold text-text-primary">{item.q}</span>
                         {expanded ? (
-                          <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+                          <ChevronDown className="w-4 h-4 text-text-tertiary shrink-0" />
                         ) : (
-                          <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                          <ChevronRight className="w-4 h-4 text-text-tertiary shrink-0" />
                         )}
                       </button>
                       {expanded && (
-                        <div className="px-4 pb-3.5 text-xs text-slate-600 leading-relaxed">
+                        <div className="px-4 pb-3.5 text-xs text-text-secondary leading-relaxed">
                           {item.a}
                         </div>
                       )}

@@ -36,25 +36,25 @@ export function ProjectsMatrixView({
   });
 
   return (
-    <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-slate-200">
-        <h2 className="text-base font-semibold text-slate-900">项目矩阵</h2>
+    <div className="bg-background-primary-default border border-border-button-default rounded-xl overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-border-button-default">
+        <h2 className="text-base font-semibold text-text-primary">项目矩阵</h2>
 
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="relative">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-text-tertiary absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               aria-label="搜索项目"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="搜索项目..."
-              className="pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
+              className="pl-8 pr-3 py-1.5 text-xs bg-background-secondary-default border border-border-button-default rounded-lg focus:outline-none focus:bg-background-primary-default focus:border-accent-600"
             />
           </div>
 
           <div
-            className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg"
+            className="flex items-center gap-1 p-1 bg-background-tertiary-default rounded-lg"
             role="tablist"
             aria-label="项目状态筛选"
           >
@@ -74,8 +74,8 @@ export function ProjectsMatrixView({
                 onClick={() => setStatusFilter(tab.id)}
                 className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
                   statusFilter === tab.id
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-background-primary-default text-text-primary shadow-xs'
+                    : 'text-text-secondary hover:text-text-primary'
                 }`}
               >
                 {tab.label}
@@ -86,14 +86,14 @@ export function ProjectsMatrixView({
       </div>
 
       {filtered.length === 0 ? (
-        <div className="py-12 text-center text-xs text-slate-500">
+        <div className="py-12 text-center text-xs text-text-tertiary">
           未找到符合筛选条件的交付项目
         </div>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-semibold text-slate-500">
+              <tr className="border-b border-border-button-default bg-background-secondary-default/70 text-[11px] font-semibold text-text-tertiary">
                 <th className="py-2.5 px-4">项目与矿区</th>
                 <th className="py-2.5 px-4">状态</th>
                 <th className="py-2.5 px-4 text-right">矿脉进度</th>
@@ -104,7 +104,7 @@ export function ProjectsMatrixView({
                 <th className="py-2.5 px-4 text-right">操作</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 text-xs">
+            <tbody className="divide-y divide-separator-border text-xs">
               {filtered.map((proj) => {
                 const meta = STATUS_META[proj.status];
                 const projTasks = tasks.filter((t) => t.projectId === proj.id);
@@ -145,35 +145,35 @@ export function ProjectsMatrixView({
                         ],
                       });
                     }}
-                    className="hover:bg-slate-50/80 transition-colors"
+                    className="hover:bg-background-secondary-default/80 transition-colors"
                   >
                     <td className="py-3 px-4">
-                      <div className="font-semibold text-slate-900">{proj.name}</div>
-                      <div className="text-[11px] text-slate-500">
+                      <div className="font-semibold text-text-primary">{proj.name}</div>
+                      <div className="text-[11px] text-text-tertiary">
                         {proj.zoneName} · {proj.client}
                       </div>
                     </td>
                     <td className={`py-3 px-4 font-medium ${meta.textColor}`}>{meta.label}</td>
-                    <td className="py-3 px-4 text-right font-mono-tabular font-semibold text-slate-900">
+                    <td className="py-3 px-4 text-right font-mono-tabular font-semibold text-text-primary">
                       {proj.progress}%
                     </td>
                     <td className="py-3 px-4 text-right font-mono-tabular">
                       <span
                         className={`font-semibold ${
                           proj.monthlyGoalPct >= proj.monthlyGoalTarget
-                            ? 'text-emerald-700'
-                            : 'text-amber-600'
+                            ? 'text-state-success-text'
+                            : 'text-status-yellow-text'
                         }`}
                       >
                         {proj.monthlyGoalPct}%
                       </span>
-                      <span className="text-slate-400"> / {proj.monthlyGoalTarget}%</span>
+                      <span className="text-text-tertiary"> / {proj.monthlyGoalTarget}%</span>
                     </td>
-                    <td className="py-3 px-4 text-right font-mono-tabular text-cyan-700 font-medium">
+                    <td className="py-3 px-4 text-right font-mono-tabular text-status-cyan-text font-medium">
                       {proj.knowledgeDocsCount} 篇
                     </td>
-                    <td className="py-3 px-4 text-slate-700">{memberNames || '待分配'}</td>
-                    <td className="py-3 px-4 text-slate-600 max-w-xs truncate">
+                    <td className="py-3 px-4 text-text-secondary">{memberNames || '待分配'}</td>
+                    <td className="py-3 px-4 text-text-secondary max-w-xs truncate">
                       {proj.blockerSummary ?? '按基线平稳推进'}
                     </td>
                     <td className="py-3 px-4 text-right">
@@ -182,7 +182,7 @@ export function ProjectsMatrixView({
                         onClick={() =>
                           onLocateInCockpit({ type: 'project', id: proj.id }, 'projects')
                         }
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-blue-600 hover:bg-blue-50 rounded-md transition-colors cursor-pointer whitespace-nowrap"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-accent-600 hover:bg-accent-50 rounded-md transition-colors cursor-pointer whitespace-nowrap"
                       >
                         <Compass className="w-3.5 h-3.5" />
                         <span>驾驶舱定位</span>
@@ -197,15 +197,15 @@ export function ProjectsMatrixView({
       )}
 
       {/* Vacant BP Positions Roster */}
-      <div className="border-t border-slate-200 bg-amber-50/35 px-5 py-4">
+      <div className="border-t border-border-button-default bg-status-yellow-background/10 px-5 py-4">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <h3 className="text-xs font-semibold text-slate-900">
+          <h3 className="text-xs font-semibold text-text-primary">
             BP 待补位 ({vacantBpSlots.filter((s) => !s.coveredByMemberId).length} / {vacantBpSlots.length})
           </h3>
           <button
             type="button"
             onClick={() => onLocateInCockpit({ type: 'vacant-bp' }, 'isometric')}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-amber-800 bg-amber-100/80 hover:bg-amber-200/70 rounded-md cursor-pointer"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-status-yellow-text bg-status-yellow-background/40 hover:bg-status-yellow-background/70 rounded-md cursor-pointer"
           >
             <Compass className="w-3.5 h-3.5" />
             <span>定位待补矿坑</span>
@@ -236,12 +236,12 @@ export function ProjectsMatrixView({
                     ],
                   });
                 }}
-                className="px-3 py-2 rounded-lg bg-white border border-amber-200/80 text-xs flex items-center justify-between gap-2 cursor-context-menu"
+                className="px-3 py-2 rounded-lg bg-background-primary-default border border-status-yellow-background/80 text-xs flex items-center justify-between gap-2 cursor-context-menu"
               >
-                <span className="font-medium text-slate-800 truncate">{slot.department}</span>
+                <span className="font-medium text-text-primary truncate">{slot.department}</span>
                 <span
                   className={`font-mono-tabular text-[11px] shrink-0 ${
-                    coverMember ? 'text-emerald-700 font-medium' : 'text-amber-700'
+                    coverMember ? 'text-state-success-text font-medium' : 'text-status-yellow-text'
                   }`}
                 >
                   {coverMember ? `${coverMember.member.name} 兼管` : '待定'}

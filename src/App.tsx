@@ -2731,7 +2731,7 @@ export default function App() {
 
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-[#F4F6F9] flex items-center justify-center p-8 text-xs text-slate-500">
+      <div className="min-h-screen bg-[#F4F6F9] flex items-center justify-center p-8 text-xs text-text-tertiary">
         正在连接服务与工作区数据库...
       </div>
     );
@@ -2739,7 +2739,7 @@ export default function App() {
 
   if (!currentUser) {
     return (
-      <Suspense fallback={<div className="min-h-screen bg-[#F4F6F9] p-8 text-xs text-slate-500">正在加载登录页...</div>}>
+      <Suspense fallback={<div className="min-h-screen bg-[#F4F6F9] p-8 text-xs text-text-tertiary">正在加载登录页...</div>}>
         <AuthScreen
           needsBootstrap={needsBootstrap}
           directory={authDirectory}
@@ -2755,13 +2755,13 @@ export default function App() {
 
   return (
     <div
-      className="min-h-screen flex bg-[#F4F6F9] text-slate-900"
+      className="min-h-screen flex bg-[#F4F6F9] text-text-primary"
       data-active-view={activeView}
       data-user-role={currentUser.role}
     >
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[90] focus:px-3 focus:py-2 focus:text-xs focus:font-medium focus:text-white focus:bg-slate-900 focus:rounded-lg"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[90] focus:px-3 focus:py-2 focus:text-xs focus:font-medium focus:text-text-white focus:bg-accent-600 focus:rounded-lg"
       >
         跳到主内容
       </a>
@@ -2771,8 +2771,8 @@ export default function App() {
         <div>
           <div className="h-14 px-5 flex items-center border-b border-separator-border">
             <div className="flex items-center gap-2.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-blue-600 shadow-[0_0_0_4px_rgba(37,99,235,0.12)]" aria-hidden="true" />
-              <span className="text-base font-bold tracking-tight text-slate-900 whitespace-nowrap">
+              <span className="w-2.5 h-2.5 rounded-full bg-accent-600 shadow-[0_0_0_4px_rgba(37,99,235,0.12)]" aria-hidden="true" />
+              <span className="text-base font-bold tracking-tight text-text-primary whitespace-nowrap">
                 FDE 工作台
               </span>
             </div>
@@ -2791,7 +2791,7 @@ export default function App() {
                   onClick={() => setActiveView(item.id)}
                   className={`group relative w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-medium transition-all duration-200 cursor-pointer whitespace-nowrap ${
                     active
-                      ? 'bg-accent-600 text-white shadow-nav-selected'
+                      ? 'bg-accent-600 text-text-white shadow-nav-selected'
                       : 'text-text-secondary hover:text-text-primary hover:bg-background-secondary-default hover:translate-x-0.5'
                   }`}
                 >
@@ -2802,7 +2802,7 @@ export default function App() {
                   {item.count !== undefined && (
                     <span
                       className={`font-mono-tabular text-[11px] tabular-nums ${
-                        active ? 'text-slate-300' : 'text-text-tertiary'
+                        active ? 'text-text-disabled' : 'text-text-tertiary'
                       }`}
                     >
                       {item.count}
@@ -2815,7 +2815,7 @@ export default function App() {
         </div>
 
         {/* Bottom Team Snapshot */}
-        <div className="p-4 border-t border-slate-200 space-y-3 text-xs">
+        <div className="p-4 border-t border-border-button-default space-y-3 text-xs">
           <div className="space-y-1.5">
             {(() => {
               const activeBpCount = activeMembers.filter(
@@ -2829,13 +2829,13 @@ export default function App() {
                 <>
                   <div className="flex items-center justify-between text-text-tertiary">
                     <span>业务 BP 组</span>
-                    <span className="font-mono-tabular font-semibold text-amber-700">
+                    <span className="font-mono-tabular font-semibold text-status-yellow-text">
                       {activeBpCount} / {activeBpCount + vacantBpSlots.length}
                     </span>
                   </div>
                   <div className="flex items-center justify-between text-text-tertiary">
                     <span>AI 项目组</span>
-                    <span className="font-mono-tabular font-semibold text-slate-900">
+                    <span className="font-mono-tabular font-semibold text-text-primary">
                       {activeAiCount} / {activeAiCount}
                     </span>
                   </div>
@@ -2852,7 +2852,7 @@ export default function App() {
             })()}
             <div className="flex items-center justify-between text-text-tertiary">
               <span>AI Agent</span>
-              <span className="font-mono-tabular font-semibold text-indigo-700">
+              <span className="font-mono-tabular font-semibold text-status-purple-text">
                 {aiAgents.filter((a) => a.status !== 'paused').length} / {aiAgents.length}
               </span>
             </div>
@@ -2860,7 +2860,7 @@ export default function App() {
               <span>超载人数</span>
               <span
                 className={`font-mono-tabular font-semibold ${
-                  overloadedCount > 0 ? 'text-red-600' : 'text-emerald-700'
+                  overloadedCount > 0 ? 'text-text-error-primary' : 'text-state-success-text'
                 }`}
               >
                 {overloadedCount}
@@ -2868,7 +2868,7 @@ export default function App() {
             </div>
             <div className="flex items-center justify-between text-text-tertiary">
               <span>知识沉淀</span>
-              <span className="font-mono-tabular font-semibold text-cyan-700">
+              <span className="font-mono-tabular font-semibold text-status-cyan-text">
                 {totalKnowledgeDocs} 篇
               </span>
             </div>
@@ -2888,15 +2888,15 @@ export default function App() {
       {mobileNavOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-slate-900/40"
+            className="fixed inset-0 bg-black/40"
             onClick={() => setMobileNavOpen(false)}
           />
           <aside className="relative w-64 max-w-[80vw] bg-background-primary-default h-full border-r border-separator-border flex flex-col justify-between z-10 shadow-2xl">
             <div>
               <div className="h-14 px-4 flex items-center justify-between border-b border-separator-border">
                 <div className="flex items-center gap-2.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-blue-600" aria-hidden="true" />
-                  <span className="text-base font-bold text-slate-900">FDE 工作台</span>
+                  <span className="w-2.5 h-2.5 rounded-full bg-accent-600" aria-hidden="true" />
+                  <span className="text-base font-bold text-text-primary">FDE 工作台</span>
                 </div>
                 <button
                   type="button"
@@ -2920,7 +2920,7 @@ export default function App() {
                         setMobileNavOpen(false);
                       }}
                       className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-medium ${
-                        active ? 'bg-accent-600 text-white' : 'text-text-secondary hover:bg-background-secondary-default'
+                        active ? 'bg-accent-600 text-text-white' : 'text-text-secondary hover:bg-background-secondary-default'
                       }`}
                     >
                       <span className="flex items-center gap-2.5">
@@ -2932,14 +2932,14 @@ export default function App() {
                 })}
               </nav>
             </div>
-            <div className="p-4 border-t border-slate-200">
+            <div className="p-4 border-t border-border-button-default">
               <button
                 type="button"
                 onClick={() => {
                   handleResetSimulation();
                   setMobileNavOpen(false);
                 }}
-                className="w-full flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-text-secondary bg-background-secondary-default border border-slate-200 rounded-lg"
+                className="w-full flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-text-secondary bg-background-secondary-default border border-border-button-default rounded-lg"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>重置数据</span>
@@ -2952,7 +2952,7 @@ export default function App() {
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top Bar Contract */}
-        <header className="h-14 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/80 border-b border-separator-border/80 px-4 sm:px-6 flex items-center justify-between gap-4 shrink-0 sticky top-0 z-30">
+        <header className="h-14 bg-background-primary-default/95 backdrop-blur supports-[backdrop-filter]:bg-background-primary-default/80 border-b border-separator-border/80 px-4 sm:px-6 flex items-center justify-between gap-4 shrink-0 sticky top-0 z-30">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -2965,7 +2965,7 @@ export default function App() {
 
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h1 className="text-sm font-semibold text-slate-900 truncate">
+                <h1 className="text-sm font-semibold text-text-primary truncate">
                   {viewTitleMap[activeView]}
                 </h1>
                 <span className="hidden sm:inline-flex items-center gap-1 text-[10px] text-text-tertiary font-mono-tabular border border-border-button-default rounded px-1.5 py-0.5">
@@ -2998,7 +2998,7 @@ export default function App() {
               className="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-text-secondary bg-background-secondary-default hover:bg-background-tertiary-default border border-border-button-default rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               {isLiveStreaming ? (
-                <Pause className="w-3.5 h-3.5 text-blue-600" />
+                <Pause className="w-3.5 h-3.5 text-accent-600" />
               ) : (
                 <Play className="w-3.5 h-3.5 text-text-tertiary" />
               )}
@@ -3010,9 +3010,9 @@ export default function App() {
               aria-live="polite"
               className={`hidden md:inline-flex items-center text-[11px] font-medium rounded-md px-2 py-1 border whitespace-nowrap ${
                 workspaceSaveState === 'saving'
-                  ? 'text-amber-700 bg-amber-50 border-amber-200'
+                  ? 'text-status-yellow-text bg-status-yellow-background/30 border-status-yellow-background'
                   : workspaceSaveState === 'error'
-                  ? 'text-red-700 bg-red-50 border-red-200'
+                  ? 'text-text-destructive bg-background-tertiary-error/60 border-border-error-default/50'
                   : 'text-text-tertiary bg-background-secondary-default border-border-button-default'
               }`}
             >
@@ -3029,9 +3029,9 @@ export default function App() {
               type="button"
               onClick={() => setReportModalOpen(true)}
               data-testid="open-report-modal-btn"
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-text-secondary bg-white border border-slate-300 hover:bg-background-secondary-default rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-text-secondary bg-background-primary-default border border-border-button-hover hover:bg-background-secondary-default rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <FilePlus2 className="w-3.5 h-3.5 text-blue-600" />
+              <FilePlus2 className="w-3.5 h-3.5 text-accent-600" />
               <span>录入日报</span>
             </button>
 
@@ -3042,7 +3042,7 @@ export default function App() {
               className={`flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 currentUser.role === 'bp_viewer'
                   ? 'text-text-tertiary bg-background-tertiary-default border border-border-button-default'
-                  : 'text-white bg-blue-600 hover:bg-blue-700'
+                  : 'text-text-white bg-accent-600 hover:bg-accent-700'
               }`}
               title={
                 currentUser.role === 'bp_viewer'
@@ -3060,11 +3060,11 @@ export default function App() {
               onClick={() => setNotificationsOpen(true)}
               data-testid="open-notifications-btn"
               aria-label="打开消息通知中心"
-              className="relative p-2 text-text-secondary hover:text-text-primary hover:bg-background-secondary-default border border-slate-200 rounded-lg transition-colors cursor-pointer"
+              className="relative p-2 text-text-secondary hover:text-text-primary hover:bg-background-secondary-default border border-border-button-default rounded-lg transition-colors cursor-pointer"
             >
               <Bell className="w-4 h-4" />
               {unreadNotificationsCount > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 flex items-center justify-center text-[10px] font-mono-tabular font-bold text-white bg-red-600 rounded-full">
+                <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 flex items-center justify-center text-[10px] font-mono-tabular font-bold text-text-white bg-text-error-primary rounded-full">
                   {unreadNotificationsCount}
                 </span>
               )}
@@ -3080,12 +3080,12 @@ export default function App() {
                 className="flex items-center gap-2 px-2.5 py-1.5 text-xs bg-background-secondary-default hover:bg-background-tertiary-default border border-border-button-default rounded-lg transition-colors cursor-pointer whitespace-nowrap"
               >
                 <span
-                  className="w-5 h-5 rounded-md text-white text-[11px] font-semibold flex items-center justify-center shrink-0"
+                  className="w-5 h-5 rounded-md text-text-white text-[11px] font-semibold flex items-center justify-center shrink-0"
                   style={{ backgroundColor: currentUser.avatarColor ?? '#0f172a' }}
                 >
                   {currentUser.name.slice(0, 1)}
                 </span>
-                <span className="hidden sm:inline font-medium text-slate-900">
+                <span className="hidden sm:inline font-medium text-text-primary">
                   {currentUser.name}
                 </span>
                 <ChevronDown className="w-3.5 h-3.5 text-text-tertiary" />
@@ -3098,11 +3098,11 @@ export default function App() {
                     onClick={() => setAccountMenuOpen(false)}
                   />
                   <div
-                    className="absolute right-0 mt-1.5 w-68 bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-hidden text-xs"
+                    className="absolute right-0 mt-1.5 w-68 bg-background-primary-default border border-border-button-default rounded-xl shadow-xl z-50 overflow-hidden text-xs"
                     data-testid="account-menu-dropdown"
                   >
-                    <div className="px-4 py-3 border-b border-slate-100 bg-background-secondary-default/70">
-                      <div className="font-semibold text-slate-900">{currentUser.name}</div>
+                    <div className="px-4 py-3 border-b border-separator-border bg-background-secondary-default/70">
+                      <div className="font-semibold text-text-primary">{currentUser.name}</div>
                       <div className="text-[11px] text-text-tertiary mt-0.5 truncate">
                         {currentUser.roleLabel} · {currentUser.email}
                       </div>
@@ -3116,9 +3116,9 @@ export default function App() {
                           setAccountMenuOpen(false);
                           setSettingsModalOpen(true);
                         }}
-                        className="w-full flex items-center gap-2 px-2.5 py-2 text-slate-700 hover:bg-slate-50 rounded-lg cursor-pointer"
+                        className="w-full flex items-center gap-2 px-2.5 py-2 text-text-secondary hover:bg-background-secondary-default rounded-lg cursor-pointer"
                       >
-                        <Settings className="w-3.5 h-3.5 text-slate-500" />
+                        <Settings className="w-3.5 h-3.5 text-text-tertiary" />
                         <span>个人设置</span>
                       </button>
 
@@ -3126,7 +3126,7 @@ export default function App() {
                         type="button"
                         data-testid="logout-btn"
                         onClick={handleLogout}
-                        className="w-full flex items-center gap-2 px-2.5 py-2 text-red-600 hover:bg-red-50 rounded-lg cursor-pointer"
+                        className="w-full flex items-center gap-2 px-2.5 py-2 text-text-error-primary hover:bg-background-tertiary-error/60 rounded-lg cursor-pointer"
                       >
                         <LogOut className="w-3.5 h-3.5" />
                         <span>退出登录</span>
@@ -3182,9 +3182,9 @@ export default function App() {
                 label: '需求转化',
                 dataValue: plannedReqCount,
                 valueText: `${plannedReqCount}/${requirements.length}`,
-                valueClassName: 'text-slate-900',
+                valueClassName: 'text-text-primary',
                 subText: `待排 ${pendingReqCount}`,
-                subClassName: 'text-amber-700',
+                subClassName: 'text-status-yellow-text',
                 onClick: () => setActiveView('requirements'),
                 onContextMenu: (e) =>
                   openGlobalContextMenu(e, {
@@ -3209,9 +3209,9 @@ export default function App() {
                 label: 'OKR 与目标',
                 dataValue: avgMonthlyGoal,
                 valueText: `${okrAvgPct}%`,
-                valueClassName: 'text-blue-600',
+                valueClassName: 'text-accent-600',
                 subText: `试用期 ${activeProbationCount}`,
-                subClassName: 'text-slate-500',
+                subClassName: 'text-text-tertiary',
                 onClick: () => setActiveView('goals'),
                 onContextMenu: (e) =>
                   openGlobalContextMenu(e, {
@@ -3237,9 +3237,9 @@ export default function App() {
                 dataValue: openRisksCount,
                 valueText: `${openRisksCount}`,
                 valueClassName:
-                  openRisksCount > 0 ? 'text-red-600' : 'text-emerald-700',
+                  openRisksCount > 0 ? 'text-text-error-primary' : 'text-state-success-text',
                 subText: `超载 ${overloadedCount}`,
-                subClassName: 'text-slate-500',
+                subClassName: 'text-text-tertiary',
                 onClick: () => {
                   const topAlert = bottlenecks[0];
                   if (topAlert) {
@@ -3275,9 +3275,9 @@ export default function App() {
                 label: '负荷与待办',
                 dataValue: avgLoadPct,
                 valueText: `${avgLoadPct}%`,
-                valueClassName: 'text-slate-900',
+                valueClassName: 'text-text-primary',
                 subText: `待办 ${openTodosCount}`,
-                subClassName: 'text-amber-700 font-medium',
+                subClassName: 'text-status-yellow-text font-medium',
                 onClick: () => setActiveView('members'),
                 onContextMenu: (e) =>
                   openGlobalContextMenu(e, {
@@ -3302,9 +3302,9 @@ export default function App() {
                 label: '知识晶石',
                 dataValue: totalKnowledgeDocs,
                 valueText: `${totalKnowledgeDocs} 篇`,
-                valueClassName: 'text-cyan-700',
+                valueClassName: 'text-status-cyan-text',
                 subText: `${totalMemberCrystals} 晶石`,
-                subClassName: 'text-slate-500',
+                subClassName: 'text-text-tertiary',
                 onClick: () => setActiveView('knowledge'),
                 onContextMenu: (e) =>
                   openGlobalContextMenu(e, {
@@ -3336,9 +3336,9 @@ export default function App() {
                 label: '12月绩效',
                 dataValue: latestPerfSummary.avg,
                 valueText: `${latestPerfSummary.avg}`,
-                valueClassName: 'text-emerald-700',
+                valueClassName: 'text-state-success-text',
                 subText: `定档 ${latestPerfSummary.finalized}/${latestPerfSummary.total}`,
-                subClassName: 'text-slate-500',
+                subClassName: 'text-text-tertiary',
                 onClick: () => setActiveView('performance'),
                 onContextMenu: (e) =>
                   openGlobalContextMenu(e, {
@@ -3476,7 +3476,7 @@ export default function App() {
                 {/* Compact Cockpit Auto-Organize Toolbar + 6-Column KPI Strip */}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-3 px-0.5">
-                    <span className="text-xs font-semibold text-slate-700 whitespace-nowrap">
+                    <span className="text-xs font-semibold text-text-secondary whitespace-nowrap">
                       全局态势
                     </span>
                     <button
@@ -3487,14 +3487,14 @@ export default function App() {
                       aria-label="按紧急度自动整理指标卡"
                       className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                         cockpitAutoOrganized
-                          ? 'bg-slate-900 text-white border-slate-900 hover:bg-slate-800'
-                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50 hover:border-slate-300'
+                          ? 'bg-accent-600 text-text-white border-accent-600 hover:bg-accent-700'
+                          : 'bg-background-primary-default text-text-secondary border-border-button-default hover:bg-background-secondary-default hover:border-border-button-hover'
                       }`}
                     >
                       <ArrowDownWideNarrow className="w-3.5 h-3.5" />
                       <span>{cockpitAutoOrganized ? '还原排序' : '自动整理'}</span>
                       {urgentIssueCount > 0 && !cockpitAutoOrganized && (
-                        <span className="font-mono-tabular text-red-600 font-semibold">
+                        <span className="font-mono-tabular text-text-error-primary font-semibold">
                           {urgentIssueCount}
                         </span>
                       )}
@@ -3502,7 +3502,7 @@ export default function App() {
                   </div>
 
                   <div
-                    className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 bg-white border border-slate-200 rounded-xl divide-y sm:divide-y-0 sm:divide-x divide-slate-200 overflow-hidden"
+                    className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 bg-background-primary-default border border-border-button-default rounded-xl divide-y sm:divide-y-0 sm:divide-x divide-border-button-default overflow-hidden"
                     data-testid="cockpit-kpi-strip"
                   >
                     {orderedKpiKeys.map((kpiKey, idx) => {
@@ -3515,22 +3515,22 @@ export default function App() {
                           type="button"
                           onClick={tile.onClick}
                           onContextMenu={tile.onContextMenu}
-                          className={`p-3.5 text-left hover:bg-slate-50/80 transition-colors cursor-pointer ${
+                          className={`p-3.5 text-left hover:bg-background-secondary-default/80 transition-colors cursor-pointer ${
                             showUrgentRank && idx === 0
-                              ? 'bg-red-50/40 border-t-2 border-t-red-500 xl:border-t-2'
+                              ? 'bg-background-tertiary-error/24 border-t-2 border-t-border-error-default xl:border-t-2'
                               : ''
                           }`}
                           data-kpi={kpiKey}
                           data-value={tile.dataValue}
                         >
                           <div className="flex items-center justify-between gap-1.5">
-                            <span className="text-xs text-slate-500 truncate">
+                            <span className="text-xs text-text-tertiary truncate">
                               {tile.label}
                             </span>
                             {showUrgentRank && (
                               <span
                                 className={`text-[10px] font-mono-tabular font-semibold whitespace-nowrap ${
-                                  idx === 0 ? 'text-red-600' : 'text-amber-700'
+                                  idx === 0 ? 'text-text-error-primary' : 'text-status-yellow-text'
                                 }`}
                               >
                                 {idx === 0 ? '#1 紧急' : `#${idx + 1}`}
@@ -3587,7 +3587,7 @@ export default function App() {
           })()}
 
           {activeView !== 'cockpit' && (
-            <Suspense fallback={<div className="p-6 text-xs text-slate-500">加载中...</div>}>
+            <Suspense fallback={<div className="p-6 text-xs text-text-tertiary">加载中...</div>}>
               {activeView === 'requirements' && (
                 <RequirementsWorkbenchView
                   requirements={requirements}
@@ -3886,15 +3886,15 @@ export default function App() {
               ),
             }}
             onContextMenu={(e) => e.preventDefault()}
-            className="fixed z-[70] w-60 bg-white border border-slate-200 rounded-xl shadow-2xl py-1.5 text-xs text-slate-700 select-none"
+            className="fixed z-[70] w-60 bg-background-primary-default border border-border-button-default rounded-xl shadow-2xl py-1.5 text-xs text-text-secondary select-none"
           >
-            <div className="px-3 py-1.5 border-b border-slate-100">
+            <div className="px-3 py-1.5 border-b border-separator-border">
               {globalContextMenu.subtitle && (
-                <div className="text-[10px] font-semibold text-slate-400 truncate">
+                <div className="text-[10px] font-semibold text-text-tertiary truncate">
                   {globalContextMenu.subtitle}
                 </div>
               )}
-              <div className="font-semibold text-slate-900 truncate mt-0.5">
+              <div className="font-semibold text-text-primary truncate mt-0.5">
                 {globalContextMenu.title}
               </div>
             </div>
@@ -3902,10 +3902,10 @@ export default function App() {
             {globalContextMenu.quickGroups?.map((group, gIdx) => (
               <div
                 key={gIdx}
-                className="px-2.5 py-2 border-b border-slate-100 space-y-1"
+                className="px-2.5 py-2 border-b border-separator-border space-y-1"
               >
                 {group.label && (
-                  <div className="text-[10px] font-semibold text-slate-400 px-0.5">
+                  <div className="text-[10px] font-semibold text-text-tertiary px-0.5">
                     {group.label}
                   </div>
                 )}
@@ -3926,11 +3926,11 @@ export default function App() {
                       className={`px-1 py-1 rounded text-[10px] font-medium border cursor-pointer transition-colors ${
                         opt.active
                           ? opt.tone === 'amber'
-                            ? 'bg-amber-600 text-white border-amber-600'
+                            ? 'bg-status-yellow-text text-text-white border-status-yellow-text'
                             : opt.tone === 'blue'
-                            ? 'bg-blue-600 text-white border-blue-600'
-                            : 'bg-slate-900 text-white border-slate-900'
-                          : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                            ? 'bg-accent-600 text-text-white border-accent-600'
+                            : 'bg-accent-600 text-text-white border-accent-600'
+                          : 'bg-background-secondary-default text-text-secondary border-border-button-default hover:bg-background-tertiary-default'
                       }`}
                     >
                       {opt.label}
@@ -3943,7 +3943,7 @@ export default function App() {
             {globalContextMenu.actions.map((action) => (
               <React.Fragment key={action.id}>
                 {action.dividerBefore && (
-                  <div className="my-1 border-t border-slate-100" />
+                  <div className="my-1 border-t border-separator-border" />
                 )}
                 <button
                   type="button"
@@ -3955,10 +3955,10 @@ export default function App() {
                   }}
                   className={`w-full px-3 py-2 text-left transition-colors cursor-pointer flex items-center justify-between gap-2 ${
                     action.tone === 'danger'
-                      ? 'text-red-600 hover:bg-red-50'
+                      ? 'text-text-error-primary hover:bg-background-tertiary-error/60'
                       : action.tone === 'primary'
-                      ? 'text-blue-700 font-medium hover:bg-slate-50'
-                      : 'text-slate-700 hover:bg-slate-50'
+                      ? 'text-accent-700 font-medium hover:bg-background-secondary-default'
+                      : 'text-text-secondary hover:bg-background-secondary-default'
                   }`}
                 >
                   <span>{action.label}</span>
@@ -3973,7 +3973,7 @@ export default function App() {
       {commandPaletteOpen && (
         <div className="fixed inset-0 z-[80] flex items-start justify-center pt-[18vh]">
           <div
-            className="fixed inset-0 bg-slate-900/40 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-black/40 backdrop-blur-[2px]"
             onClick={() => setCommandPaletteOpen(false)}
             aria-hidden="true"
           />
@@ -3981,25 +3981,25 @@ export default function App() {
             role="dialog"
             aria-modal="true"
             aria-label="快捷导航"
-            className="relative w-[min(560px,92vw)] bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden"
+            className="relative w-[min(560px,92vw)] bg-background-primary-default border border-border-button-default rounded-2xl shadow-2xl overflow-hidden"
           >
-            <div className="flex items-center gap-2 px-4 border-b border-slate-100">
-              <Search className="w-4 h-4 text-slate-400 shrink-0" />
+            <div className="flex items-center gap-2 px-4 border-b border-separator-border">
+              <Search className="w-4 h-4 text-text-tertiary shrink-0" />
               <input
                 ref={commandInputRef}
                 value={commandQuery}
                 onChange={(e) => setCommandQuery(e.target.value)}
                 placeholder="搜索视图与操作…"
-                className="flex-1 h-12 text-sm bg-transparent outline-none placeholder:text-slate-400"
+                className="flex-1 h-12 text-sm bg-transparent outline-none placeholder:text-text-tertiary"
                 aria-label="搜索视图与操作"
               />
-              <kbd className="text-[10px] font-mono-tabular text-slate-400 border border-slate-200 rounded px-1.5 py-0.5">
+              <kbd className="text-[10px] font-mono-tabular text-text-tertiary border border-border-button-default rounded px-1.5 py-0.5">
                 Esc
               </kbd>
             </div>
             <div className="max-h-[min(420px,42vh)] overflow-y-auto p-1.5" role="listbox">
               {commandItems.length === 0 ? (
-                <div className="px-4 py-8 text-center text-xs text-slate-400">
+                <div className="px-4 py-8 text-center text-xs text-text-tertiary">
                   没有匹配「{commandQuery}」的视图或操作
                 </div>
               ) : (
@@ -4016,14 +4016,14 @@ export default function App() {
                     }}
                     className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-left text-xs transition-colors cursor-pointer ${
                       idx === commandActiveIdx
-                        ? 'bg-slate-900 text-white'
-                        : 'text-slate-700'
+                        ? 'bg-accent-600 text-text-white'
+                        : 'text-text-secondary'
                     }`}
                   >
                     <span>{item.label}</span>
                     <span
                       className={`text-[10px] ${
-                        idx === commandActiveIdx ? 'text-slate-300' : 'text-slate-400'
+                        idx === commandActiveIdx ? 'text-text-disabled' : 'text-text-tertiary'
                       }`}
                     >
                       {item.kind === 'view' ? '视图' : '操作'}
@@ -4040,14 +4040,14 @@ export default function App() {
       {toastMessage && (
         <div
           role="status"
-          className="fixed bottom-5 right-5 z-50 flex items-center gap-3 px-4 py-2.5 bg-slate-900/95 backdrop-blur text-white text-xs rounded-xl shadow-2xl border border-slate-700/80 motion-safe:animate-[toast-in_220ms_ease-out]"
+          className="fixed bottom-5 right-5 z-50 flex items-center gap-3 px-4 py-2.5 bg-accent-950/95 backdrop-blur text-text-white text-xs rounded-xl shadow-2xl border border-accent-800/80 motion-safe:animate-[toast-in_220ms_ease-out]"
         >
           <span>{toastMessage.text}</span>
           {toastMessage.logId && (
             <button
               type="button"
               onClick={() => handleRevertDispatch(toastMessage.logId!)}
-              className="font-semibold text-blue-300 hover:text-blue-200 underline cursor-pointer whitespace-nowrap"
+              className="font-semibold text-accent-300 hover:text-accent-200 underline cursor-pointer whitespace-nowrap"
             >
               撤销
             </button>
@@ -4056,7 +4056,7 @@ export default function App() {
             type="button"
             onClick={() => setToastMessage(null)}
             aria-label="关闭提示"
-            className="text-slate-400 hover:text-white cursor-pointer"
+            className="text-text-tertiary hover:text-text-white cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
           </button>

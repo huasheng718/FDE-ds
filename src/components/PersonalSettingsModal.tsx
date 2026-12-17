@@ -260,27 +260,27 @@ export function PersonalSettingsModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="personal-settings-title"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-3xl bg-white border border-slate-200 rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+        className="w-full max-w-3xl bg-background-primary-default border border-border-button-default rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
         onClick={(e) => e.stopPropagation()}
         data-testid="personal-settings-modal"
       >
         {/* Header */}
-        <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
+        <div className="px-5 py-3.5 border-b border-border-button-default flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <span
-              className="w-8 h-8 rounded-lg text-white text-sm font-bold flex items-center justify-center shrink-0"
+              className="w-8 h-8 rounded-lg text-text-white text-sm font-bold flex items-center justify-center shrink-0"
               style={{ backgroundColor: avatarColor }}
             >
               {(name || currentUser.name).slice(0, 1)}
             </span>
-            <h3 id="personal-settings-title" className="text-base font-semibold text-slate-900">
+            <h3 id="personal-settings-title" className="text-base font-semibold text-text-primary">
               个人设置
             </h3>
           </div>
@@ -288,7 +288,7 @@ export function PersonalSettingsModal({
             type="button"
             onClick={onClose}
             aria-label="关闭个人设置"
-            className="p-1.5 text-slate-400 hover:text-slate-700 rounded cursor-pointer"
+            className="p-1.5 text-text-tertiary hover:text-text-secondary rounded cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -299,7 +299,7 @@ export function PersonalSettingsModal({
           {/* Side Navigation */}
           <nav
             aria-label="个人设置分类"
-            className="sm:w-48 shrink-0 border-b sm:border-b-0 sm:border-r border-slate-200 bg-slate-50/70 p-2.5 flex sm:flex-col gap-1 overflow-x-auto"
+            className="sm:w-48 shrink-0 border-b sm:border-b-0 sm:border-r border-border-button-default bg-background-secondary-default/70 p-2.5 flex sm:flex-col gap-1 overflow-x-auto"
           >
             {navTabs.map((t) => {
               const Icon = t.icon;
@@ -312,8 +312,8 @@ export function PersonalSettingsModal({
                   onClick={() => setActiveTab(t.id)}
                   className={`flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer text-left ${
                     active
-                      ? 'bg-slate-900 text-white'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                      ? 'bg-accent-600 text-text-white'
+                      : 'text-text-secondary hover:text-text-primary hover:bg-background-tertiary-default'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5 shrink-0" />
@@ -327,8 +327,8 @@ export function PersonalSettingsModal({
           <div className="flex-1 p-5 overflow-y-auto text-xs space-y-4">
             {activeTab === 'profile' && (
               <div className="space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
-                  <div className="font-semibold text-slate-800">头像配色</div>
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-separator-border">
+                  <div className="font-semibold text-text-primary">头像配色</div>
                   <div className="flex items-center gap-2">
                     {AVATAR_SWATCHES.map((sw) => (
                       <button
@@ -338,7 +338,7 @@ export function PersonalSettingsModal({
                         onClick={() => setAvatarColor(sw.hex)}
                         className={`w-6 h-6 rounded-md cursor-pointer transition-transform ${
                           avatarColor === sw.hex
-                            ? 'ring-2 ring-offset-2 ring-blue-600 scale-110'
+                            ? 'ring-2 ring-offset-2 ring-border-focus-ring scale-110'
                             : 'hover:scale-105'
                         }`}
                         style={{ backgroundColor: sw.hex }}
@@ -349,83 +349,83 @@ export function PersonalSettingsModal({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <label className="block space-y-1">
-                    <span className="font-medium text-slate-700">姓名 *</span>
+                    <span className="font-medium text-text-secondary">姓名 *</span>
                     <input
                       type="text"
                       required
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
+                      className="w-full px-3 py-2 bg-background-secondary-default border border-border-button-default rounded-lg focus:outline-none focus:bg-background-primary-default focus:border-accent-600"
                     />
                   </label>
                   <label className="block space-y-1">
-                    <span className="font-medium text-slate-700">邮箱 *</span>
+                    <span className="font-medium text-text-secondary">邮箱 *</span>
                     <input
                       type="email"
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
+                      className="w-full px-3 py-2 bg-background-secondary-default border border-border-button-default rounded-lg focus:outline-none focus:bg-background-primary-default focus:border-accent-600"
                     />
                   </label>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <label className="block space-y-1">
-                    <span className="font-medium text-slate-700">头衔</span>
+                    <span className="font-medium text-text-secondary">头衔</span>
                     <input
                       type="text"
                       value={title}
                       onChange={(e) => setTitle(e.target.value)}
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
+                      className="w-full px-3 py-2 bg-background-secondary-default border border-border-button-default rounded-lg focus:outline-none focus:bg-background-primary-default focus:border-accent-600"
                     />
                   </label>
                   <label className="block space-y-1">
-                    <span className="font-medium text-slate-700">手机</span>
+                    <span className="font-medium text-text-secondary">手机</span>
                     <input
                       type="text"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
-                      className="w-full px-3 py-2 font-mono-tabular bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
+                      className="w-full px-3 py-2 font-mono-tabular bg-background-secondary-default border border-border-button-default rounded-lg focus:outline-none focus:bg-background-primary-default focus:border-accent-600"
                     />
                   </label>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <label className="block space-y-1">
-                    <span className="font-medium text-slate-700">部门</span>
+                    <span className="font-medium text-text-secondary">部门</span>
                     <input
                       type="text"
                       value={department}
                       onChange={(e) => setDepartment(e.target.value)}
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
+                      className="w-full px-3 py-2 bg-background-secondary-default border border-border-button-default rounded-lg focus:outline-none focus:bg-background-primary-default focus:border-accent-600"
                     />
                   </label>
                   <label className="block space-y-1">
-                    <span className="font-medium text-slate-700">工作空间</span>
+                    <span className="font-medium text-text-secondary">工作空间</span>
                     <input
                       type="text"
                       value={workspaceName}
                       onChange={(e) => setWorkspaceName(e.target.value)}
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
+                      className="w-full px-3 py-2 bg-background-secondary-default border border-border-button-default rounded-lg focus:outline-none focus:bg-background-primary-default focus:border-accent-600"
                     />
                   </label>
                 </div>
 
                 <label className="block space-y-1">
-                  <span className="font-medium text-slate-700">专注方向</span>
+                  <span className="font-medium text-text-secondary">专注方向</span>
                   <textarea
                     rows={2}
                     value={bio}
                     onChange={(e) => setBio(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
+                    className="w-full px-3 py-2 bg-background-secondary-default border border-border-button-default rounded-lg focus:outline-none focus:bg-background-primary-default focus:border-accent-600"
                   />
                 </label>
 
                 {linkedMember && (
-                  <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg space-y-3">
+                  <div className="p-3.5 bg-background-secondary-default border border-border-button-default rounded-lg space-y-3">
                     <div className="flex items-center justify-between gap-2">
-                      <div className="font-semibold text-slate-900">驾驶舱工位</div>
+                      <div className="font-semibold text-text-primary">驾驶舱工位</div>
                       {onLocateSelfInCockpit && (
                         <button
                           type="button"
@@ -433,7 +433,7 @@ export function PersonalSettingsModal({
                             onClose();
                             onLocateSelfInCockpit();
                           }}
-                          className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:underline cursor-pointer"
+                          className="inline-flex items-center gap-1 text-[11px] font-medium text-accent-600 hover:underline cursor-pointer"
                         >
                           <Compass className="w-3 h-3" />
                           <span>定位工位</span>
@@ -443,11 +443,11 @@ export function PersonalSettingsModal({
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <label className="block space-y-1">
-                        <span className="font-medium text-slate-700">工作模式</span>
+                        <span className="font-medium text-text-secondary">工作模式</span>
                         <select
                           value={memberMode}
                           onChange={(e) => setMemberMode(e.target.value as WorkMode)}
-                          className="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-lg cursor-pointer"
+                          className="w-full px-2.5 py-2 bg-background-primary-default border border-border-button-hover rounded-lg cursor-pointer"
                         >
                           <option value="现场驻场">现场驻场</option>
                           <option value="远程联调">远程联调</option>
@@ -455,7 +455,7 @@ export function PersonalSettingsModal({
                         </select>
                       </label>
                       <label className="block space-y-1">
-                        <span className="font-medium text-slate-700">周工时上限 (h)</span>
+                        <span className="font-medium text-text-secondary">周工时上限 (h)</span>
                         <input
                           type="number"
                           min={20}
@@ -466,7 +466,7 @@ export function PersonalSettingsModal({
                               Math.max(20, Math.min(60, Number(e.target.value) || 40)),
                             )
                           }
-                          className="w-full px-2.5 py-2 font-mono-tabular bg-white border border-slate-300 rounded-lg"
+                          className="w-full px-2.5 py-2 font-mono-tabular bg-background-primary-default border border-border-button-hover rounded-lg"
                         />
                       </label>
                     </div>
@@ -479,7 +479,7 @@ export function PersonalSettingsModal({
               <div className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <label className="block space-y-1">
-                    <span className="font-medium text-slate-700">默认首页</span>
+                    <span className="font-medium text-text-secondary">默认首页</span>
                     <select
                       value={prefState.defaultView}
                       onChange={(e) =>
@@ -488,7 +488,7 @@ export function PersonalSettingsModal({
                           defaultView: e.target.value as WorkbenchView,
                         }))
                       }
-                      className="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-lg cursor-pointer"
+                      className="w-full px-2.5 py-2 bg-background-secondary-default border border-border-button-default rounded-lg cursor-pointer"
                     >
                       <option value="cockpit">驾驶舱</option>
                       <option value="requirements">需求</option>
@@ -506,7 +506,7 @@ export function PersonalSettingsModal({
                   </label>
 
                   <label className="block space-y-1">
-                    <span className="font-medium text-slate-700">默认视角</span>
+                    <span className="font-medium text-text-secondary">默认视角</span>
                     <select
                       value={prefState.defaultPerspective}
                       onChange={(e) =>
@@ -515,7 +515,7 @@ export function PersonalSettingsModal({
                           defaultPerspective: e.target.value as PerspectiveMode,
                         }))
                       }
-                      className="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-lg cursor-pointer"
+                      className="w-full px-2.5 py-2 bg-background-secondary-default border border-border-button-default rounded-lg cursor-pointer"
                     >
                       <option value="isometric">2.5D 等距全景</option>
                       <option value="projects">项目视角</option>
@@ -525,10 +525,10 @@ export function PersonalSettingsModal({
                   </label>
                 </div>
 
-                <div className="p-3.5 border border-slate-200 rounded-lg space-y-2.5">
+                <div className="p-3.5 border border-border-button-default rounded-lg space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <span className="font-medium text-slate-800">过载阈值</span>
-                    <span className="font-mono-tabular font-bold text-blue-700">
+                    <span className="font-medium text-text-primary">过载阈值</span>
+                    <span className="font-mono-tabular font-bold text-accent-700">
                       {prefState.overloadThresholdPct}%
                     </span>
                   </div>
@@ -544,9 +544,9 @@ export function PersonalSettingsModal({
                         overloadThresholdPct: Number(e.target.value) || 100,
                       }))
                     }
-                    className="w-full accent-slate-900 cursor-pointer"
+                    className="w-full accent-accent-600 cursor-pointer"
                   />
-                  <div className="flex justify-between text-[11px] font-mono-tabular text-slate-400">
+                  <div className="flex justify-between text-[11px] font-mono-tabular text-text-tertiary">
                     <span>80%</span>
                     <span>100%</span>
                     <span>130%</span>
@@ -554,7 +554,7 @@ export function PersonalSettingsModal({
                 </div>
 
                 <div className="space-y-1">
-                  <span className="block font-medium text-slate-700">日报摘要</span>
+                  <span className="block font-medium text-text-secondary">日报摘要</span>
                   <div className="grid grid-cols-3 gap-2">
                     {(
                       [
@@ -571,8 +571,8 @@ export function PersonalSettingsModal({
                         }
                         className={`px-3 py-2 text-xs font-medium rounded-lg border cursor-pointer transition-colors ${
                           prefState.aiReportStyle === opt.id
-                            ? 'bg-slate-900 text-white border-slate-900'
-                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                            ? 'bg-accent-600 text-text-white border-accent-600'
+                            : 'bg-background-primary-default text-text-secondary border-border-button-default hover:bg-background-secondary-default'
                         }`}
                       >
                         {opt.label}
@@ -581,27 +581,27 @@ export function PersonalSettingsModal({
                   </div>
                 </div>
 
-                <div className="p-3.5 border border-slate-200 rounded-lg space-y-2.5">
+                <div className="p-3.5 border border-border-button-default rounded-lg space-y-2.5">
                   <label className="flex items-center justify-between gap-3 cursor-pointer">
-                    <span className="text-slate-700">自动开启实时模拟</span>
+                    <span className="text-text-secondary">自动开启实时模拟</span>
                     <input
                       type="checkbox"
                       checked={prefState.autoLiveStreaming}
                       onChange={(e) =>
                         setPrefState((p) => ({ ...p, autoLiveStreaming: e.target.checked }))
                       }
-                      className="rounded border-slate-300 text-blue-600"
+                      className="rounded border-border-button-hover text-accent-600"
                     />
                   </label>
                   <label className="flex items-center justify-between gap-3 cursor-pointer">
-                    <span className="text-slate-700">紧凑布局</span>
+                    <span className="text-text-secondary">紧凑布局</span>
                     <input
                       type="checkbox"
                       checked={prefState.compactDensity}
                       onChange={(e) =>
                         setPrefState((p) => ({ ...p, compactDensity: e.target.checked }))
                       }
-                      className="rounded border-slate-300 text-blue-600"
+                      className="rounded border-border-button-hover text-accent-600"
                     />
                   </label>
                 </div>
@@ -612,7 +612,7 @@ export function PersonalSettingsModal({
               <div className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <label className="block space-y-1">
-                    <span className="font-medium text-slate-700">日报提醒</span>
+                    <span className="font-medium text-text-secondary">日报提醒</span>
                     <input
                       type="time"
                       value={prefState.dailyReportReminderTime}
@@ -622,7 +622,7 @@ export function PersonalSettingsModal({
                           dailyReportReminderTime: e.target.value,
                         }))
                       }
-                      className="w-full px-2.5 py-2 font-mono-tabular bg-slate-50 border border-slate-200 rounded-lg"
+                      className="w-full px-2.5 py-2 font-mono-tabular bg-background-secondary-default border border-border-button-default rounded-lg"
                     />
                   </label>
                   <div className="flex items-end">
@@ -632,39 +632,39 @@ export function PersonalSettingsModal({
                       onClick={() => {
                         onTriggerTestNotification?.();
                       }}
-                      className="w-full px-3 py-2 text-xs font-medium text-slate-800 bg-slate-50 hover:bg-slate-100 border border-slate-300 rounded-lg cursor-pointer"
+                      className="w-full px-3 py-2 text-xs font-medium text-text-primary bg-background-secondary-default hover:bg-background-tertiary-default border border-border-button-hover rounded-lg cursor-pointer"
                     >
                       发送测试提醒
                     </button>
                   </div>
                 </div>
 
-                <div className="p-3.5 border border-slate-200 rounded-lg space-y-3">
-                  <div className="font-semibold text-slate-900">通知渠道</div>
+                <div className="p-3.5 border border-border-button-default rounded-lg space-y-3">
+                  <div className="font-semibold text-text-primary">通知渠道</div>
                   <label className="flex items-center justify-between gap-3 cursor-pointer">
-                    <span className="text-slate-700">站内通知</span>
+                    <span className="text-text-secondary">站内通知</span>
                     <input
                       type="checkbox"
                       checked={prefState.notifyInApp}
                       onChange={(e) =>
                         setPrefState((p) => ({ ...p, notifyInApp: e.target.checked }))
                       }
-                      className="rounded border-slate-300 text-blue-600"
+                      className="rounded border-border-button-hover text-accent-600"
                     />
                   </label>
                   <label className="flex items-center justify-between gap-3 cursor-pointer">
-                    <span className="text-slate-700">企业微信推送</span>
+                    <span className="text-text-secondary">企业微信推送</span>
                     <input
                       type="checkbox"
                       checked={prefState.notifyWecom}
                       onChange={(e) =>
                         setPrefState((p) => ({ ...p, notifyWecom: e.target.checked }))
                       }
-                      className="rounded border-slate-300 text-blue-600"
+                      className="rounded border-border-button-hover text-accent-600"
                     />
                   </label>
                   <label className="flex items-center justify-between gap-3 cursor-pointer">
-                    <span className="text-slate-700">每日汇总邮件 (19:30)</span>
+                    <span className="text-text-secondary">每日汇总邮件 (19:30)</span>
                     <input
                       type="checkbox"
                       checked={prefState.notifyEmailDigest}
@@ -674,11 +674,11 @@ export function PersonalSettingsModal({
                           notifyEmailDigest: e.target.checked,
                         }))
                       }
-                      className="rounded border-slate-300 text-blue-600"
+                      className="rounded border-border-button-hover text-accent-600"
                     />
                   </label>
                   <label className="flex items-center justify-between gap-3 cursor-pointer">
-                    <span className="text-slate-700">SLA 风险提醒</span>
+                    <span className="text-text-secondary">SLA 风险提醒</span>
                     <input
                       type="checkbox"
                       checked={prefState.soundAlertOnSla}
@@ -688,7 +688,7 @@ export function PersonalSettingsModal({
                           soundAlertOnSla: e.target.checked,
                         }))
                       }
-                      className="rounded border-slate-300 text-blue-600"
+                      className="rounded border-border-button-hover text-accent-600"
                     />
                   </label>
                 </div>
@@ -697,25 +697,25 @@ export function PersonalSettingsModal({
 
             {activeTab === 'mcp' && (
               <div className="space-y-4">
-                <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg space-y-2.5">
+                <div className="p-3.5 bg-background-secondary-default border border-border-button-default rounded-lg space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-slate-900 inline-flex items-center gap-1.5">
-                      <KeyRound className="w-3.5 h-3.5 text-blue-600" />
+                    <span className="font-semibold text-text-primary inline-flex items-center gap-1.5">
+                      <KeyRound className="w-3.5 h-3.5 text-accent-600" />
                       <span>MCP Token</span>
                     </span>
-                    <span className="font-mono-tabular text-[11px] text-slate-500">
+                    <span className="font-mono-tabular text-[11px] text-text-tertiary">
                       {currentUser.roleLabel}
                     </span>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
-                    <code className="flex-1 min-w-[200px] px-2.5 py-1.5 bg-white border border-slate-200 rounded-md font-mono text-[11px] text-slate-800 truncate">
+                    <code className="flex-1 min-w-[200px] px-2.5 py-1.5 bg-background-primary-default border border-border-button-default rounded-md font-mono text-[11px] text-text-primary truncate">
                       {showToken ? prefState.mcpPersonalToken : maskedToken}
                     </code>
                     <button
                       type="button"
                       onClick={() => setShowToken((v) => !v)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white border border-slate-300 hover:bg-slate-100 rounded-md text-[11px] cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-background-primary-default border border-border-button-hover hover:bg-background-tertiary-default rounded-md text-[11px] cursor-pointer"
                     >
                       {showToken ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
                       <span>{showToken ? '隐藏' : '明文'}</span>
@@ -729,10 +729,10 @@ export function PersonalSettingsModal({
                           '已复制 MCP Token',
                         )
                       }
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white border border-slate-300 hover:bg-slate-100 rounded-md text-[11px] cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-background-primary-default border border-border-button-hover hover:bg-background-tertiary-default rounded-md text-[11px] cursor-pointer"
                     >
                       {copiedKey === 'token' ? (
-                        <Check className="w-3 h-3 text-emerald-600" />
+                        <Check className="w-3 h-3 text-state-success-text" />
                       ) : (
                         <Copy className="w-3 h-3" />
                       )}
@@ -742,7 +742,7 @@ export function PersonalSettingsModal({
                       type="button"
                       data-testid="rotate-mcp-token-btn"
                       onClick={handleRotateMcpToken}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-slate-900 text-white hover:bg-blue-600 rounded-md text-[11px] cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-accent-600 text-text-white hover:bg-accent-700 rounded-md text-[11px] cursor-pointer"
                     >
                       <RefreshCw className="w-3 h-3" />
                       <span>重置</span>
@@ -752,7 +752,7 @@ export function PersonalSettingsModal({
                   <div className="grid grid-cols-1 gap-2.5 pt-1">
                     <label className="block space-y-1">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-medium text-slate-700">服务访问地址</span>
+                        <span className="font-medium text-text-secondary">服务访问地址</span>
                         {runtimeOrigin && (
                           <button
                             type="button"
@@ -762,7 +762,7 @@ export function PersonalSettingsModal({
                                 apiBaseUrl: runtimeOrigin,
                               }))
                             }
-                            className="text-[11px] font-medium text-blue-600 hover:underline cursor-pointer"
+                            className="text-[11px] font-medium text-accent-600 hover:underline cursor-pointer"
                           >
                             填入当前地址
                           </button>
@@ -778,12 +778,12 @@ export function PersonalSettingsModal({
                           }))
                         }
                         placeholder={runtimeOrigin || 'https://your-workspace-domain'}
-                        className="w-full px-2.5 py-1.5 font-mono text-[11px] bg-white border border-slate-200 rounded-md focus:outline-none focus:border-blue-600"
+                        className="w-full px-2.5 py-1.5 font-mono text-[11px] bg-background-primary-default border border-border-button-default rounded-md focus:outline-none focus:border-accent-600"
                       />
                     </label>
 
                     <label className="block space-y-1">
-                      <span className="font-medium text-slate-700">默认代码仓地址</span>
+                      <span className="font-medium text-text-secondary">默认代码仓地址</span>
                       <input
                         type="text"
                         value={prefState.defaultRepoUrl ?? resolvedDefaultRepoUrl}
@@ -794,13 +794,13 @@ export function PersonalSettingsModal({
                           }))
                         }
                         placeholder="https://github.com/huasheng718/FDE-ds.git"
-                        className="w-full px-2.5 py-1.5 font-mono text-[11px] bg-white border border-slate-200 rounded-md focus:outline-none focus:border-blue-600"
+                        className="w-full px-2.5 py-1.5 font-mono text-[11px] bg-background-primary-default border border-border-button-default rounded-md focus:outline-none focus:border-accent-600"
                       />
                     </label>
                   </div>
 
                   <label className="flex items-center justify-between gap-3 pt-1 cursor-pointer">
-                    <span className="text-slate-700">只读 MCP 工具免确认</span>
+                    <span className="text-text-secondary">只读 MCP 工具免确认</span>
                     <input
                       type="checkbox"
                       checked={prefState.mcpAutoApproveRead}
@@ -810,14 +810,14 @@ export function PersonalSettingsModal({
                           mcpAutoApproveRead: e.target.checked,
                         }))
                       }
-                      className="rounded border-slate-300 text-blue-600"
+                      className="rounded border-border-button-hover text-accent-600"
                     />
                   </label>
                 </div>
 
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <span className="font-semibold text-slate-800">.cursor/mcp.json</span>
+                    <span className="font-semibold text-text-primary">.cursor/mcp.json</span>
                     <button
                       type="button"
                       onClick={() =>
@@ -827,17 +827,17 @@ export function PersonalSettingsModal({
                           '已复制 MCP 配置',
                         )
                       }
-                      className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:underline cursor-pointer"
+                      className="inline-flex items-center gap-1 text-[11px] font-medium text-accent-600 hover:underline cursor-pointer"
                     >
                       {copiedKey === 'mcp' ? (
-                        <Check className="w-3 h-3 text-emerald-600" />
+                        <Check className="w-3 h-3 text-state-success-text" />
                       ) : (
                         <Copy className="w-3 h-3" />
                       )}
                       <span>{copiedKey === 'mcp' ? '已复制' : '复制'}</span>
                     </button>
                   </div>
-                  <pre className="p-3 rounded-lg bg-slate-900 text-slate-100 text-[11px] font-mono overflow-x-auto leading-relaxed">
+                  <pre className="p-3 rounded-lg bg-accent-950 text-accent-100 text-[11px] font-mono overflow-x-auto leading-relaxed">
                     {mcpSnippetJson}
                   </pre>
                 </div>
@@ -846,14 +846,14 @@ export function PersonalSettingsModal({
 
             {activeTab === 'security' && (
               <div className="space-y-4">
-                <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg space-y-3">
+                <div className="p-3.5 bg-background-secondary-default border border-border-button-default rounded-lg space-y-3">
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2">
-                      <ShieldCheck className="w-4 h-4 text-blue-600 shrink-0" />
-                      <span className="font-semibold text-slate-900">企业微信</span>
+                      <ShieldCheck className="w-4 h-4 text-accent-600 shrink-0" />
+                      <span className="font-semibold text-text-primary">企业微信</span>
                       <span
                         className={`text-[11px] font-medium ${
-                          wecomBound ? 'text-emerald-700' : 'text-slate-500'
+                          wecomBound ? 'text-state-success-text' : 'text-text-tertiary'
                         }`}
                       >
                         {wecomBound ? '已绑定' : '未绑定'}
@@ -864,8 +864,8 @@ export function PersonalSettingsModal({
                       onClick={() => setWecomBound((v) => !v)}
                       className={`px-3 py-1.5 text-xs font-medium rounded-lg border cursor-pointer shrink-0 ${
                         wecomBound
-                          ? 'text-slate-700 bg-white border-slate-300 hover:bg-slate-100'
-                          : 'text-white bg-blue-600 border-blue-600 hover:bg-blue-700'
+                          ? 'text-text-secondary bg-background-primary-default border-border-button-hover hover:bg-background-tertiary-default'
+                          : 'text-text-white bg-accent-600 border-accent-600 hover:bg-accent-700'
                       }`}
                     >
                       {wecomBound ? '解绑' : '绑定'}
@@ -874,7 +874,7 @@ export function PersonalSettingsModal({
 
                   {wecomBound && (
                     <label className="block space-y-1">
-                      <span className="text-[11px] font-medium text-slate-600">路由别名</span>
+                      <span className="text-[11px] font-medium text-text-secondary">路由别名</span>
                       <input
                         type="text"
                         value={prefState.wecomWebhookAlias}
@@ -884,7 +884,7 @@ export function PersonalSettingsModal({
                             wecomWebhookAlias: e.target.value,
                           }))
                         }
-                        className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-md font-mono text-[11px]"
+                        className="w-full px-2.5 py-1.5 bg-background-primary-default border border-border-button-default rounded-md font-mono text-[11px]"
                       />
                     </label>
                   )}
@@ -892,44 +892,44 @@ export function PersonalSettingsModal({
 
                 <form
                   onSubmit={handleChangePassword}
-                  className="p-3.5 border border-slate-200 rounded-lg space-y-3"
+                  className="p-3.5 border border-border-button-default rounded-lg space-y-3"
                 >
-                  <div className="font-semibold text-slate-900">修改密码</div>
+                  <div className="font-semibold text-text-primary">修改密码</div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                     <input
                       type="password"
                       value={oldPassword}
                       onChange={(e) => setOldPassword(e.target.value)}
                       placeholder="当前密码"
-                      className="px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
+                      className="px-2.5 py-2 bg-background-secondary-default border border-border-button-default rounded-lg focus:outline-none focus:bg-background-primary-default focus:border-accent-600"
                     />
                     <input
                       type="password"
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
                       placeholder="新密码（至少 6 位）"
-                      className="px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
+                      className="px-2.5 py-2 bg-background-secondary-default border border-border-button-default rounded-lg focus:outline-none focus:bg-background-primary-default focus:border-accent-600"
                     />
                     <input
                       type="password"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="确认新密码"
-                      className="px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
+                      className="px-2.5 py-2 bg-background-secondary-default border border-border-button-default rounded-lg focus:outline-none focus:bg-background-primary-default focus:border-accent-600"
                     />
                   </div>
                   <button
                     type="submit"
-                    className="px-3.5 py-1.5 text-xs font-medium text-slate-800 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
+                    className="px-3.5 py-1.5 text-xs font-medium text-text-primary bg-background-tertiary-default hover:bg-background-secondary-hover rounded-lg cursor-pointer"
                   >
                     更新密码
                   </button>
                 </form>
 
                 {/* Active Sessions */}
-                <div className="p-3.5 border border-slate-200 rounded-lg space-y-2.5">
+                <div className="p-3.5 border border-border-button-default rounded-lg space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <span className="font-semibold text-slate-900">
+                    <span className="font-semibold text-text-primary">
                       活跃登录会话 ({sessions.length})
                     </span>
                     {sessions.length > 1 && (
@@ -944,21 +944,21 @@ export function PersonalSettingsModal({
                             onNotify(err instanceof Error ? err.message : '操作失败');
                           }
                         }}
-                        className="text-[11px] font-medium text-red-600 hover:underline cursor-pointer"
+                        className="text-[11px] font-medium text-text-error-primary hover:underline cursor-pointer"
                       >
                         踢出其他设备
                       </button>
                     )}
                   </div>
-                  <div className="divide-y divide-slate-100">
+                  <div className="divide-y divide-separator-border">
                     {sessions.map((s) => (
                       <div
                         key={s.id}
                         className="py-2 flex items-center justify-between gap-2 text-[11px]"
                       >
                         <div>
-                          <div className="font-medium text-slate-800">{s.deviceLabel}</div>
-                          <div className="text-slate-500 font-mono-tabular">
+                          <div className="font-medium text-text-primary">{s.deviceLabel}</div>
+                          <div className="text-text-tertiary font-mono-tabular">
                             {s.current ? '当前在线' : `最近活跃 ${s.lastActiveAt.slice(0, 16).replace('T', ' ')}`}
                           </div>
                         </div>
@@ -974,7 +974,7 @@ export function PersonalSettingsModal({
                                 onNotify(err instanceof Error ? err.message : '操作失败');
                               }
                             }}
-                            className="px-2 py-1 text-slate-600 hover:text-red-600 border border-slate-200 rounded cursor-pointer"
+                            className="px-2 py-1 text-text-secondary hover:text-text-error-primary border border-border-button-default rounded cursor-pointer"
                           >
                             下线
                           </button>
@@ -989,7 +989,7 @@ export function PersonalSettingsModal({
                   <button
                     type="button"
                     onClick={handleExportSettingsJson}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-text-secondary bg-background-primary-default border border-border-button-hover hover:bg-background-secondary-default rounded-lg cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>导出配置</span>
@@ -1000,7 +1000,7 @@ export function PersonalSettingsModal({
                       setPrefState(DEFAULT_USER_SETTINGS);
                       onNotify('已恢复默认偏好');
                     }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-50 border border-slate-200 rounded-lg cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-text-secondary hover:text-text-primary bg-background-secondary-default border border-border-button-default rounded-lg cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     <span>恢复默认</span>
@@ -1012,11 +1012,11 @@ export function PersonalSettingsModal({
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3.5 border-t border-slate-200 flex items-center justify-end gap-2 bg-white shrink-0">
+        <div className="px-5 py-3.5 border-t border-border-button-default flex items-center justify-end gap-2 bg-background-primary-default shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg cursor-pointer"
+            className="px-4 py-2 text-xs font-medium text-text-secondary bg-background-primary-default border border-border-button-hover hover:bg-background-secondary-default rounded-lg cursor-pointer"
           >
             取消
           </button>
@@ -1024,7 +1024,7 @@ export function PersonalSettingsModal({
             type="button"
             data-testid="save-personal-settings-btn"
             onClick={handleSaveAll}
-            className="px-4 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg cursor-pointer"
+            className="px-4 py-2 text-xs font-medium text-text-white bg-accent-600 hover:bg-accent-700 rounded-lg cursor-pointer"
           >
             保存设置
           </button>

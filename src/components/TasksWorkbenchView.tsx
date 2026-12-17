@@ -9,11 +9,12 @@ import {
   List,
   ListPlus,
   Plus,
-  Search,
   Target,
   Trash2,
   X,
+  Search,
 } from 'lucide-react';
+import { InputBase } from '@/components/base/input/input';
 import {
   FdeMember,
   FdeProject,
@@ -343,54 +344,54 @@ export function TasksWorkbenchView({
   return (
     <div className="space-y-4" data-testid="tasks-workbench-view">
       {/* 4-Column KPI Summary Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 bg-white border border-slate-200 rounded-xl divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
+      <div className="grid grid-cols-2 lg:grid-cols-4 bg-background-primary-default border border-border-button-default rounded-xl divide-y lg:divide-y-0 lg:divide-x divide-border-button-default">
         <div className="p-4">
-          <div className="text-xs text-slate-500">任务台账总量</div>
+          <div className="text-xs text-text-tertiary">任务台账总量</div>
           <div className="mt-1.5 flex items-baseline justify-between gap-2">
-            <span className="text-2xl font-bold font-mono-tabular text-slate-900">
+            <span className="text-2xl font-bold font-mono-tabular text-text-primary">
               {summaryStats.total} 项
             </span>
-            <span className="text-xs font-mono-tabular text-slate-500">
+            <span className="text-xs font-mono-tabular text-text-tertiary">
               排期 {summaryStats.totalHours}h
             </span>
           </div>
         </div>
 
         <div className="p-4">
-          <div className="text-xs text-slate-500">处理中 / 待处理</div>
+          <div className="text-xs text-text-tertiary">处理中 / 待处理</div>
           <div className="mt-1.5 flex items-baseline justify-between gap-2">
-            <span className="text-2xl font-bold font-mono-tabular text-blue-700">
+            <span className="text-2xl font-bold font-mono-tabular text-accent-700">
               {summaryStats.inProgress} 项
             </span>
-            <span className="text-xs font-mono-tabular text-slate-500">
+            <span className="text-xs font-mono-tabular text-text-tertiary">
               待处理 {summaryStats.todo}
             </span>
           </div>
         </div>
 
         <div className="p-4">
-          <div className="text-xs text-slate-500">阻塞与高优任务</div>
+          <div className="text-xs text-text-tertiary">阻塞与高优任务</div>
           <div className="mt-1.5 flex items-baseline justify-between gap-2">
             <span
               className={`text-2xl font-bold font-mono-tabular ${
-                summaryStats.blocked > 0 ? 'text-red-600' : 'text-emerald-700'
+                summaryStats.blocked > 0 ? 'text-text-error-primary' : 'text-state-success-text'
               }`}
             >
               {summaryStats.blocked} 项
             </span>
-            <span className="text-xs font-mono-tabular text-amber-700">
+            <span className="text-xs font-mono-tabular text-status-yellow-text">
               高优 {summaryStats.highPriority}
             </span>
           </div>
         </div>
 
         <div className="p-4">
-          <div className="text-xs text-slate-500">项目与目标关联</div>
+          <div className="text-xs text-text-tertiary">项目与目标关联</div>
           <div className="mt-1.5 flex items-baseline justify-between gap-2">
-            <span className="text-2xl font-bold font-mono-tabular text-slate-900">
+            <span className="text-2xl font-bold font-mono-tabular text-text-primary">
               {summaryStats.linkedGoals} 目标
             </span>
-            <span className="text-xs font-mono-tabular text-slate-500">
+            <span className="text-xs font-mono-tabular text-text-tertiary">
               项目 {summaryStats.linkedProjects} · 需求转化 {summaryStats.fromRequirements}
             </span>
           </div>
@@ -398,10 +399,10 @@ export function TasksWorkbenchView({
       </div>
 
       {/* Type Tabs + Filters + CTAs */}
-      <div className="bg-white border border-slate-200 rounded-xl px-4 py-3 space-y-3">
+      <div className="bg-background-primary-default border border-border-button-default rounded-xl px-4 py-3 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div
-            className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-lg"
+            className="flex flex-wrap items-center gap-1 p-1 bg-background-tertiary-default rounded-lg"
             role="tablist"
             aria-label="任务类型筛选"
           >
@@ -413,8 +414,8 @@ export function TasksWorkbenchView({
               onClick={() => setTypeFilter('all')}
               className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
                 typeFilter === 'all'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-background-primary-default text-text-primary shadow-xs'
+                  : 'text-text-secondary hover:text-text-primary'
               }`}
             >
               全部类型 ({summaryStats.total})
@@ -429,8 +430,8 @@ export function TasksWorkbenchView({
                 onClick={() => setTypeFilter(tType)}
                 className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
                   typeFilter === tType
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-background-primary-default text-text-primary shadow-xs'
+                    : 'text-text-secondary hover:text-text-primary'
                 }`}
               >
                 {tType} ({summaryStats.typeCounts[tType]})
@@ -440,7 +441,7 @@ export function TasksWorkbenchView({
 
           <div className="flex flex-wrap items-center gap-2">
             <div
-              className="inline-flex items-center p-0.5 bg-slate-100 border border-slate-200 rounded-lg"
+              className="inline-flex items-center p-0.5 bg-background-tertiary-default border border-border-button-default rounded-lg"
               role="group"
               aria-label="任务视图模式切换"
               data-testid="tasks-view-mode-switcher"
@@ -452,11 +453,11 @@ export function TasksWorkbenchView({
                 onClick={() => handleChangeViewMode('kanban')}
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
                   viewMode === 'kanban'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-background-primary-default text-text-primary shadow-xs'
+                    : 'text-text-secondary hover:text-text-primary'
                 }`}
               >
-                <Columns3 className="w-3.5 h-3.5 text-blue-600" />
+                <Columns3 className="w-3.5 h-3.5 text-accent-600" />
                 <span>看板</span>
               </button>
               <button
@@ -466,11 +467,11 @@ export function TasksWorkbenchView({
                 onClick={() => handleChangeViewMode('table')}
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
                   viewMode === 'table'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-background-primary-default text-text-primary shadow-xs'
+                    : 'text-text-secondary hover:text-text-primary'
                 }`}
               >
-                <List className="w-3.5 h-3.5 text-slate-600" />
+                <List className="w-3.5 h-3.5 text-text-secondary" />
                 <span>列表</span>
               </button>
             </div>
@@ -479,16 +480,16 @@ export function TasksWorkbenchView({
               type="button"
               data-testid="open-convert-req-to-tasks-btn"
               onClick={() => setConvertModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-text-secondary bg-background-primary-default border border-border-button-hover hover:bg-background-secondary-default rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <ListPlus className="w-3.5 h-3.5 text-blue-600" />
+              <ListPlus className="w-3.5 h-3.5 text-accent-600" />
               <span>从需求转化 (1:N)</span>
             </button>
             <button
               type="button"
               data-testid="open-add-task-btn"
               onClick={() => openCreateModal('todo')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium text-text-white bg-accent-600 hover:bg-accent-700 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>新建任务</span>
@@ -496,7 +497,7 @@ export function TasksWorkbenchView({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-slate-100">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-separator-border">
           <div className="flex flex-wrap items-center gap-2">
             {viewMode === 'table' && (
               <select
@@ -505,7 +506,7 @@ export function TasksWorkbenchView({
                 onChange={(e) =>
                   setStatusFilter(e.target.value as 'all' | TaskWorkStatus)
                 }
-                className="px-2.5 py-1.5 text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600 cursor-pointer"
+                className="px-2.5 py-1.5 text-xs text-text-secondary bg-background-secondary-default border border-border-button-default rounded-lg focus:outline-none focus:border-accent-600 cursor-pointer"
               >
                 <option value="all">全部状态</option>
                 <option value="todo">待处理</option>
@@ -519,7 +520,7 @@ export function TasksWorkbenchView({
               aria-label="按负责人筛选任务"
               value={assigneeFilter}
               onChange={(e) => setAssigneeFilter(e.target.value)}
-              className="px-2.5 py-1.5 text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600 cursor-pointer"
+              className="px-2.5 py-1.5 text-xs text-text-secondary bg-background-secondary-default border border-border-button-default rounded-lg focus:outline-none focus:border-accent-600 cursor-pointer"
             >
               <option value="all">全部负责人</option>
               {members.map((m) => (
@@ -534,7 +535,7 @@ export function TasksWorkbenchView({
               aria-label="按关联项目筛选任务"
               value={projectFilter}
               onChange={(e) => setProjectFilter(e.target.value)}
-              className="px-2.5 py-1.5 text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600 cursor-pointer max-w-[180px]"
+              className="px-2.5 py-1.5 text-xs text-text-secondary bg-background-secondary-default border border-border-button-default rounded-lg focus:outline-none focus:border-accent-600 cursor-pointer max-w-[180px]"
             >
               <option value="all">全部关联项目</option>
               {projects.map((p) => (
@@ -549,7 +550,7 @@ export function TasksWorkbenchView({
               aria-label="按关联目标筛选任务"
               value={goalFilter}
               onChange={(e) => setGoalFilter(e.target.value)}
-              className="px-2.5 py-1.5 text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600 cursor-pointer max-w-[200px]"
+              className="px-2.5 py-1.5 text-xs text-text-secondary bg-background-secondary-default border border-border-button-default rounded-lg focus:outline-none focus:border-accent-600 cursor-pointer max-w-[200px]"
             >
               <option value="all">全部关联目标</option>
               {goals.map((g) => (
@@ -561,17 +562,16 @@ export function TasksWorkbenchView({
             </select>
           </div>
 
-          <div className="relative">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              aria-label="搜索任务"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="搜索任务标题、需求编号、项目..."
-              className="pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600 w-56"
-            />
-          </div>
+          <InputBase
+            type="text"
+            size="small"
+            aria-label="搜索任务"
+            leadingIcon={Search}
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="搜索任务标题、需求编号、项目..."
+            fieldClassName="w-56"
+          />
         </div>
       </div>
 
@@ -587,7 +587,7 @@ export function TasksWorkbenchView({
               ? detailTask
                 ? 'lg:col-span-8 space-y-3'
                 : 'space-y-3'
-              : `bg-white border border-slate-200 rounded-xl overflow-hidden ${
+              : `bg-background-primary-default border border-border-button-default rounded-xl overflow-hidden ${
                   detailTask ? 'lg:col-span-8' : ''
                 }`
           }
@@ -595,26 +595,26 @@ export function TasksWorkbenchView({
           <div
             className={`px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 ${
               viewMode === 'kanban'
-                ? 'bg-white border border-slate-200 rounded-xl'
-                : 'border-b border-slate-200'
+                ? 'bg-background-primary-default border border-border-button-default rounded-xl'
+                : 'border-b border-border-button-default'
             }`}
           >
             <div className="flex items-center gap-2.5 flex-wrap">
               {viewMode === 'kanban' ? (
-                <Columns3 className="w-4 h-4 text-blue-600" />
+                <Columns3 className="w-4 h-4 text-accent-600" />
               ) : (
-                <CheckSquare className="w-4 h-4 text-blue-600" />
+                <CheckSquare className="w-4 h-4 text-accent-600" />
               )}
-              <h2 className="text-sm font-semibold text-slate-900">
+              <h2 className="text-sm font-semibold text-text-primary">
                 {viewMode === 'kanban'
                   ? 'FDE 任务流状态看板'
                   : 'FDE 任务执行与关联台账'}
               </h2>
-              <span className="text-xs font-mono-tabular text-slate-500">
+              <span className="text-xs font-mono-tabular text-text-tertiary">
                 {filteredTasks.length} 项
               </span>
               {viewMode === 'kanban' && (
-                <span className="text-[11px] text-slate-400 hidden sm:inline">
+                <span className="text-[11px] text-text-tertiary hidden sm:inline">
                   · 拖拽卡片即可在待处理、处理中、已阻塞、已完成之间流转
                 </span>
               )}
@@ -623,21 +623,21 @@ export function TasksWorkbenchView({
               <button
                 type="button"
                 onClick={onGoToRequirements}
-                className="text-slate-600 hover:text-blue-600 cursor-pointer whitespace-nowrap"
+                className="text-text-secondary hover:text-accent-600 cursor-pointer whitespace-nowrap"
               >
                 需求池
               </button>
               <button
                 type="button"
                 onClick={onGoToProjects}
-                className="text-slate-600 hover:text-blue-600 cursor-pointer whitespace-nowrap"
+                className="text-text-secondary hover:text-accent-600 cursor-pointer whitespace-nowrap"
               >
                 项目矩阵
               </button>
               <button
                 type="button"
                 onClick={onGoToGoals}
-                className="text-slate-600 hover:text-blue-600 cursor-pointer whitespace-nowrap"
+                className="text-text-secondary hover:text-accent-600 cursor-pointer whitespace-nowrap"
               >
                 目标画布
               </button>
@@ -668,14 +668,14 @@ export function TasksWorkbenchView({
             />
           ) : filteredTasks.length === 0 ? (
             <div className="py-14 px-6 text-center space-y-3">
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-text-tertiary">
                 当前筛选条件下暂无任务，可直接新建或从原始需求转化
               </p>
               <div className="flex items-center justify-center gap-2">
                 <button
                   type="button"
                   onClick={() => setConvertModalOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-text-secondary bg-background-primary-default border border-border-button-hover hover:bg-background-secondary-default rounded-lg cursor-pointer"
                 >
                   <ListPlus className="w-3.5 h-3.5" />
                   <span>从需求转化 (1:N)</span>
@@ -683,7 +683,7 @@ export function TasksWorkbenchView({
                 <button
                   type="button"
                   onClick={() => openCreateModal('todo')}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-text-white bg-accent-600 hover:bg-accent-700 rounded-lg cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>新建任务</span>
@@ -694,7 +694,7 @@ export function TasksWorkbenchView({
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-medium text-slate-500">
+                  <tr className="border-b border-border-button-default bg-background-secondary-default/70 text-[11px] font-medium text-text-tertiary">
                     <th className="py-2.5 px-4 whitespace-nowrap">类型</th>
                     <th className="py-2.5 px-3 min-w-[220px]">任务名称与来源</th>
                     <th className="py-2.5 px-3 whitespace-nowrap">负责人</th>
@@ -705,7 +705,7 @@ export function TasksWorkbenchView({
                     <th className="py-2.5 px-4 text-right whitespace-nowrap">操作</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 text-xs">
+                <tbody className="divide-y divide-separator-border text-xs">
                   {filteredTasks.map((task) => {
                     const owner = memberMap.get(task.assigneeId);
                     const isSelected = detailTask?.id === task.id;
@@ -778,7 +778,7 @@ export function TasksWorkbenchView({
                           });
                         }}
                         className={`transition-colors cursor-pointer ${
-                          isSelected ? 'bg-blue-50/50' : 'hover:bg-slate-50/80'
+                          isSelected ? 'bg-accent-50/50' : 'hover:bg-background-secondary-default/80'
                         }`}
                       >
                         {/* Task Type inline select */}
@@ -794,7 +794,7 @@ export function TasksWorkbenchView({
                                 taskType: e.target.value as TaskType,
                               })
                             }
-                            className={`text-xs font-semibold bg-transparent border border-transparent hover:border-slate-200 focus:border-blue-600 rounded px-1.5 py-1 focus:outline-none cursor-pointer ${typeMeta.textColor}`}
+                            className={`text-xs font-semibold bg-transparent border border-transparent hover:border-border-button-default focus:border-accent-600 rounded px-1.5 py-1 focus:outline-none cursor-pointer ${typeMeta.textColor}`}
                           >
                             {TASK_TYPES.map((tp) => (
                               <option key={tp} value={tp}>
@@ -806,13 +806,13 @@ export function TasksWorkbenchView({
 
                         {/* Title + Requirement Trace */}
                         <td className="py-3 px-3 align-top">
-                          <div className="font-medium text-slate-900 leading-snug">
+                          <div className="font-medium text-text-primary leading-snug">
                             {task.title}
                           </div>
-                          <div className="text-[11px] text-slate-500 mt-1 flex flex-wrap items-center gap-1.5 font-mono-tabular">
+                          <div className="text-[11px] text-text-tertiary mt-1 flex flex-wrap items-center gap-1.5 font-mono-tabular">
                             {task.sourceRequirementCode && (
                               <>
-                                <span className="text-blue-700 font-medium">
+                                <span className="text-accent-700 font-medium">
                                   需求 {task.sourceRequirementCode}
                                 </span>
                                 <span aria-hidden="true">·</span>
@@ -822,7 +822,7 @@ export function TasksWorkbenchView({
                             {task.blockerNote && (
                               <>
                                 <span aria-hidden="true">·</span>
-                                <span className="text-red-600 font-sans truncate max-w-[240px]">
+                                <span className="text-text-error-primary font-sans truncate max-w-[240px]">
                                   {task.blockerNote}
                                 </span>
                               </>
@@ -849,7 +849,7 @@ export function TasksWorkbenchView({
                               onChange={(e) =>
                                 onUpdateTask(task.id, { assigneeId: e.target.value })
                               }
-                              className="text-xs font-medium text-slate-800 bg-transparent border border-transparent hover:border-slate-200 focus:border-blue-600 rounded px-1 py-1 focus:outline-none cursor-pointer"
+                              className="text-xs font-medium text-text-primary bg-transparent border border-transparent hover:border-border-button-default focus:border-accent-600 rounded px-1 py-1 focus:outline-none cursor-pointer"
                             >
                               {members
                                 .filter(
@@ -878,7 +878,7 @@ export function TasksWorkbenchView({
                             onChange={(e) =>
                               onUpdateTask(task.id, { projectId: e.target.value })
                             }
-                            className="max-w-[145px] text-xs text-slate-700 bg-transparent border border-transparent hover:border-slate-200 focus:border-blue-600 rounded px-1.5 py-1 focus:outline-none truncate cursor-pointer"
+                            className="max-w-[145px] text-xs text-text-secondary bg-transparent border border-transparent hover:border-border-button-default focus:border-accent-600 rounded px-1.5 py-1 focus:outline-none truncate cursor-pointer"
                           >
                             <option value="">暂未关联项目</option>
                             {projects.map((p) => (
@@ -902,7 +902,7 @@ export function TasksWorkbenchView({
                                 goalId: e.target.value || undefined,
                               })
                             }
-                            className="max-w-[180px] text-xs text-slate-700 bg-transparent border border-transparent hover:border-slate-200 focus:border-blue-600 rounded px-1.5 py-1 focus:outline-none truncate cursor-pointer"
+                            className="max-w-[180px] text-xs text-text-secondary bg-transparent border border-transparent hover:border-border-button-default focus:border-accent-600 rounded px-1.5 py-1 focus:outline-none truncate cursor-pointer"
                           >
                             <option value="">暂未关联目标</option>
                             {goals.map((g) => (
@@ -915,7 +915,7 @@ export function TasksWorkbenchView({
 
                         {/* Hours + Priority */}
                         <td className="py-3 px-3 align-top whitespace-nowrap font-mono-tabular">
-                          <div className="font-semibold text-slate-900">{task.hours}h</div>
+                          <div className="font-semibold text-text-primary">{task.hours}h</div>
                           <div
                             className={`text-[11px] font-sans font-medium ${
                               TASK_PRIORITY_TEXT_COLOR[task.priority]
@@ -939,7 +939,7 @@ export function TasksWorkbenchView({
                                 e.target.value as TaskWorkStatus,
                               )
                             }
-                            className={`text-xs font-medium bg-transparent border border-transparent hover:border-slate-200 focus:border-blue-600 rounded px-1 py-0.5 focus:outline-none cursor-pointer ${statusMeta.textColor}`}
+                            className={`text-xs font-medium bg-transparent border border-transparent hover:border-border-button-default focus:border-accent-600 rounded px-1 py-0.5 focus:outline-none cursor-pointer ${statusMeta.textColor}`}
                           >
                             <option value="todo">待处理</option>
                             <option value="in_progress">处理中</option>
@@ -947,19 +947,19 @@ export function TasksWorkbenchView({
                             <option value="done">已完成</option>
                           </select>
                           <div className="mt-1 flex items-center gap-1.5 px-1">
-                            <div className="w-16 h-1.5 bg-slate-100 rounded-sm overflow-hidden">
+                            <div className="w-16 h-1.5 bg-background-tertiary-default rounded-sm overflow-hidden">
                               <div
                                 className={`h-full ${
                                   task.resolvedStatus === 'blocked'
-                                    ? 'bg-red-600'
+                                    ? 'bg-text-error-primary'
                                     : task.resolvedStatus === 'done'
-                                    ? 'bg-emerald-600'
-                                    : 'bg-blue-600'
+                                    ? 'bg-state-success-text'
+                                    : 'bg-accent-600'
                                 }`}
                                 style={{ width: `${Math.min(100, task.progress)}%` }}
                               />
                             </div>
-                            <span className="font-mono-tabular text-[11px] text-slate-500">
+                            <span className="font-mono-tabular text-[11px] text-text-tertiary">
                               {task.progress}%
                             </span>
                           </div>
@@ -976,7 +976,7 @@ export function TasksWorkbenchView({
                               onClick={() => openEditModal(task)}
                               aria-label={`编辑任务 ${task.title}`}
                               title="编辑任务"
-                              className="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-md cursor-pointer"
+                              className="p-1.5 text-text-tertiary hover:text-accent-600 hover:bg-accent-50 rounded-md cursor-pointer"
                             >
                               <Edit3 className="w-3.5 h-3.5" />
                             </button>
@@ -990,7 +990,7 @@ export function TasksWorkbenchView({
                               }
                               aria-label={`调度任务 ${task.title}`}
                               title="跨区调度"
-                              className="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-md cursor-pointer"
+                              className="p-1.5 text-text-tertiary hover:text-accent-600 hover:bg-accent-50 rounded-md cursor-pointer"
                             >
                               <ArrowRightLeft className="w-3.5 h-3.5" />
                             </button>
@@ -1002,7 +1002,7 @@ export function TasksWorkbenchView({
                               }}
                               aria-label={`删除任务 ${task.title}`}
                               title="删除任务"
-                              className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-md cursor-pointer"
+                              className="p-1.5 text-text-tertiary hover:text-text-error-primary hover:bg-background-tertiary-error/60 rounded-md cursor-pointer"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -1020,12 +1020,12 @@ export function TasksWorkbenchView({
         {/* Task Detail Drawer */}
         {detailTask && (
           <aside
-            className="lg:col-span-4 bg-white border border-slate-200 rounded-xl p-5 space-y-4"
+            className="lg:col-span-4 bg-background-primary-default border border-border-button-default rounded-xl p-5 space-y-4"
             data-testid="task-detail-panel"
           >
-            <div className="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
+            <div className="flex items-start justify-between gap-2 pb-3 border-b border-separator-border">
               <div className="min-w-0">
-                <div className="flex items-center gap-2 text-xs text-slate-500 font-mono-tabular">
+                <div className="flex items-center gap-2 text-xs text-text-tertiary font-mono-tabular">
                   <span
                     className={`font-semibold font-sans ${
                       TASK_TYPE_META[detailTask.resolvedType].textColor
@@ -1040,7 +1040,7 @@ export function TasksWorkbenchView({
                   <span aria-hidden="true">·</span>
                   <span>{detailTask.hours}h</span>
                 </div>
-                <h3 className="text-sm font-semibold text-slate-900 mt-1.5 leading-snug">
+                <h3 className="text-sm font-semibold text-text-primary mt-1.5 leading-snug">
                   {detailTask.title}
                 </h3>
               </div>
@@ -1048,15 +1048,15 @@ export function TasksWorkbenchView({
                 type="button"
                 onClick={() => setDetailTaskId(null)}
                 aria-label="关闭任务详情"
-                className="p-1 text-slate-400 hover:text-slate-700 rounded cursor-pointer shrink-0"
+                className="p-1 text-text-tertiary hover:text-text-secondary rounded cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="space-y-1.5 text-xs">
-              <div className="text-slate-400">当前状态</div>
-              <div className="grid grid-cols-4 gap-1 p-1 bg-slate-100 rounded-lg">
+              <div className="text-text-tertiary">当前状态</div>
+              <div className="grid grid-cols-4 gap-1 p-1 bg-background-tertiary-default rounded-lg">
                 {(['todo', 'in_progress', 'blocked', 'done'] as const).map(
                   (st) => {
                     const active = detailTask.resolvedStatus === st;
@@ -1068,13 +1068,13 @@ export function TasksWorkbenchView({
                         className={`py-1 px-1.5 text-[11px] font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
                           active
                             ? st === 'blocked'
-                              ? 'bg-red-600 text-white shadow-xs'
+                              ? 'bg-text-error-primary text-text-white shadow-xs'
                               : st === 'done'
-                              ? 'bg-emerald-600 text-white shadow-xs'
+                              ? 'bg-state-success-text text-text-white shadow-xs'
                               : st === 'in_progress'
-                              ? 'bg-blue-600 text-white shadow-xs'
-                              : 'bg-slate-800 text-white shadow-xs'
-                            : 'text-slate-600 hover:text-slate-900'
+                              ? 'bg-accent-600 text-text-white shadow-xs'
+                              : 'bg-text-primary text-background-primary-default shadow-xs'
+                            : 'text-text-secondary hover:text-text-primary'
                         }`}
                       >
                         {TASK_STATUS_META[st].label}
@@ -1087,8 +1087,8 @@ export function TasksWorkbenchView({
 
             <div className="space-y-1.5 text-xs">
               <div className="flex items-center justify-between">
-                <span className="font-medium text-slate-700">执行进度</span>
-                <span className="font-mono-tabular font-semibold text-blue-700">
+                <span className="font-medium text-text-secondary">执行进度</span>
+                <span className="font-mono-tabular font-semibold text-accent-700">
                   {detailTask.progress}%
                 </span>
               </div>
@@ -1114,40 +1114,40 @@ export function TasksWorkbenchView({
                     isBottleneck: nextStatus === 'blocked',
                   });
                 }}
-                className="w-full accent-blue-600 cursor-pointer"
+                className="w-full accent-accent-600 cursor-pointer"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3 text-xs">
               <div>
-                <div className="text-slate-400">负责人</div>
-                <div className="mt-0.5 font-medium text-slate-800">
+                <div className="text-text-tertiary">负责人</div>
+                <div className="mt-0.5 font-medium text-text-primary">
                   {memberMap.get(detailTask.assigneeId)?.name ?? '未分配'}
                 </div>
               </div>
               <div>
-                <div className="text-slate-400">截止日期</div>
-                <div className="mt-0.5 font-mono-tabular font-medium text-slate-800">
+                <div className="text-text-tertiary">截止日期</div>
+                <div className="mt-0.5 font-mono-tabular font-medium text-text-primary">
                   {detailTask.dueDate || '待定'}
                 </div>
               </div>
               <div className="col-span-2">
-                <div className="text-slate-400 flex items-center gap-1">
+                <div className="text-text-tertiary flex items-center gap-1">
                   <FolderKanban className="w-3.5 h-3.5" />
                   <span>关联项目</span>
                 </div>
-                <div className="mt-0.5 font-medium text-slate-800">
+                <div className="mt-0.5 font-medium text-text-primary">
                   {detailTask.projectId
                     ? projectMap.get(detailTask.projectId)?.name ?? '未知项目'
                     : '暂未关联项目'}
                 </div>
               </div>
               <div className="col-span-2">
-                <div className="text-slate-400 flex items-center gap-1">
+                <div className="text-text-tertiary flex items-center gap-1">
                   <Target className="w-3.5 h-3.5" />
                   <span>关联目标</span>
                 </div>
-                <div className="mt-0.5 font-medium text-slate-800">
+                <div className="mt-0.5 font-medium text-text-primary">
                   {detailTask.goalId
                     ? goalMap.get(detailTask.goalId)?.title ?? '未知目标'
                     : '暂未关联目标'}
@@ -1155,11 +1155,11 @@ export function TasksWorkbenchView({
               </div>
               {detailTask.sourceRequirementCode && (
                 <div className="col-span-2">
-                  <div className="text-slate-400 flex items-center gap-1">
+                  <div className="text-text-tertiary flex items-center gap-1">
                     <Inbox className="w-3.5 h-3.5" />
                     <span>来源原始需求</span>
                   </div>
-                  <div className="mt-0.5 font-medium text-blue-700">
+                  <div className="mt-0.5 font-medium text-accent-700">
                     {detailTask.sourceRequirementCode} ·{' '}
                     {reqMap.get(detailTask.sourceRequirementId ?? '')?.title ?? ''}
                   </div>
@@ -1168,7 +1168,7 @@ export function TasksWorkbenchView({
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-slate-700">
+              <label className="block text-xs font-medium text-text-secondary">
                 任务说明与执行备注
               </label>
               <textarea
@@ -1178,15 +1178,15 @@ export function TasksWorkbenchView({
                   onUpdateTask(detailTask.id, { description: e.target.value })
                 }
                 placeholder="补充交付细节、会议纪要要点、学习笔记或联调说明..."
-                className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
+                className="w-full px-3 py-2 text-xs bg-background-secondary-default border border-border-button-default rounded-lg focus:outline-none focus:bg-background-primary-default focus:border-accent-600"
               />
             </div>
 
-            <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+            <div className="pt-2 border-t border-separator-border flex items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={() => openEditModal(detailTask)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-slate-900 hover:bg-blue-600 rounded-lg cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-text-white bg-accent-600 hover:bg-accent-700 rounded-lg cursor-pointer"
               >
                 <Edit3 className="w-3.5 h-3.5" />
                 <span>完整编辑</span>
@@ -1199,7 +1199,7 @@ export function TasksWorkbenchView({
                     reason: `跨区调整任务「${detailTask.title}」`,
                   })
                 }
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-accent-700 bg-accent-50 hover:bg-accent-100 border border-accent-200 rounded-lg cursor-pointer"
               >
                 <ArrowRightLeft className="w-3.5 h-3.5" />
                 <span>跨区转派</span>
@@ -1212,24 +1212,24 @@ export function TasksWorkbenchView({
       {/* Create / Edit Task Modal */}
       {editorModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="task-editor-modal-title"
         >
           <div
             data-testid="task-editor-modal"
-            className="w-full max-w-2xl bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden max-h-[90vh] flex flex-col"
+            className="w-full max-w-2xl bg-background-primary-default border border-border-button-default rounded-xl shadow-xl overflow-hidden max-h-[90vh] flex flex-col"
           >
-            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
+            <div className="px-5 py-4 border-b border-border-button-default flex items-center justify-between gap-3 shrink-0">
               <div>
                 <h3
                   id="task-editor-modal-title"
-                  className="text-base font-semibold text-slate-900"
+                  className="text-base font-semibold text-text-primary"
                 >
                   {editingTaskId ? '编辑任务信息' : '新建 FDE 任务'}
                 </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-xs text-text-tertiary mt-0.5">
                   支持调研、产品、coding、汇报、开会、学习 6 类任务维护，并关联项目、目标与来源需求
                 </p>
               </div>
@@ -1237,7 +1237,7 @@ export function TasksWorkbenchView({
                 type="button"
                 onClick={() => setEditorModalOpen(false)}
                 aria-label="关闭任务弹窗"
-                className="p-1.5 text-slate-400 hover:text-slate-700 rounded cursor-pointer"
+                className="p-1.5 text-text-tertiary hover:text-text-secondary rounded cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1248,8 +1248,8 @@ export function TasksWorkbenchView({
               className="p-5 space-y-4 overflow-y-auto flex-1 text-xs"
             >
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  任务标题 <span className="text-red-500">*</span>
+                <label className="block font-semibold text-text-secondary mb-1">
+                  任务标题 <span className="text-text-error-primary">*</span>
                 </label>
                 <input
                   type="text"
@@ -1257,19 +1257,19 @@ export function TasksWorkbenchView({
                   value={formTitle}
                   onChange={(e) => setFormTitle(e.target.value)}
                   placeholder="例如：完成海外门店税率校验方案设计与评审"
-                  className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600"
+                  className="w-full px-3 py-2 text-sm bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label className="block font-semibold text-text-secondary mb-1">
                     任务类型
                   </label>
                   <select
                     value={formTaskType}
                     onChange={(e) => setFormTaskType(e.target.value as TaskType)}
-                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
                   >
                     {TASK_TYPES.map((tp) => (
                       <option key={tp} value={tp}>
@@ -1280,13 +1280,13 @@ export function TasksWorkbenchView({
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label className="block font-semibold text-text-secondary mb-1">
                     执行状态
                   </label>
                   <select
                     value={formStatus}
                     onChange={(e) => setFormStatus(e.target.value as TaskWorkStatus)}
-                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
                   >
                     <option value="todo">待处理</option>
                     <option value="in_progress">处理中</option>
@@ -1296,13 +1296,13 @@ export function TasksWorkbenchView({
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label className="block font-semibold text-text-secondary mb-1">
                     负责人
                   </label>
                   <select
                     value={formAssigneeId}
                     onChange={(e) => setFormAssigneeId(e.target.value)}
-                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
                   >
                     {members
                       .filter(
@@ -1321,7 +1321,7 @@ export function TasksWorkbenchView({
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label className="block font-semibold text-text-secondary mb-1">
                     预估工时 (h)
                   </label>
                   <input
@@ -1330,18 +1330,18 @@ export function TasksWorkbenchView({
                     max={80}
                     value={formHours}
                     onChange={(e) => setFormHours(Number(e.target.value))}
-                    className="w-full px-3 py-2 font-mono-tabular bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 font-mono-tabular bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label className="block font-semibold text-text-secondary mb-1">
                     优先级
                   </label>
                   <select
                     value={formPriority}
                     onChange={(e) => setFormPriority(e.target.value as TaskPriority)}
-                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
                   >
                     <option value="高">高</option>
                     <option value="中">中</option>
@@ -1350,7 +1350,7 @@ export function TasksWorkbenchView({
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label className="block font-semibold text-text-secondary mb-1">
                     当前进度 (%)
                   </label>
                   <input
@@ -1359,12 +1359,12 @@ export function TasksWorkbenchView({
                     max={100}
                     value={formStatus === 'done' ? 100 : formStatus === 'todo' ? 0 : formProgress}
                     onChange={(e) => setFormProgress(Number(e.target.value))}
-                    className="w-full px-3 py-2 font-mono-tabular bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 font-mono-tabular bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label className="block font-semibold text-text-secondary mb-1">
                     截止日期
                   </label>
                   <input
@@ -1372,20 +1372,20 @@ export function TasksWorkbenchView({
                     value={formDueDate}
                     onChange={(e) => setFormDueDate(e.target.value)}
                     placeholder="如：12-18"
-                    className="w-full px-3 py-2 font-mono-tabular bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 font-mono-tabular bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label className="block font-semibold text-text-secondary mb-1">
                     关联项目
                   </label>
                   <select
                     value={formProjectId}
                     onChange={(e) => setFormProjectId(e.target.value)}
-                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
                   >
                     <option value="">暂不关联项目</option>
                     {projects.map((p) => (
@@ -1397,13 +1397,13 @@ export function TasksWorkbenchView({
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label className="block font-semibold text-text-secondary mb-1">
                     关联目标
                   </label>
                   <select
                     value={formGoalId}
                     onChange={(e) => setFormGoalId(e.target.value)}
-                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
                   >
                     <option value="">暂不关联目标</option>
                     {goals.map((g) => (
@@ -1416,13 +1416,13 @@ export function TasksWorkbenchView({
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
+                <label className="block font-semibold text-text-secondary mb-1">
                   来源需求（可选）
                 </label>
                 <select
                   value={formReqId}
                   onChange={(e) => setFormReqId(e.target.value)}
-                  className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600"
+                  className="w-full px-3 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
                 >
                   <option value="">直接维护（无来源需求）</option>
                   {requirements.map((r) => (
@@ -1435,7 +1435,7 @@ export function TasksWorkbenchView({
 
               {formStatus === 'blocked' && (
                 <div>
-                  <label className="block font-semibold text-red-700 mb-1">
+                  <label className="block font-semibold text-text-destructive mb-1">
                     阻塞说明
                   </label>
                   <input
@@ -1443,13 +1443,13 @@ export function TasksWorkbenchView({
                     value={formBlockerNote}
                     onChange={(e) => setFormBlockerNote(e.target.value)}
                     placeholder="填写阻塞原因或所需跨组支持..."
-                    className="w-full px-3 py-2 bg-red-50/40 border border-red-200 rounded-lg focus:outline-none focus:border-red-500"
+                    className="w-full px-3 py-2 bg-background-tertiary-error/24 border border-border-error-default/50 rounded-lg focus:outline-none focus:border-border-error-default"
                   />
                 </div>
               )}
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
+                <label className="block font-semibold text-text-secondary mb-1">
                   任务备注 / 交付要点
                 </label>
                 <textarea
@@ -1457,22 +1457,22 @@ export function TasksWorkbenchView({
                   value={formDesc}
                   onChange={(e) => setFormDesc(e.target.value)}
                   placeholder="补充任务交付物、参会人员、学习参考资料链接等..."
-                  className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600"
+                  className="w-full px-3 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
                 />
               </div>
 
-              <div className="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
+              <div className="pt-3 border-t border-border-button-default flex items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setEditorModalOpen(false)}
-                  className="px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg cursor-pointer"
+                  className="px-4 py-2 text-xs font-medium text-text-secondary bg-background-primary-default border border-border-button-hover hover:bg-background-secondary-default rounded-lg cursor-pointer"
                 >
                   取消
                 </button>
                 <button
                   type="submit"
                   data-testid="submit-task-editor-btn"
-                  className="px-4 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg cursor-pointer"
+                  className="px-4 py-2 text-xs font-medium text-text-white bg-accent-600 hover:bg-accent-700 rounded-lg cursor-pointer"
                 >
                   {editingTaskId ? '保存修改' : '确认创建任务'}
                 </button>

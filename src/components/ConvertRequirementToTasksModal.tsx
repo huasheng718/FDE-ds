@@ -187,25 +187,25 @@ export function ConvertRequirementToTasksModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="convert-req-tasks-title"
     >
       <div
         data-testid="convert-req-tasks-modal"
-        className="w-full max-w-4xl bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden max-h-[92vh] flex flex-col"
+        className="w-full max-w-4xl bg-background-primary-default border border-border-button-default rounded-xl shadow-xl overflow-hidden max-h-[92vh] flex flex-col"
       >
-        <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
+        <div className="px-5 py-4 border-b border-border-button-default flex items-center justify-between gap-3 shrink-0">
           <div>
             <h3
               id="convert-req-tasks-title"
-              className="text-base font-semibold text-slate-900 flex items-center gap-2"
+              className="text-base font-semibold text-text-primary flex items-center gap-2"
             >
-              <ListPlus className="w-4 h-4 text-blue-600" />
+              <ListPlus className="w-4 h-4 text-accent-600" />
               <span>从原始需求拆解为执行任务 (1:N)</span>
             </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-text-tertiary mt-0.5">
               将 1 条原始需求拆分为多条不同类型（调研、产品、coding、汇报、开会、学习）的可执行任务，并绑定项目与目标
             </p>
           </div>
@@ -213,7 +213,7 @@ export function ConvertRequirementToTasksModal({
             type="button"
             onClick={onClose}
             aria-label="关闭转化弹窗"
-            className="p-1.5 text-slate-400 hover:text-slate-700 rounded cursor-pointer"
+            className="p-1.5 text-text-tertiary hover:text-text-secondary rounded cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -226,14 +226,14 @@ export function ConvertRequirementToTasksModal({
           {/* Requirement Selector & Context */}
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
             <div className="md:col-span-5">
-              <label className="block font-semibold text-slate-700 mb-1">
+              <label className="block font-semibold text-text-secondary mb-1">
                 来源原始需求
               </label>
               <select
                 value={selectedReqId}
                 onChange={(e) => handleSelectRequirementChange(e.target.value)}
                 disabled={Boolean(initialRequirementId)}
-                className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600 disabled:bg-slate-50"
+                className="w-full px-3 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600 disabled:bg-background-secondary-default"
               >
                 {requirements.map((r) => (
                   <option key={r.id} value={r.id}>
@@ -244,15 +244,15 @@ export function ConvertRequirementToTasksModal({
             </div>
 
             {activeReq && (
-              <div className="md:col-span-7 p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-1">
-                <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500 font-mono-tabular">
+              <div className="md:col-span-7 p-3 bg-background-secondary-default border border-border-button-default rounded-lg space-y-1">
+                <div className="flex items-center justify-between gap-2 text-[11px] text-text-tertiary font-mono-tabular">
                   <span>
                     {activeReq.requesterDept} · {activeReq.requesterName} ·{' '}
                     {activeReq.sourceChannel}
                   </span>
                   <span>期望交付 {activeReq.expectedDueDate || '待定'}</span>
                 </div>
-                <div className="text-slate-700 leading-relaxed line-clamp-2">
+                <div className="text-text-secondary leading-relaxed line-clamp-2">
                   {activeReq.rawDescription}
                 </div>
               </div>
@@ -262,22 +262,22 @@ export function ConvertRequirementToTasksModal({
           {/* Quick-add preset bar */}
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-slate-500 font-medium mr-1">快捷追加任务类型：</span>
+              <span className="text-text-tertiary font-medium mr-1">快捷追加任务类型：</span>
               {TASK_TYPES.map((tType) => (
                 <button
                   key={tType}
                   type="button"
                   onClick={() => handleAddRow(tType)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium text-slate-700 bg-slate-100 hover:bg-blue-50 hover:text-blue-700 border border-slate-200 rounded-md cursor-pointer transition-colors"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium text-text-secondary bg-background-tertiary-default hover:bg-accent-50 hover:text-accent-700 border border-border-button-default rounded-md cursor-pointer transition-colors"
                 >
                   <Plus className="w-3 h-3" />
                   <span>{tType}</span>
                 </button>
               ))}
             </div>
-            <div className="font-mono-tabular text-slate-600">
-              共 <span className="font-semibold text-slate-900">{rows.length}</span> 项任务 ·
-              预计 <span className="font-semibold text-blue-700">{totalHours}h</span>
+            <div className="font-mono-tabular text-text-secondary">
+              共 <span className="font-semibold text-text-primary">{rows.length}</span> 项任务 ·
+              预计 <span className="font-semibold text-accent-700">{totalHours}h</span>
             </div>
           </div>
 
@@ -287,10 +287,10 @@ export function ConvertRequirementToTasksModal({
               <div
                 key={row.key}
                 data-convert-task-row={idx}
-                className="p-3.5 border border-slate-200 rounded-xl bg-white space-y-2.5"
+                className="p-3.5 border border-border-button-default rounded-xl bg-background-primary-default space-y-2.5"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono-tabular font-semibold text-slate-500">
+                  <span className="font-mono-tabular font-semibold text-text-tertiary">
                     子任务 #{idx + 1}
                   </span>
                   {rows.length > 1 && (
@@ -300,7 +300,7 @@ export function ConvertRequirementToTasksModal({
                         setRows((prev) => prev.filter((r) => r.key !== row.key))
                       }
                       aria-label={`删除子任务 ${idx + 1}`}
-                      className="p-1 text-slate-400 hover:text-red-600 rounded cursor-pointer"
+                      className="p-1 text-text-tertiary hover:text-text-error-primary rounded cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -309,7 +309,7 @@ export function ConvertRequirementToTasksModal({
 
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5">
                   <div className="md:col-span-2">
-                    <label className="block text-[11px] text-slate-500 mb-1">
+                    <label className="block text-[11px] text-text-tertiary mb-1">
                       任务类型
                     </label>
                     <select
@@ -317,7 +317,7 @@ export function ConvertRequirementToTasksModal({
                       onChange={(e) =>
                         updateRow(row.key, { taskType: e.target.value as TaskType })
                       }
-                      className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600"
+                      className="w-full px-2.5 py-1.5 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
                     >
                       {TASK_TYPES.map((t) => (
                         <option key={t} value={t}>
@@ -328,8 +328,8 @@ export function ConvertRequirementToTasksModal({
                   </div>
 
                   <div className="md:col-span-6">
-                    <label className="block text-[11px] text-slate-500 mb-1">
-                      任务标题 <span className="text-red-500">*</span>
+                    <label className="block text-[11px] text-text-tertiary mb-1">
+                      任务标题 <span className="text-text-error-primary">*</span>
                     </label>
                     <input
                       type="text"
@@ -337,12 +337,12 @@ export function ConvertRequirementToTasksModal({
                       value={row.title}
                       onChange={(e) => updateRow(row.key, { title: e.target.value })}
                       placeholder="输入具体可执行任务..."
-                      className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600"
+                      className="w-full px-2.5 py-1.5 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
                     />
                   </div>
 
                   <div className="md:col-span-2">
-                    <label className="block text-[11px] text-slate-500 mb-1">
+                    <label className="block text-[11px] text-text-tertiary mb-1">
                       负责人
                     </label>
                     <select
@@ -350,7 +350,7 @@ export function ConvertRequirementToTasksModal({
                       onChange={(e) =>
                         updateRow(row.key, { assigneeId: e.target.value })
                       }
-                      className="w-full px-2 py-1.5 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600"
+                      className="w-full px-2 py-1.5 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
                     >
                       {activeMembers.map((m) => (
                         <option key={m.id} value={m.id}>
@@ -362,7 +362,7 @@ export function ConvertRequirementToTasksModal({
 
                   <div className="md:col-span-2 grid grid-cols-2 gap-1.5">
                     <div>
-                      <label className="block text-[11px] text-slate-500 mb-1">
+                      <label className="block text-[11px] text-text-tertiary mb-1">
                         工时(h)
                       </label>
                       <input
@@ -373,11 +373,11 @@ export function ConvertRequirementToTasksModal({
                         onChange={(e) =>
                           updateRow(row.key, { hours: Number(e.target.value) })
                         }
-                        className="w-full px-2 py-1.5 bg-white border border-slate-300 rounded-lg font-mono-tabular focus:outline-none focus:border-blue-600"
+                        className="w-full px-2 py-1.5 bg-background-primary-default border border-border-button-hover rounded-lg font-mono-tabular focus:outline-none focus:border-accent-600"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] text-slate-500 mb-1">
+                      <label className="block text-[11px] text-text-tertiary mb-1">
                         优先级
                       </label>
                       <select
@@ -387,7 +387,7 @@ export function ConvertRequirementToTasksModal({
                             priority: e.target.value as TaskPriority,
                           })
                         }
-                        className="w-full px-1.5 py-1.5 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600"
+                        className="w-full px-1.5 py-1.5 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
                       >
                         <option value="高">高</option>
                         <option value="中">中</option>
@@ -399,7 +399,7 @@ export function ConvertRequirementToTasksModal({
 
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5">
                   <div className="md:col-span-4">
-                    <label className="block text-[11px] text-slate-500 mb-1">
+                    <label className="block text-[11px] text-text-tertiary mb-1">
                       关联项目（可选）
                     </label>
                     <select
@@ -407,7 +407,7 @@ export function ConvertRequirementToTasksModal({
                       onChange={(e) =>
                         updateRow(row.key, { projectId: e.target.value })
                       }
-                      className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
+                      className="w-full px-2.5 py-1.5 bg-background-secondary-default border border-border-button-default rounded-lg focus:outline-none focus:bg-background-primary-default focus:border-accent-600"
                     >
                       <option value="">暂不关联项目</option>
                       {projects.map((p) => (
@@ -419,13 +419,13 @@ export function ConvertRequirementToTasksModal({
                   </div>
 
                   <div className="md:col-span-6">
-                    <label className="block text-[11px] text-slate-500 mb-1">
+                    <label className="block text-[11px] text-text-tertiary mb-1">
                       关联目标（可选）
                     </label>
                     <select
                       value={row.goalId}
                       onChange={(e) => updateRow(row.key, { goalId: e.target.value })}
-                      className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
+                      className="w-full px-2.5 py-1.5 bg-background-secondary-default border border-border-button-default rounded-lg focus:outline-none focus:bg-background-primary-default focus:border-accent-600"
                     >
                       <option value="">暂不关联目标</option>
                       {goals.map((g) => (
@@ -437,7 +437,7 @@ export function ConvertRequirementToTasksModal({
                   </div>
 
                   <div className="md:col-span-2">
-                    <label className="block text-[11px] text-slate-500 mb-1">
+                    <label className="block text-[11px] text-text-tertiary mb-1">
                       截止日期
                     </label>
                     <input
@@ -447,7 +447,7 @@ export function ConvertRequirementToTasksModal({
                         updateRow(row.key, { dueDate: e.target.value })
                       }
                       placeholder="12-18"
-                      className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg font-mono-tabular focus:outline-none focus:bg-white focus:border-blue-600"
+                      className="w-full px-2.5 py-1.5 bg-background-secondary-default border border-border-button-default rounded-lg font-mono-tabular focus:outline-none focus:bg-background-primary-default focus:border-accent-600"
                     />
                   </div>
                 </div>
@@ -455,21 +455,21 @@ export function ConvertRequirementToTasksModal({
             ))}
           </div>
 
-          <label className="flex items-center gap-2 text-slate-700 cursor-pointer pt-1">
+          <label className="flex items-center gap-2 text-text-secondary cursor-pointer pt-1">
             <input
               type="checkbox"
               checked={markPlanned}
               onChange={(e) => setMarkPlanned(e.target.checked)}
-              className="rounded border-slate-300 text-blue-600"
+              className="rounded border-border-button-hover text-accent-600"
             />
             <span>转化后自动将原始需求状态更新为「已规划」</span>
           </label>
 
-          <div className="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
+          <div className="pt-3 border-t border-border-button-default flex items-center justify-end gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg cursor-pointer"
+              className="px-4 py-2 text-xs font-medium text-text-secondary bg-background-primary-default border border-border-button-hover hover:bg-background-secondary-default rounded-lg cursor-pointer"
             >
               取消
             </button>
@@ -477,7 +477,7 @@ export function ConvertRequirementToTasksModal({
               type="submit"
               data-testid="confirm-convert-req-tasks-btn"
               disabled={!activeReq || rows.every((r) => !r.title.trim())}
-              className="px-4 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 rounded-lg cursor-pointer"
+              className="px-4 py-2 text-xs font-medium text-text-white bg-accent-600 hover:bg-accent-700 disabled:bg-background-tertiary-hover rounded-lg cursor-pointer"
             >
               批量生成 {rows.filter((r) => r.title.trim()).length} 条任务
             </button>

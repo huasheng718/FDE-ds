@@ -98,24 +98,24 @@ export function DispatchModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-xs p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-xs p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="dispatch-modal-title"
     >
       <div
         data-testid="dispatch-modal"
-        className="w-full max-w-xl bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden"
+        className="w-full max-w-xl bg-background-primary-default border border-border-button-default rounded-xl shadow-xl overflow-hidden"
       >
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
-          <h2 id="dispatch-modal-title" className="text-base font-semibold text-slate-900">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-separator-border">
+          <h2 id="dispatch-modal-title" className="text-base font-semibold text-text-primary">
             跨区调度
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="关闭弹窗"
-            className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-md cursor-pointer"
+            className="p-1.5 text-text-tertiary hover:text-text-secondary hover:bg-background-tertiary-default rounded-md cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -123,7 +123,7 @@ export function DispatchModal({
 
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+            <label className="block text-xs font-semibold text-text-secondary mb-1.5">
               待调度任务
             </label>
             <select
@@ -143,7 +143,7 @@ export function DispatchModal({
                   if (alt) setTargetMemberId(alt.member.id);
                 }
               }}
-              className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+              className="w-full px-3 py-2 text-sm bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:ring-2 focus:ring-border-focus-ring/20 focus:border-accent-600"
             >
               {tasks.map((task) => {
                 const owner = memberMetrics.find((m) => m.member.id === task.assigneeId);
@@ -159,13 +159,13 @@ export function DispatchModal({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+            <label className="block text-xs font-semibold text-text-secondary mb-1.5">
               接手成员
             </label>
             <select
               value={targetMemberId}
               onChange={(e) => setTargetMemberId(e.target.value)}
-              className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+              className="w-full px-3 py-2 text-sm bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:ring-2 focus:ring-border-focus-ring/20 focus:border-accent-600"
             >
               {[...memberMetrics]
                 .filter(
@@ -183,19 +183,19 @@ export function DispatchModal({
           </div>
 
           {fromMember && toMember && activeTask && (
-            <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200/80">
-              <div className="text-[11px] font-semibold text-slate-600 mb-2">
+            <div className="p-3.5 rounded-lg bg-background-secondary-default border border-border-button-default/80">
+              <div className="text-[11px] font-semibold text-text-secondary mb-2">
                 负荷变化 ({activeProject?.name} · {activeTask.hours}h)
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="bg-white p-2.5 rounded-md border border-slate-200/70">
-                  <div className="text-xs text-slate-500">转出 · {fromMember.member.name}</div>
+                <div className="bg-background-primary-default p-2.5 rounded-md border border-border-button-default/70">
+                  <div className="text-xs text-text-tertiary">转出 · {fromMember.member.name}</div>
                   <div className="mt-1 flex items-center gap-2 font-mono-tabular text-sm">
-                    <span className="text-red-600 font-semibold">{fromMember.loadPct}%</span>
-                    <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
+                    <span className="text-text-error-primary font-semibold">{fromMember.loadPct}%</span>
+                    <ArrowRight className="w-3.5 h-3.5 text-text-tertiary" />
                     <span
                       className={`font-semibold ${
-                        fromAfterPct > 100 ? 'text-red-600' : 'text-emerald-700'
+                        fromAfterPct > 100 ? 'text-text-error-primary' : 'text-state-success-text'
                       }`}
                     >
                       {fromAfterPct}%
@@ -203,18 +203,18 @@ export function DispatchModal({
                   </div>
                 </div>
 
-                <div className="bg-white p-2.5 rounded-md border border-slate-200/70">
-                  <div className="text-xs text-slate-500">接手 · {toMember.member.name}</div>
+                <div className="bg-background-primary-default p-2.5 rounded-md border border-border-button-default/70">
+                  <div className="text-xs text-text-tertiary">接手 · {toMember.member.name}</div>
                   <div className="mt-1 flex items-center gap-2 font-mono-tabular text-sm">
-                    <span className="text-emerald-700 font-semibold">{toMember.loadPct}%</span>
-                    <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
+                    <span className="text-state-success-text font-semibold">{toMember.loadPct}%</span>
+                    <ArrowRight className="w-3.5 h-3.5 text-text-tertiary" />
                     <span
                       className={`font-semibold ${
                         toAfterPct > 100
-                          ? 'text-red-600'
+                          ? 'text-text-error-primary'
                           : toAfterPct >= 88
-                          ? 'text-amber-600'
-                          : 'text-blue-600'
+                          ? 'text-status-yellow-text'
+                          : 'text-accent-600'
                       }`}
                     >
                       {toAfterPct}%
@@ -226,7 +226,7 @@ export function DispatchModal({
           )}
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+            <label className="block text-xs font-semibold text-text-secondary mb-1.5">
               调度原因
             </label>
             <input
@@ -234,21 +234,21 @@ export function DispatchModal({
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="输入调度原因..."
-              className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+              className="w-full px-3 py-2 text-sm bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:ring-2 focus:ring-border-focus-ring/20 focus:border-accent-600"
             />
           </div>
 
-          <div className="pt-2 flex items-center justify-end gap-2.5 border-t border-slate-100">
+          <div className="pt-2 flex items-center justify-end gap-2.5 border-t border-separator-border">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer"
+              className="px-4 py-2 text-xs font-medium text-text-secondary bg-background-primary-default border border-border-button-default rounded-lg hover:bg-background-secondary-default cursor-pointer"
             >
               取消
             </button>
             <button
               type="submit"
-              className="px-4 py-2 text-xs font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors cursor-pointer"
+              className="px-4 py-2 text-xs font-medium text-text-white bg-accent-600 rounded-lg hover:bg-accent-700 transition-colors cursor-pointer"
             >
               确认调度
             </button>

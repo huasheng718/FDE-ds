@@ -134,24 +134,24 @@ export function DailyReportModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-xs p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-xs p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="daily-report-modal-title"
     >
       <div
         data-testid="daily-report-modal"
-        className="w-full max-w-2xl bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden"
+        className="w-full max-w-2xl bg-background-primary-default border border-border-button-default rounded-xl shadow-xl overflow-hidden"
       >
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
-          <h2 id="daily-report-modal-title" className="text-base font-semibold text-slate-900">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-separator-border">
+          <h2 id="daily-report-modal-title" className="text-base font-semibold text-text-primary">
             录入日报
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="关闭弹窗"
-            className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-md cursor-pointer"
+            className="p-1.5 text-text-tertiary hover:text-text-secondary hover:bg-background-tertiary-default rounded-md cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -164,7 +164,7 @@ export function DailyReportModal({
                 key={sample.label}
                 type="button"
                 onClick={() => setRawText(sample.text)}
-                className="px-2.5 py-1 text-xs font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-md transition-colors cursor-pointer"
+                className="px-2.5 py-1 text-xs font-medium text-accent-600 bg-accent-50 hover:bg-accent-100 rounded-md transition-colors cursor-pointer"
               >
                 {sample.label}
               </button>
@@ -173,13 +173,13 @@ export function DailyReportModal({
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-semibold text-text-secondary mb-1">
                 汇报成员 / AI 员工
               </label>
               <select
                 value={`${extracted.authorType}::${extracted.memberId}`}
                 onChange={(e) => setSelectedAuthorComposite(e.target.value)}
-                className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg"
+                className="w-full px-3 py-1.5 text-xs bg-background-primary-default border border-border-button-hover rounded-lg"
               >
                 <optgroup label="人类 FDE">
                   {members.map((m) => (
@@ -198,13 +198,13 @@ export function DailyReportModal({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-semibold text-text-secondary mb-1">
                 关联项目
               </label>
               <select
                 value={extracted.projectId}
                 onChange={(e) => setSelectedProjectId(e.target.value)}
-                className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg"
+                className="w-full px-3 py-1.5 text-xs bg-background-primary-default border border-border-button-hover rounded-lg"
               >
                 {projects.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -214,20 +214,20 @@ export function DailyReportModal({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-semibold text-text-secondary mb-1">
                 汇报日期
               </label>
               <input
                 type="date"
                 value={reportDate}
                 onChange={(e) => setReportDate(e.target.value)}
-                className="w-full px-3 py-1.5 text-xs font-mono-tabular bg-white border border-slate-300 rounded-lg"
+                className="w-full px-3 py-1.5 text-xs font-mono-tabular bg-background-primary-default border border-border-button-hover rounded-lg"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+            <label className="block text-xs font-semibold text-text-secondary mb-1.5">
               日报正文
             </label>
             <textarea
@@ -235,42 +235,42 @@ export function DailyReportModal({
               value={rawText}
               onChange={(e) => setRawText(e.target.value)}
               placeholder="输入日报文本..."
-              className="w-full px-3 py-2 text-xs leading-relaxed bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+              className="w-full px-3 py-2 text-xs leading-relaxed bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:ring-2 focus:ring-border-focus-ring/20 focus:border-accent-600"
             />
           </div>
 
-          <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 space-y-2 text-xs">
-            <div className="font-semibold text-slate-800">抽取预览</div>
+          <div className="p-3.5 rounded-lg bg-background-secondary-default border border-border-button-default space-y-2 text-xs">
+            <div className="font-semibold text-text-primary">抽取预览</div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
               <div>
-                <span className="text-slate-500">归属：</span>
-                <span className="font-medium text-slate-900">
+                <span className="text-text-tertiary">归属：</span>
+                <span className="font-medium text-text-primary">
                   {activeAuthorName} → {activeProject?.name}
                 </span>
               </div>
               <div>
-                <span className="text-slate-500">目标增量：</span>
-                <span className="font-mono-tabular font-semibold text-emerald-700">
+                <span className="text-text-tertiary">目标增量：</span>
+                <span className="font-mono-tabular font-semibold text-state-success-text">
                   +{extracted.monthlyGoalDelta}%
                 </span>
               </div>
               <div className="sm:col-span-2">
-                <span className="text-slate-500">风险：</span>
-                <span className={extracted.riskText ? 'text-red-600 font-medium' : 'text-slate-400'}>
+                <span className="text-text-tertiary">风险：</span>
+                <span className={extracted.riskText ? 'text-text-error-primary font-medium' : 'text-text-tertiary'}>
                   {extracted.riskText || '无'}
                 </span>
               </div>
               <div className="sm:col-span-2">
-                <span className="text-slate-500">待办：</span>
-                <span className={extracted.todoText ? 'text-slate-900 font-medium' : 'text-slate-400'}>
+                <span className="text-text-tertiary">待办：</span>
+                <span className={extracted.todoText ? 'text-text-primary font-medium' : 'text-text-tertiary'}>
                   {extracted.todoText || '无'}
                 </span>
               </div>
               <div className="sm:col-span-2">
-                <span className="text-slate-500">知识：</span>
+                <span className="text-text-tertiary">知识：</span>
                 <span
                   className={
-                    extracted.knowledgeTitle ? 'text-cyan-700 font-semibold' : 'text-slate-400'
+                    extracted.knowledgeTitle ? 'text-status-cyan-text font-semibold' : 'text-text-tertiary'
                   }
                 >
                   {extracted.knowledgeTitle
@@ -281,17 +281,17 @@ export function DailyReportModal({
             </div>
           </div>
 
-          <div className="pt-2 flex items-center justify-end gap-2.5 border-t border-slate-100">
+          <div className="pt-2 flex items-center justify-end gap-2.5 border-t border-separator-border">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer"
+              className="px-4 py-2 text-xs font-medium text-text-secondary bg-background-primary-default border border-border-button-default rounded-lg hover:bg-background-secondary-default cursor-pointer"
             >
               取消
             </button>
             <button
               type="submit"
-              className="px-4 py-2 text-xs font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors cursor-pointer"
+              className="px-4 py-2 text-xs font-medium text-text-white bg-accent-600 rounded-lg hover:bg-accent-700 transition-colors cursor-pointer"
             >
               提交日报
             </button>

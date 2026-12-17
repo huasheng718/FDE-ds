@@ -138,15 +138,15 @@ export const InspectorPanel = React.memo(function InspectorPanel({
     };
 
     return (
-      <aside className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col h-full">
-        <div className="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
+      <aside className="bg-background-primary-default border border-border-button-default rounded-xl p-4 flex flex-col h-full">
+        <div className="flex items-start justify-between gap-2 pb-3 border-b border-separator-border">
           <div className="min-w-0">
-            <h3 className="text-base font-semibold text-slate-900 flex items-center gap-2">
-              <Building2 className="w-4 h-4 text-cyan-700 shrink-0" />
+            <h3 className="text-base font-semibold text-text-primary flex items-center gap-2">
+              <Building2 className="w-4 h-4 text-status-cyan-text shrink-0" />
               <span>
                 {activeLayer.floorNumber}F · {activeLayer.name}
               </span>
-              <span className="text-xs font-mono-tabular text-cyan-700 font-semibold">
+              <span className="text-xs font-mono-tabular text-status-cyan-text font-semibold">
                 {activeLayer.items.length} / {totalTowerItems}
               </span>
             </h3>
@@ -155,7 +155,7 @@ export const InspectorPanel = React.memo(function InspectorPanel({
             type="button"
             onClick={() => onSelect(null)}
             aria-label="返回瓶颈总览"
-            className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-md transition-colors cursor-pointer shrink-0"
+            className="p-1.5 text-text-tertiary hover:text-text-secondary hover:bg-background-tertiary-default rounded-md transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -173,12 +173,12 @@ export const InspectorPanel = React.memo(function InspectorPanel({
                 onClick={() => onSelect({ type: 'knowledge-tower', layerId: layer.id })}
                 className={`flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-md border text-[11px] transition-colors cursor-pointer ${
                   active
-                    ? 'bg-slate-900 text-white border-slate-900'
+                    ? 'bg-accent-600 text-text-white border-accent-600'
                     : maint.needsMaintenance
                     ? maint.isLowStorage && !maint.isHighAccess
-                      ? 'bg-amber-50/70 text-slate-800 border-amber-300 hover:border-amber-500'
-                      : 'bg-cyan-50/70 text-slate-800 border-cyan-300 hover:border-cyan-500'
-                    : 'bg-slate-50/80 text-slate-700 border-slate-200 hover:border-cyan-400'
+                      ? 'bg-status-yellow-background/21 text-text-primary border-status-yellow-background hover:border-status-yellow-text'
+                      : 'bg-status-cyan-background/28 text-text-primary border-status-cyan-background hover:border-status-cyan-text'
+                    : 'bg-background-secondary-default/80 text-text-secondary border-border-button-default hover:border-status-cyan-text/70'
                 }`}
               >
                 <span className="flex items-center gap-1.5 min-w-0">
@@ -188,7 +188,7 @@ export const InspectorPanel = React.memo(function InspectorPanel({
                   />
                   <span
                     className={`font-mono-tabular text-[10px] shrink-0 ${
-                      active ? 'text-cyan-300' : 'text-slate-400'
+                      active ? 'text-accent-200' : 'text-text-tertiary'
                     }`}
                   >
                     {layer.floorNumber}F
@@ -200,16 +200,16 @@ export const InspectorPanel = React.memo(function InspectorPanel({
                     <span
                       className={
                         active
-                          ? 'text-amber-300'
+                          ? 'text-chart-8'
                           : maint.isLowStorage && !maint.isHighAccess
-                          ? 'text-amber-700 font-semibold'
-                          : 'text-cyan-700 font-semibold'
+                          ? 'text-status-yellow-text font-semibold'
+                          : 'text-status-cyan-text font-semibold'
                       }
                     >
                       {maint.shortTag}
                     </span>
                   )}
-                  <span className={active ? 'text-slate-300' : 'text-slate-500'}>
+                  <span className={active ? 'text-text-disabled' : 'text-text-tertiary'}>
                     {layer.items.length}
                   </span>
                 </span>
@@ -219,17 +219,17 @@ export const InspectorPanel = React.memo(function InspectorPanel({
         </div>
 
         {/* Active Layer Header + Add Button */}
-        <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
+        <div className="mt-3 pt-2.5 border-t border-separator-border flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-xs">
-            <span className="font-semibold text-slate-900">{activeLayer.name}</span>
-            <span className="text-[11px] font-mono-tabular text-slate-500">
+            <span className="font-semibold text-text-primary">{activeLayer.name}</span>
+            <span className="text-[11px] font-mono-tabular text-text-tertiary">
               {activeLayer.items.length}/{activeLayer.minTargetItems} 篇 · {activeLayer.accessFrequency}次/日
             </span>
           </div>
           <button
             type="button"
             onClick={() => setShowAddForm((v) => !v)}
-            className="flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium text-cyan-700 bg-cyan-50 hover:bg-cyan-100 border border-cyan-200 rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            className="flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium text-status-cyan-text bg-status-cyan-background/40 hover:bg-status-cyan-background/60 border border-status-cyan-background rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <Plus className="w-3 h-3" />
             <span>{showAddForm ? '收起' : '新增条目'}</span>
@@ -239,27 +239,27 @@ export const InspectorPanel = React.memo(function InspectorPanel({
         {showAddForm && (
           <form
             onSubmit={handleSubmitItem}
-            className="mt-2.5 p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-2 text-xs"
+            className="mt-2.5 p-2.5 rounded-lg bg-background-secondary-default border border-border-button-default space-y-2 text-xs"
           >
             <input
               type="text"
               value={newItemTitle}
               onChange={(e) => setNewItemTitle(e.target.value)}
               placeholder="标题"
-              className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-md text-xs focus:outline-none focus:border-cyan-600"
+              className="w-full px-2.5 py-1.5 bg-background-primary-default border border-border-button-hover rounded-md text-xs focus:outline-none focus:border-status-cyan-text"
             />
             <input
               type="text"
               value={newItemSummary}
               onChange={(e) => setNewItemSummary(e.target.value)}
               placeholder="说明（选填）"
-              className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-md text-xs focus:outline-none focus:border-cyan-600"
+              className="w-full px-2.5 py-1.5 bg-background-primary-default border border-border-button-hover rounded-md text-xs focus:outline-none focus:border-status-cyan-text"
             />
             <div className="flex items-center justify-between gap-2">
               <select
                 value={newItemAuthorId}
                 onChange={(e) => setNewItemAuthorId(e.target.value)}
-                className="px-2 py-1 text-[11px] bg-white border border-slate-300 rounded-md"
+                className="px-2 py-1 text-[11px] bg-background-primary-default border border-border-button-hover rounded-md"
               >
                 {memberMetrics.map((mm) => (
                   <option key={mm.member.id} value={mm.member.id}>
@@ -269,7 +269,7 @@ export const InspectorPanel = React.memo(function InspectorPanel({
               </select>
               <button
                 type="submit"
-                className="px-3 py-1 text-[11px] font-medium text-white bg-slate-900 hover:bg-cyan-700 rounded-md transition-colors cursor-pointer whitespace-nowrap"
+                className="px-3 py-1 text-[11px] font-medium text-text-white bg-accent-600 hover:bg-accent-700 rounded-md transition-colors cursor-pointer whitespace-nowrap"
               >
                 入塔沉淀
               </button>
@@ -287,15 +287,15 @@ export const InspectorPanel = React.memo(function InspectorPanel({
             return (
               <div
                 key={item.id}
-                className="p-2.5 rounded-lg border border-slate-200/90 bg-slate-50/50 text-xs"
+                className="p-2.5 rounded-lg border border-border-button-default/90 bg-background-secondary-default/50 text-xs"
               >
-                <div className="font-semibold text-slate-900 leading-snug">
+                <div className="font-semibold text-text-primary leading-snug">
                   {item.title}
                 </div>
-                <p className="mt-1 text-[11px] text-slate-600 leading-relaxed">
+                <p className="mt-1 text-[11px] text-text-secondary leading-relaxed">
                   {item.summary}
                 </p>
-                <div className="mt-2 flex items-center justify-between text-[11px] text-slate-500 font-mono-tabular">
+                <div className="mt-2 flex items-center justify-between text-[11px] text-text-tertiary font-mono-tabular">
                   <span>
                     {author?.member.name ?? '团队协同'}
                     {srcProject ? ` · ${srcProject.name}` : ''}
@@ -314,16 +314,16 @@ export const InspectorPanel = React.memo(function InspectorPanel({
   if (selected?.type === 'vacant-bp') {
     const vacantCount = vacantBpSlots.filter((s) => !s.coveredByMemberId).length;
     return (
-      <aside className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col h-full">
-        <div className="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
-          <h3 className="text-base font-semibold text-slate-900">
+      <aside className="bg-background-primary-default border border-border-button-default rounded-xl p-4 flex flex-col h-full">
+        <div className="flex items-start justify-between gap-2 pb-3 border-b border-separator-border">
+          <h3 className="text-base font-semibold text-text-primary">
             BP 待补位 ({vacantCount})
           </h3>
           <button
             type="button"
             onClick={() => onSelect(null)}
             aria-label="关闭详情"
-            className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-md transition-colors cursor-pointer shrink-0"
+            className="p-1.5 text-text-tertiary hover:text-text-secondary hover:bg-background-tertiary-default rounded-md transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -337,17 +337,17 @@ export const InspectorPanel = React.memo(function InspectorPanel({
                 key={slot.id}
                 className={`p-2.5 rounded-lg border text-xs transition-colors ${
                   isSlotFocused
-                    ? 'border-amber-600 bg-amber-50/80 ring-1 ring-amber-500/40'
+                    ? 'border-status-yellow-text bg-status-yellow-background/24 ring-1 ring-status-yellow-text/40'
                     : slot.coveredByMemberId
-                    ? 'border-emerald-200 bg-emerald-50/40'
-                    : 'border-amber-200/80 bg-amber-50/30'
+                    ? 'border-state-success-base bg-state-success-base/12'
+                    : 'border-status-yellow-background/80 bg-status-yellow-background/9'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-slate-900">{slot.department}</span>
+                  <span className="font-semibold text-text-primary">{slot.department}</span>
                   <span
                     className={`text-[11px] font-medium ${
-                      slot.coveredByMemberId ? 'text-emerald-700' : 'text-stone-500'
+                      slot.coveredByMemberId ? 'text-state-success-text' : 'text-stone-500'
                     }`}
                   >
                     {slot.coveredByMemberId ? '兼管中' : '停工中'}
@@ -360,7 +360,7 @@ export const InspectorPanel = React.memo(function InspectorPanel({
                     onChange={(e) =>
                       onAssignVacantBp(slot.id, e.target.value || undefined)
                     }
-                    className="w-full px-2 py-1 text-[11px] bg-white border border-slate-300 rounded-md"
+                    className="w-full px-2 py-1 text-[11px] bg-background-primary-default border border-border-button-hover rounded-md"
                   >
                     <option value="">未指派</option>
                     {memberMetrics.map((mm) => (
@@ -387,13 +387,13 @@ export const InspectorPanel = React.memo(function InspectorPanel({
     const projectReqs = requirements.filter((r) => r.projectId === selectedProject.id);
 
     return (
-      <aside className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col h-full">
-        <div className="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
+      <aside className="bg-background-primary-default border border-border-button-default rounded-xl p-4 flex flex-col h-full">
+        <div className="flex items-start justify-between gap-2 pb-3 border-b border-separator-border">
           <div className="min-w-0">
-            <h3 className="text-base font-semibold text-slate-900 truncate">
+            <h3 className="text-base font-semibold text-text-primary truncate">
               {selectedProject.name}
             </h3>
-            <div className="text-xs text-slate-500 mt-0.5 truncate">
+            <div className="text-xs text-text-tertiary mt-0.5 truncate">
               {selectedProject.client}
             </div>
           </div>
@@ -401,53 +401,53 @@ export const InspectorPanel = React.memo(function InspectorPanel({
             type="button"
             onClick={() => onSelect(null)}
             aria-label="返回瓶颈总览"
-            className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-md transition-colors cursor-pointer shrink-0"
+            className="p-1.5 text-text-tertiary hover:text-text-secondary hover:bg-background-tertiary-default rounded-md transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="mt-3 grid grid-cols-3 gap-2 text-center bg-slate-50 rounded-lg p-2.5 border border-slate-100">
+        <div className="mt-3 grid grid-cols-3 gap-2 text-center bg-background-secondary-default rounded-lg p-2.5 border border-separator-border">
           <div>
-            <div className="text-base font-bold font-mono-tabular text-slate-900">
+            <div className="text-base font-bold font-mono-tabular text-text-primary">
               {selectedProject.progress}%
             </div>
-            <div className="text-[11px] text-slate-500">矿脉掘进</div>
+            <div className="text-[11px] text-text-tertiary">矿脉掘进</div>
           </div>
           <div>
             <div
               className={`text-base font-bold font-mono-tabular ${
                 selectedProject.monthlyGoalPct >= selectedProject.monthlyGoalTarget
-                  ? 'text-emerald-700'
-                  : 'text-amber-600'
+                  ? 'text-state-success-text'
+                  : 'text-status-yellow-text'
               }`}
             >
               {selectedProject.monthlyGoalPct}%
             </div>
-            <div className="text-[11px] text-slate-500">
+            <div className="text-[11px] text-text-tertiary">
               本月目标 ({selectedProject.monthlyGoalTarget}%)
             </div>
           </div>
           <div>
-            <div className="text-base font-bold font-mono-tabular text-cyan-700">
+            <div className="text-base font-bold font-mono-tabular text-status-cyan-text">
               {selectedProject.knowledgeDocsCount} 篇
             </div>
-            <div className="text-[11px] text-slate-500">知识沉淀</div>
+            <div className="text-[11px] text-text-tertiary">知识沉淀</div>
           </div>
         </div>
 
         {/* Status & Blocker */}
         <div className="mt-3">
           <div className="flex items-center justify-between text-xs">
-            <span className="text-slate-500">矿区状态 · 剩余 SLA {selectedProject.slaDaysLeft} 天</span>
+            <span className="text-text-tertiary">矿区状态 · 剩余 SLA {selectedProject.slaDaysLeft} 天</span>
             <span className={`font-medium ${meta.textColor}`}>
               {selectedProject.stage} · {meta.label}
             </span>
           </div>
 
           {selectedProject.blockerSummary && (
-            <div className="mt-2.5 p-3 rounded-lg bg-red-50/80 border border-red-200 text-xs text-red-900">
-              <div className="flex items-center justify-between gap-2 font-semibold text-red-700">
+            <div className="mt-2.5 p-3 rounded-lg bg-background-tertiary-error/48 border border-border-error-default/50 text-xs text-text-destructive">
+              <div className="flex items-center justify-between gap-2 font-semibold text-text-destructive">
                 <span className="flex items-center gap-1.5">
                   <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                   矿区风险阻塞
@@ -455,46 +455,46 @@ export const InspectorPanel = React.memo(function InspectorPanel({
                 <button
                   type="button"
                   onClick={() => onResolveProjectBlocker(selectedProject.id)}
-                  className="text-[11px] font-medium text-red-700 underline hover:text-red-900 cursor-pointer whitespace-nowrap"
+                  className="text-[11px] font-medium text-text-destructive underline hover:text-text-destructive cursor-pointer whitespace-nowrap"
                 >
                   标记已化解
                 </button>
               </div>
-              <p className="mt-1 leading-relaxed text-red-800">{selectedProject.blockerSummary}</p>
+              <p className="mt-1 leading-relaxed text-text-destructive">{selectedProject.blockerSummary}</p>
             </div>
           )}
         </div>
 
         {/* Milestones */}
         <div className="mt-4">
-          <div className="text-xs font-semibold text-slate-900 mb-2">关键交付里程碑</div>
+          <div className="text-xs font-semibold text-text-primary mb-2">关键交付里程碑</div>
           <div className="space-y-1.5">
             {selectedProject.milestones.map((ms) => (
               <button
                 key={ms.id}
                 type="button"
                 onClick={() => onToggleMilestone(selectedProject.id, ms.id)}
-                className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg border border-slate-200/80 hover:bg-slate-50 text-left text-xs transition-colors cursor-pointer"
+                className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg border border-border-button-default/80 hover:bg-background-secondary-default text-left text-xs transition-colors cursor-pointer"
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <CheckCircle2
                     className={`w-3.5 h-3.5 shrink-0 ${
                       ms.done
-                        ? 'text-emerald-600'
+                        ? 'text-state-success-text'
                         : ms.blocked
-                        ? 'text-red-500'
-                        : 'text-slate-300'
+                        ? 'text-text-error-primary'
+                        : 'text-text-disabled'
                     }`}
                   />
                   <span
                     className={`truncate ${
-                      ms.done ? 'line-through text-slate-400' : 'text-slate-800 font-medium'
+                      ms.done ? 'line-through text-text-tertiary' : 'text-text-primary font-medium'
                     }`}
                   >
                     {ms.title}
                   </span>
                 </div>
-                <span className="font-mono-tabular text-[11px] text-slate-500 shrink-0">
+                <span className="font-mono-tabular text-[11px] text-text-tertiary shrink-0">
                   {ms.dueLabel}
                 </span>
               </button>
@@ -505,13 +505,13 @@ export const InspectorPanel = React.memo(function InspectorPanel({
         {/* Linked Raw Requirements */}
         {projectReqs.length > 0 && (
           <div className="mt-3">
-            <div className="flex items-center justify-between text-xs font-semibold text-slate-900 mb-1.5">
+            <div className="flex items-center justify-between text-xs font-semibold text-text-primary mb-1.5">
               <span>关联需求 ({projectReqs.length})</span>
               {onNavigateView && (
                 <button
                   type="button"
                   onClick={() => onNavigateView('requirements')}
-                  className="text-[11px] font-medium text-blue-600 hover:underline cursor-pointer"
+                  className="text-[11px] font-medium text-accent-600 hover:underline cursor-pointer"
                 >
                   需求池
                 </button>
@@ -521,13 +521,13 @@ export const InspectorPanel = React.memo(function InspectorPanel({
               {projectReqs.slice(0, 3).map((req) => (
                 <div
                   key={req.id}
-                  className="flex items-center justify-between gap-2 text-[11px] px-2.5 py-1.5 rounded bg-slate-50 border border-slate-200/80"
+                  className="flex items-center justify-between gap-2 text-[11px] px-2.5 py-1.5 rounded bg-background-secondary-default border border-border-button-default/80"
                 >
-                  <span className="truncate text-slate-800">
-                    <span className="font-mono-tabular text-slate-400 mr-1">{req.code}</span>
+                  <span className="truncate text-text-primary">
+                    <span className="font-mono-tabular text-text-tertiary mr-1">{req.code}</span>
                     {req.title}
                   </span>
-                  <span className="shrink-0 font-medium text-blue-700">
+                  <span className="shrink-0 font-medium text-accent-700">
                     {req.status === 'planned' ? '已排期' : req.status === 'triaging' ? '拆解中' : '新需求'}
                   </span>
                 </div>
@@ -539,15 +539,15 @@ export const InspectorPanel = React.memo(function InspectorPanel({
         {/* Knowledge Docs if any */}
         {projectKnowledge.length > 0 && (
           <div className="mt-3">
-            <div className="text-xs font-semibold text-slate-900 mb-1.5 flex items-center gap-1.5">
-              <BookOpen className="w-3.5 h-3.5 text-cyan-600" />
+            <div className="text-xs font-semibold text-text-primary mb-1.5 flex items-center gap-1.5">
+              <BookOpen className="w-3.5 h-3.5 text-status-cyan-text" />
               <span>日报沉淀知识晶石</span>
             </div>
             <div className="space-y-1">
               {projectKnowledge.map((kn) => (
                 <div
                   key={kn.id}
-                  className="text-[11px] px-2.5 py-1.5 rounded bg-cyan-50/60 border border-cyan-200/70 text-cyan-950 truncate"
+                  className="text-[11px] px-2.5 py-1.5 rounded bg-status-cyan-background/24 border border-status-cyan-background/70 text-status-cyan-text truncate"
                 >
                   {kn.title} · {kn.docType}
                 </div>
@@ -558,7 +558,7 @@ export const InspectorPanel = React.memo(function InspectorPanel({
 
         {/* Project Tasks & Quick Reassign */}
         <div className="mt-4 flex-1 min-h-0 flex flex-col">
-          <div className="text-xs font-semibold text-slate-900 mb-2">
+          <div className="text-xs font-semibold text-text-primary mb-2">
             驻区挖矿成员与任务 ({projectTasks.length})
           </div>
           <div className="space-y-2 overflow-y-auto pr-0.5">
@@ -567,11 +567,11 @@ export const InspectorPanel = React.memo(function InspectorPanel({
               return (
                 <div
                   key={task.id}
-                  className="p-2.5 rounded-lg border border-slate-200/90 bg-slate-50/50 text-xs"
+                  className="p-2.5 rounded-lg border border-border-button-default/90 bg-background-secondary-default/50 text-xs"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <span className="font-medium text-slate-900 leading-snug">{task.title}</span>
-                    <span className="font-mono-tabular text-slate-600 shrink-0">{task.hours}h</span>
+                    <span className="font-medium text-text-primary leading-snug">{task.title}</span>
+                    <span className="font-mono-tabular text-text-secondary shrink-0">{task.hours}h</span>
                   </div>
                   <div className="mt-2 flex items-center justify-between gap-2">
                     <button
@@ -579,10 +579,10 @@ export const InspectorPanel = React.memo(function InspectorPanel({
                       onClick={() =>
                         owner && onSelect({ type: 'member', id: owner.member.id })
                       }
-                      className="text-[11px] text-slate-600 hover:text-blue-600 cursor-pointer"
+                      className="text-[11px] text-text-secondary hover:text-accent-600 cursor-pointer"
                     >
-                      <span className="font-medium text-slate-900">{owner?.member.name}</span>
-                      <span className="font-mono-tabular text-slate-400 ml-1">
+                      <span className="font-medium text-text-primary">{owner?.member.name}</span>
+                      <span className="font-mono-tabular text-text-tertiary ml-1">
                         ({owner?.loadPct}%)
                       </span>
                     </button>
@@ -594,7 +594,7 @@ export const InspectorPanel = React.memo(function InspectorPanel({
                           reason: `跨区增援 ${selectedProject.name}`,
                         })
                       }
-                      className="flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-blue-600 hover:bg-blue-50 rounded transition-colors cursor-pointer whitespace-nowrap"
+                      className="flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-accent-600 hover:bg-accent-50 rounded transition-colors cursor-pointer whitespace-nowrap"
                     >
                       <ArrowRightLeft className="w-3 h-3" />
                       <span>跨区调度</span>
@@ -634,20 +634,20 @@ export const InspectorPanel = React.memo(function InspectorPanel({
       : null;
 
     return (
-      <aside className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col h-full">
-        <div className="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
+      <aside className="bg-background-primary-default border border-border-button-default rounded-xl p-4 flex flex-col h-full">
+        <div className="flex items-start justify-between gap-2 pb-3 border-b border-separator-border">
           <div className="flex items-center gap-3 min-w-0">
             <div className="shrink-0 bg-stone-100 rounded-lg p-1 border border-stone-200">
               <MoleCharacterSvg variant={member.moleVariant} status={status} size={44} />
             </div>
             <div className="min-w-0">
-              <h3 className="text-base font-semibold text-slate-900 flex items-center gap-2">
+              <h3 className="text-base font-semibold text-text-primary flex items-center gap-2">
                 <span>{member.name}</span>
                 <span className={`text-xs font-mono-tabular font-semibold ${meta.textColor}`}>
                   {loadPct}%
                 </span>
               </h3>
-              <div className="text-xs text-slate-500 truncate mt-0.5">
+              <div className="text-xs text-text-tertiary truncate mt-0.5">
                 {member.role} · {member.mode}
                 {dossier ? ` · ${dossier.currentRank.split('·')[0].trim()}` : ''}
               </div>
@@ -657,55 +657,55 @@ export const InspectorPanel = React.memo(function InspectorPanel({
             type="button"
             onClick={() => onSelect(null)}
             aria-label="关闭详情"
-            className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-md transition-colors cursor-pointer shrink-0"
+            className="p-1.5 text-text-tertiary hover:text-text-secondary hover:bg-background-tertiary-default rounded-md transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Cross-Module Member Snapshot: Crystals / OKR / Performance */}
-        <div className="mt-3 grid grid-cols-3 gap-2 text-center bg-slate-50 rounded-lg p-2 border border-slate-100 font-mono-tabular">
+        <div className="mt-3 grid grid-cols-3 gap-2 text-center bg-background-secondary-default rounded-lg p-2 border border-separator-border font-mono-tabular">
           <div>
-            <div className="text-sm font-bold text-cyan-700">{crystalCount}</div>
-            <div className="text-[11px] text-slate-500">累计晶石</div>
+            <div className="text-sm font-bold text-status-cyan-text">{crystalCount}</div>
+            <div className="text-[11px] text-text-tertiary">累计晶石</div>
           </div>
           <div>
-            <div className="text-sm font-bold text-blue-600">
+            <div className="text-sm font-bold text-accent-600">
               {memberOkrs.length > 0 ? `${memberOkrs[0].progressPct}%` : '--'}
             </div>
-            <div className="text-[11px] text-slate-500">
+            <div className="text-[11px] text-text-tertiary">
               {probationPlan ? probationPlan.stageLabel : '个人 OKR'}
             </div>
           </div>
           <div>
-            <div className={`text-sm font-bold ${latestPerfCalc?.gradeColor ?? 'text-slate-700'}`}>
+            <div className={`text-sm font-bold ${latestPerfCalc?.gradeColor ?? 'text-text-secondary'}`}>
               {latestPerfCalc ? `${latestPerfCalc.weightedTotal} (${latestPerfCalc.grade})` : '--'}
             </div>
-            <div className="text-[11px] text-slate-500">月度绩效</div>
+            <div className="text-[11px] text-text-tertiary">月度绩效</div>
           </div>
         </div>
 
         {/* Capacity Summary */}
-        <div className="mt-2.5 p-3 rounded-lg bg-slate-50 border border-slate-100">
+        <div className="mt-2.5 p-3 rounded-lg bg-background-secondary-default border border-separator-border">
           <div className="flex items-center justify-between text-xs">
-            <span className="text-slate-600">本周工时</span>
-            <span className="font-mono-tabular font-semibold text-slate-900">
+            <span className="text-text-secondary">本周工时</span>
+            <span className="font-mono-tabular font-semibold text-text-primary">
               {assignedHours}h / {member.capacityHours}h
             </span>
           </div>
-          <div className="mt-2 h-2 w-full bg-slate-200 rounded-sm overflow-hidden">
+          <div className="mt-2 h-2 w-full bg-background-secondary-hover rounded-sm overflow-hidden">
             <div
               className={`h-full transition-all duration-300 ${
                 loadPct > 100
-                  ? 'bg-red-600'
+                  ? 'bg-text-error-primary'
                   : loadPct >= 88
-                  ? 'bg-amber-500'
-                  : 'bg-emerald-600'
+                  ? 'bg-status-yellow-text'
+                  : 'bg-state-success-text'
               }`}
               style={{ width: `${Math.min(100, loadPct)}%` }}
             />
           </div>
-          <div className="mt-1.5 flex items-center justify-between text-[11px] text-slate-500 font-mono-tabular">
+          <div className="mt-1.5 flex items-center justify-between text-[11px] text-text-tertiary font-mono-tabular">
             <span>
               {loadPct > 100
                 ? `超载 +${assignedHours - member.capacityHours}h`
@@ -718,15 +718,15 @@ export const InspectorPanel = React.memo(function InspectorPanel({
         {/* Daily Report Todos from this Mole */}
         {memberTodos.length > 0 && (
           <div className="mt-3">
-            <div className="text-xs font-semibold text-slate-900 mb-1.5">
+            <div className="text-xs font-semibold text-text-primary mb-1.5">
               今日日报待办抽取 ({memberTodos.filter((t) => !t.done).length} 未完)
             </div>
             <div className="space-y-1">
               {memberTodos.slice(0, 3).map((td) => (
                 <div
                   key={td.id}
-                  className={`text-[11px] px-2.5 py-1.5 rounded border border-slate-200/80 ${
-                    td.done ? 'text-slate-400 line-through bg-slate-50' : 'text-slate-700 bg-white'
+                  className={`text-[11px] px-2.5 py-1.5 rounded border border-border-button-default/80 ${
+                    td.done ? 'text-text-tertiary line-through bg-background-secondary-default' : 'text-text-secondary bg-background-primary-default'
                   }`}
                 >
                   {td.text}
@@ -738,7 +738,7 @@ export const InspectorPanel = React.memo(function InspectorPanel({
 
         {/* Member Tasks */}
         <div className="mt-4 flex-1 min-h-0 flex flex-col">
-          <div className="text-xs font-semibold text-slate-900 mb-2">当前作业矿箱队列</div>
+          <div className="text-xs font-semibold text-text-primary mb-2">当前作业矿箱队列</div>
           <div className="space-y-2 overflow-y-auto pr-0.5">
             {mTasks.map((task) => {
               const proj = projects.find((p) => p.id === task.projectId);
@@ -747,21 +747,21 @@ export const InspectorPanel = React.memo(function InspectorPanel({
                   key={task.id}
                   className={`p-2.5 rounded-lg border text-xs ${
                     task.isBottleneck
-                      ? 'border-red-200 bg-red-50/40'
-                      : 'border-slate-200/90 bg-white'
+                      ? 'border-border-error-default/50 bg-background-tertiary-error/24'
+                      : 'border-border-button-default/90 bg-background-primary-default'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <span className="font-medium text-slate-900 leading-snug">{task.title}</span>
-                    <span className="font-mono-tabular font-semibold text-slate-700 shrink-0">
+                    <span className="font-medium text-text-primary leading-snug">{task.title}</span>
+                    <span className="font-mono-tabular font-semibold text-text-secondary shrink-0">
                       {task.hours}h
                     </span>
                   </div>
-                  <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-slate-500">
+                  <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-text-tertiary">
                     <button
                       type="button"
                       onClick={() => proj && onSelect({ type: 'project', id: proj.id })}
-                      className="hover:text-blue-600 truncate cursor-pointer"
+                      className="hover:text-accent-600 truncate cursor-pointer"
                     >
                       {proj?.zoneName} · {proj?.name}
                     </button>
@@ -777,7 +777,7 @@ export const InspectorPanel = React.memo(function InspectorPanel({
                               : `跨区均衡小鼹鼠负荷`,
                         })
                       }
-                      className="flex items-center gap-1 px-2 py-1 font-medium text-blue-600 hover:bg-blue-50 rounded transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+                      className="flex items-center gap-1 px-2 py-1 font-medium text-accent-600 hover:bg-accent-50 rounded transition-colors cursor-pointer shrink-0 whitespace-nowrap"
                     >
                       <ArrowRightLeft className="w-3 h-3" />
                       <span>跨区转派</span>
@@ -790,25 +790,25 @@ export const InspectorPanel = React.memo(function InspectorPanel({
         </div>
 
         {onNavigateView && (
-          <div className="mt-3 pt-2.5 border-t border-slate-100 grid grid-cols-3 gap-1.5 text-[11px]">
+          <div className="mt-3 pt-2.5 border-t border-separator-border grid grid-cols-3 gap-1.5 text-[11px]">
             <button
               type="button"
               onClick={() => onNavigateView('members')}
-              className="py-1.5 px-2 rounded-md bg-slate-50 hover:bg-slate-100 text-slate-700 font-medium cursor-pointer whitespace-nowrap"
+              className="py-1.5 px-2 rounded-md bg-background-secondary-default hover:bg-background-tertiary-default text-text-secondary font-medium cursor-pointer whitespace-nowrap"
             >
               一人一档
             </button>
             <button
               type="button"
               onClick={() => onNavigateView('goals')}
-              className="py-1.5 px-2 rounded-md bg-slate-50 hover:bg-slate-100 text-slate-700 font-medium cursor-pointer whitespace-nowrap"
+              className="py-1.5 px-2 rounded-md bg-background-secondary-default hover:bg-background-tertiary-default text-text-secondary font-medium cursor-pointer whitespace-nowrap"
             >
               OKR 拆解
             </button>
             <button
               type="button"
               onClick={() => onNavigateView('performance')}
-              className="py-1.5 px-2 rounded-md bg-slate-50 hover:bg-slate-100 text-slate-700 font-medium cursor-pointer whitespace-nowrap"
+              className="py-1.5 px-2 rounded-md bg-background-secondary-default hover:bg-background-tertiary-default text-text-secondary font-medium cursor-pointer whitespace-nowrap"
             >
               月度绩效
             </button>
@@ -848,10 +848,10 @@ export const InspectorPanel = React.memo(function InspectorPanel({
         : `超载成员 ${overloadedCount} 人 · 可用余量 ${totalFreeHours}h`;
 
     return (
-      <aside className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col h-full">
-        <div className="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
+      <aside className="bg-background-primary-default border border-border-button-default rounded-xl p-4 flex flex-col h-full">
+        <div className="flex items-start justify-between gap-2 pb-3 border-b border-separator-border">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="shrink-0 bg-slate-100 rounded-lg p-1 border border-slate-200">
+            <div className="shrink-0 bg-background-tertiary-default rounded-lg p-1 border border-border-button-default">
               <AgentBeeSvg
                 variant={selectedAgent.variant}
                 status={selectedAgent.status}
@@ -860,13 +860,13 @@ export const InspectorPanel = React.memo(function InspectorPanel({
               />
             </div>
             <div className="min-w-0">
-              <h3 className="text-base font-semibold text-slate-900 flex items-center gap-2">
+              <h3 className="text-base font-semibold text-text-primary flex items-center gap-2">
                 <span>{selectedAgent.name}</span>
                 <span className={`text-xs font-medium ${statusMeta.textColor}`}>
                   {statusMeta.label}
                 </span>
               </h3>
-              <div className="text-xs text-slate-500 truncate mt-0.5 font-mono-tabular">
+              <div className="text-xs text-text-tertiary truncate mt-0.5 font-mono-tabular">
                 {selectedAgent.role} · {selectedAgent.code}
               </div>
             </div>
@@ -875,44 +875,44 @@ export const InspectorPanel = React.memo(function InspectorPanel({
             type="button"
             onClick={() => onSelect(null)}
             aria-label="关闭详情"
-            className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-md transition-colors cursor-pointer shrink-0"
+            className="p-1.5 text-text-tertiary hover:text-text-secondary hover:bg-background-tertiary-default rounded-md transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Agent Metrics */}
-        <div className="mt-3 grid grid-cols-3 gap-2 text-center bg-slate-50 rounded-lg p-2.5 border border-slate-100 font-mono-tabular">
+        <div className="mt-3 grid grid-cols-3 gap-2 text-center bg-background-secondary-default rounded-lg p-2.5 border border-separator-border font-mono-tabular">
           <div>
-            <div className="text-base font-bold text-slate-900">
+            <div className="text-base font-bold text-text-primary">
               {selectedAgent.tasksCompletedToday}
             </div>
-            <div className="text-[11px] text-slate-500">今日处理</div>
+            <div className="text-[11px] text-text-tertiary">今日处理</div>
           </div>
           <div>
-            <div className="text-base font-bold text-slate-900">
+            <div className="text-base font-bold text-text-primary">
               {selectedAgent.pendingQueue}
             </div>
-            <div className="text-[11px] text-slate-500">待处理队列</div>
+            <div className="text-[11px] text-text-tertiary">待处理队列</div>
           </div>
           <div>
-            <div className="text-base font-bold text-cyan-700">
+            <div className="text-base font-bold text-status-cyan-text">
               {selectedAgent.avgLatencySec}s
             </div>
-            <div className="text-[11px] text-slate-500">均值耗时</div>
+            <div className="text-[11px] text-text-tertiary">均值耗时</div>
           </div>
         </div>
 
         {/* Live Duty & Sync */}
-        <div className="mt-3 p-3 rounded-lg border border-slate-200/80 bg-slate-50/50 space-y-1.5 text-xs">
-          <div className="flex items-center justify-between text-[11px] text-slate-500 font-mono-tabular">
+        <div className="mt-3 p-3 rounded-lg border border-border-button-default/80 bg-background-secondary-default/50 space-y-1.5 text-xs">
+          <div className="flex items-center justify-between text-[11px] text-text-tertiary font-mono-tabular">
             <span>最近同步 {selectedAgent.lastSyncTime}</span>
             <span>准确率 {selectedAgent.efficiencyPct}%</span>
           </div>
-          <div className="font-medium text-slate-900 leading-relaxed">
+          <div className="font-medium text-text-primary leading-relaxed">
             {selectedAgent.currentJob}
           </div>
-          <div className="text-[11px] font-mono-tabular text-slate-600">
+          <div className="text-[11px] font-mono-tabular text-text-secondary">
             {liveWorkLine}
           </div>
         </div>
@@ -922,7 +922,7 @@ export const InspectorPanel = React.memo(function InspectorPanel({
           <button
             type="button"
             onClick={() => onRunAiAgentCycle(selectedAgent.id)}
-            className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-slate-900 hover:bg-blue-600 rounded-lg transition-colors cursor-pointer"
+            className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-text-white bg-accent-600 hover:bg-accent-700 rounded-lg transition-colors cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span>立即巡检一次</span>
@@ -930,16 +930,16 @@ export const InspectorPanel = React.memo(function InspectorPanel({
           <button
             type="button"
             onClick={() => onToggleAiAgentStatus(selectedAgent.id)}
-            className="flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer"
+            className="flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-text-secondary bg-background-tertiary-default hover:bg-background-secondary-hover rounded-lg transition-colors cursor-pointer"
           >
             {isPaused ? (
               <>
-                <Play className="w-3.5 h-3.5 text-emerald-600" />
+                <Play className="w-3.5 h-3.5 text-state-success-text" />
                 <span>恢复运行</span>
               </>
             ) : (
               <>
-                <Pause className="w-3.5 h-3.5 text-slate-600" />
+                <Pause className="w-3.5 h-3.5 text-text-secondary" />
                 <span>暂停</span>
               </>
             )}
@@ -952,14 +952,14 @@ export const InspectorPanel = React.memo(function InspectorPanel({
           const latestReport = agentReports[0];
           if (!latestReport) return null;
           return (
-            <div className="mt-3 p-2.5 rounded-lg border border-indigo-200/80 bg-indigo-50/40 text-xs space-y-1">
-              <div className="flex items-center justify-between text-[11px] text-indigo-800 font-mono-tabular">
+            <div className="mt-3 p-2.5 rounded-lg border border-status-purple-background/80 bg-status-purple-background/16 text-xs space-y-1">
+              <div className="flex items-center justify-between text-[11px] text-status-purple-text font-mono-tabular">
                 <span className="font-semibold">最新述职日报 ({agentReports.length} 份)</span>
                 <span>
                   {latestReport.date} {latestReport.time}
                 </span>
               </div>
-              <p className="text-[11px] text-slate-700 leading-relaxed line-clamp-2">
+              <p className="text-[11px] text-text-secondary leading-relaxed line-clamp-2">
                 {latestReport.summary}
               </p>
             </div>
@@ -968,14 +968,14 @@ export const InspectorPanel = React.memo(function InspectorPanel({
 
         {/* Recent Outputs */}
         <div className="mt-4 flex-1 min-h-0 flex flex-col">
-          <div className="text-xs font-semibold text-slate-900 mb-2">
+          <div className="text-xs font-semibold text-text-primary mb-2">
             近期执行产出 ({selectedAgent.recentOutputs.length})
           </div>
           <div className="space-y-1.5 overflow-y-auto pr-0.5">
             {selectedAgent.recentOutputs.map((output, idx) => (
               <div
                 key={`${selectedAgent.id}-out-${idx}`}
-                className="p-2.5 rounded-lg border border-slate-200/80 bg-white text-xs text-slate-700 leading-relaxed"
+                className="p-2.5 rounded-lg border border-border-button-default/80 bg-background-primary-default text-xs text-text-secondary leading-relaxed"
               >
                 {output}
               </div>
@@ -984,8 +984,8 @@ export const InspectorPanel = React.memo(function InspectorPanel({
         </div>
 
         {/* Linked Targets */}
-        <div className="mt-3 pt-3 border-t border-slate-100">
-          <div className="text-xs font-semibold text-slate-900 mb-1.5">协同关联对象</div>
+        <div className="mt-3 pt-3 border-t border-separator-border">
+          <div className="text-xs font-semibold text-text-primary mb-1.5">协同关联对象</div>
           <div className="flex flex-wrap gap-1.5">
             {selectedAgent.linkedEntityType === 'knowledge-tower'
               ? selectedAgent.linkedEntityIds.map((layerId) => {
@@ -998,7 +998,7 @@ export const InspectorPanel = React.memo(function InspectorPanel({
                       onClick={() =>
                         onSelect({ type: 'knowledge-tower', layerId: layer.id })
                       }
-                      className="px-2 py-1 text-[11px] font-medium text-cyan-800 bg-cyan-50 hover:bg-cyan-100 border border-cyan-200 rounded-md cursor-pointer"
+                      className="px-2 py-1 text-[11px] font-medium text-status-cyan-text bg-status-cyan-background/40 hover:bg-status-cyan-background/60 border border-status-cyan-background rounded-md cursor-pointer"
                     >
                       {layer.floorNumber}F {layer.name}
                     </button>
@@ -1013,7 +1013,7 @@ export const InspectorPanel = React.memo(function InspectorPanel({
                       key={proj.id}
                       type="button"
                       onClick={() => onSelect({ type: 'project', id: proj.id })}
-                      className="px-2 py-1 text-[11px] font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-md cursor-pointer"
+                      className="px-2 py-1 text-[11px] font-medium text-text-secondary bg-background-secondary-default hover:bg-background-tertiary-default border border-border-button-default rounded-md cursor-pointer"
                     >
                       {proj.name}
                     </button>
@@ -1027,7 +1027,7 @@ export const InspectorPanel = React.memo(function InspectorPanel({
                       key={mm.member.id}
                       type="button"
                       onClick={() => onSelect({ type: 'member', id: mm.member.id })}
-                      className="px-2 py-1 text-[11px] font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-md cursor-pointer"
+                      className="px-2 py-1 text-[11px] font-medium text-text-secondary bg-background-secondary-default hover:bg-background-tertiary-default border border-border-button-default rounded-md cursor-pointer"
                     >
                       {mm.member.name} ({mm.loadPct}%)
                     </button>
@@ -1041,19 +1041,19 @@ export const InspectorPanel = React.memo(function InspectorPanel({
 
   // Default Overview: Bottleneck Radar + Available Moles + AI Agents
   return (
-    <aside className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col h-full">
-      <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
-        <h3 className="text-sm font-semibold text-slate-900">瓶颈与调度</h3>
-        <span className="text-xs font-mono-tabular font-semibold text-red-600">
+    <aside className="bg-background-primary-default border border-border-button-default rounded-xl p-4 flex flex-col h-full">
+      <div className="flex items-center justify-between gap-2 pb-3 border-b border-separator-border">
+        <h3 className="text-sm font-semibold text-text-primary">瓶颈与调度</h3>
+        <span className="text-xs font-mono-tabular font-semibold text-text-error-primary">
           {bottlenecks.filter((b) => b.severity === 'critical').length} 高危
         </span>
       </div>
 
       <div className="mt-3 space-y-2.5 flex-1 overflow-y-auto pr-0.5">
         {bottlenecks.length === 0 ? (
-          <div className="py-10 text-center text-xs text-slate-500 border border-dashed border-slate-200 rounded-lg">
-            <CheckCircle2 className="w-6 h-6 text-emerald-600 mx-auto mb-2" />
-            <div className="font-medium text-slate-800">各矿区运行均衡</div>
+          <div className="py-10 text-center text-xs text-text-tertiary border border-dashed border-border-button-default rounded-lg">
+            <CheckCircle2 className="w-6 h-6 text-state-success-text mx-auto mb-2" />
+            <div className="font-medium text-text-primary">各矿区运行均衡</div>
             <div className="mt-1">暂无超载小鼹鼠或矿道塌方阻塞</div>
           </div>
         ) : (
@@ -1064,30 +1064,30 @@ export const InspectorPanel = React.memo(function InspectorPanel({
                 key={alert.id}
                 className={`p-3 rounded-lg border transition-colors ${
                   isCritical
-                    ? 'border-red-200 bg-red-50/45'
-                    : 'border-amber-200 bg-amber-50/40'
+                    ? 'border-border-error-default/50 bg-background-tertiary-error/27'
+                    : 'border-status-yellow-background bg-status-yellow-background/12'
                 }`}
               >
                 <div className="min-w-0">
                   <div
                     className={`text-xs font-semibold ${
-                      isCritical ? 'text-red-700' : 'text-amber-700'
+                      isCritical ? 'text-text-destructive' : 'text-status-yellow-text'
                     }`}
                   >
                     {alert.title}
                   </div>
-                  <p className="mt-1 text-[11px] text-slate-600 leading-relaxed">
+                  <p className="mt-1 text-[11px] text-text-secondary leading-relaxed">
                     {alert.detail}
                   </p>
                 </div>
 
-                <div className="mt-2.5 flex items-center justify-between gap-2 pt-2 border-t border-slate-200/60">
+                <div className="mt-2.5 flex items-center justify-between gap-2 pt-2 border-t border-border-button-default/60">
                   <button
                     type="button"
                     onClick={() =>
                       onSelect({ type: alert.entityType, id: alert.entityId })
                     }
-                    className="flex items-center gap-1 text-[11px] font-medium text-slate-700 hover:text-blue-600 cursor-pointer whitespace-nowrap"
+                    className="flex items-center gap-1 text-[11px] font-medium text-text-secondary hover:text-accent-600 cursor-pointer whitespace-nowrap"
                   >
                     <Crosshair className="w-3.5 h-3.5" />
                     <span>矿场定位</span>
@@ -1103,7 +1103,7 @@ export const InspectorPanel = React.memo(function InspectorPanel({
                           reason: `${alert.title} — 跨区调度 ${alert.suggestedTargetMember!.member.name} 支援`,
                         })
                       }
-                      className="flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium text-white bg-slate-900 hover:bg-blue-600 rounded-md transition-colors cursor-pointer whitespace-nowrap"
+                      className="flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium text-text-white bg-accent-600 hover:bg-accent-700 rounded-md transition-colors cursor-pointer whitespace-nowrap"
                     >
                       <ArrowRightLeft className="w-3 h-3" />
                       <span>
@@ -1119,13 +1119,13 @@ export const InspectorPanel = React.memo(function InspectorPanel({
       </div>
 
       {/* Spare Pool */}
-      <div className="mt-4 pt-3 border-t border-slate-100">
+      <div className="mt-4 pt-3 border-t border-separator-border">
         <div className="flex items-center justify-between text-xs mb-2">
-          <span className="font-semibold text-slate-900 flex items-center gap-1.5">
-            <Clock className="w-3.5 h-3.5 text-emerald-600" />
+          <span className="font-semibold text-text-primary flex items-center gap-1.5">
+            <Clock className="w-3.5 h-3.5 text-state-success-text" />
             可支援成员
           </span>
-          <span className="text-[11px] text-slate-500 font-mono-tabular">
+          <span className="text-[11px] text-text-tertiary font-mono-tabular">
             {availableMembers.length}
           </span>
         </div>
@@ -1135,9 +1135,9 @@ export const InspectorPanel = React.memo(function InspectorPanel({
               key={mm.member.id}
               type="button"
               onClick={() => onSelect({ type: 'member', id: mm.member.id })}
-              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md bg-slate-50 hover:bg-slate-100 text-xs transition-colors cursor-pointer"
+              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md bg-background-secondary-default hover:bg-background-tertiary-default text-xs transition-colors cursor-pointer"
             >
-              <span className="flex items-center gap-2 text-slate-800 font-medium">
+              <span className="flex items-center gap-2 text-text-primary font-medium">
                 <MoleCharacterSvg
                   variant={mm.member.moleVariant}
                   status={mm.status}
@@ -1146,7 +1146,7 @@ export const InspectorPanel = React.memo(function InspectorPanel({
                 />
                 <span>{mm.member.name}</span>
               </span>
-              <span className="font-mono-tabular text-emerald-700 font-medium">
+              <span className="font-mono-tabular text-state-success-text font-medium">
                 +{mm.freeHours}h ({mm.loadPct}%)
               </span>
             </button>
@@ -1155,10 +1155,10 @@ export const InspectorPanel = React.memo(function InspectorPanel({
       </div>
 
       {/* AI Agent Team */}
-      <div className="mt-4 pt-3 border-t border-slate-100">
+      <div className="mt-4 pt-3 border-t border-separator-border">
         <div className="flex items-center justify-between text-xs mb-2">
-          <span className="font-semibold text-slate-900">AI Agent 协同</span>
-          <span className="text-[11px] text-slate-500 font-mono-tabular">
+          <span className="font-semibold text-text-primary">AI Agent 协同</span>
+          <span className="text-[11px] text-text-tertiary font-mono-tabular">
             {aiAgents.filter((a) => a.status !== 'paused').length} / {aiAgents.length}
           </span>
         </div>
@@ -1170,9 +1170,9 @@ export const InspectorPanel = React.memo(function InspectorPanel({
                 key={agent.id}
                 type="button"
                 onClick={() => onSelect({ type: 'agent', id: agent.id })}
-                className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md bg-slate-50 hover:bg-slate-100 text-xs transition-colors cursor-pointer"
+                className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md bg-background-secondary-default hover:bg-background-tertiary-default text-xs transition-colors cursor-pointer"
               >
-                <span className="flex items-center gap-2 min-w-0 text-slate-800">
+                <span className="flex items-center gap-2 min-w-0 text-text-primary">
                   <AgentBeeSvg
                     variant={agent.variant}
                     status={agent.status}
@@ -1180,7 +1180,7 @@ export const InspectorPanel = React.memo(function InspectorPanel({
                     animated={false}
                   />
                   <span className="font-medium shrink-0">{agent.name}</span>
-                  <span className="text-[11px] text-slate-500 truncate">
+                  <span className="text-[11px] text-text-tertiary truncate">
                     {agent.role.replace(' Agent', '')}
                   </span>
                 </span>
@@ -1195,36 +1195,36 @@ export const InspectorPanel = React.memo(function InspectorPanel({
 
       {/* Cross-Module Quick Jumps */}
       {onNavigateView && (
-        <div className="mt-4 pt-3 border-t border-slate-100 grid grid-cols-3 gap-1.5 text-[11px] font-mono-tabular">
+        <div className="mt-4 pt-3 border-t border-separator-border grid grid-cols-3 gap-1.5 text-[11px] font-mono-tabular">
           <button
             type="button"
             onClick={() => onNavigateView('requirements')}
-            className="p-2 rounded-md bg-slate-50 hover:bg-slate-100 text-left cursor-pointer"
+            className="p-2 rounded-md bg-background-secondary-default hover:bg-background-tertiary-default text-left cursor-pointer"
           >
-            <div className="font-semibold text-amber-700">
+            <div className="font-semibold text-status-yellow-text">
               {requirements.filter((r) => r.status === 'new' || r.status === 'triaging').length}
             </div>
-            <div className="text-slate-600">待排需求</div>
+            <div className="text-text-secondary">待排需求</div>
           </button>
           <button
             type="button"
             onClick={() => onNavigateView('issue')}
-            className="p-2 rounded-md bg-slate-50 hover:bg-slate-100 text-left cursor-pointer"
+            className="p-2 rounded-md bg-background-secondary-default hover:bg-background-tertiary-default text-left cursor-pointer"
           >
-            <div className="font-semibold text-indigo-700">
+            <div className="font-semibold text-status-purple-text">
               {issues.filter((i) => i.status !== 'merged' && i.status !== 'closed').length}
             </div>
-            <div className="text-slate-600">待审 Issue</div>
+            <div className="text-text-secondary">待审 Issue</div>
           </button>
           <button
             type="button"
             onClick={() => onNavigateView('performance')}
-            className="p-2 rounded-md bg-slate-50 hover:bg-slate-100 text-left cursor-pointer"
+            className="p-2 rounded-md bg-background-secondary-default hover:bg-background-tertiary-default text-left cursor-pointer"
           >
-            <div className="font-semibold text-blue-700">
+            <div className="font-semibold text-accent-700">
               {performanceRecords.filter((r) => r.month === '2026-12' && r.status !== 'finalized').length}
             </div>
-            <div className="text-slate-600">待定档绩效</div>
+            <div className="text-text-secondary">待定档绩效</div>
           </button>
         </div>
       )}

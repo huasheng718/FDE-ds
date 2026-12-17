@@ -72,20 +72,20 @@ const LEVEL_META: Record<
 > = {
   center: {
     label: '中心 OKR · 年度',
-    borderClass: 'border-slate-900',
-    headerBg: 'bg-slate-900 text-white',
+    borderClass: 'border-accent-900',
+    headerBg: 'bg-accent-950 text-text-white',
     accentColor: '#0f172a',
   },
   department: {
     label: '部门 OKR · 12月',
-    borderClass: 'border-slate-200 border-t-2 border-t-blue-600',
-    headerBg: 'bg-slate-50/80 text-slate-900',
+    borderClass: 'border-border-button-default border-t-2 border-t-accent-600',
+    headerBg: 'bg-background-secondary-default/80 text-text-primary',
     accentColor: '#2563eb',
   },
   personal: {
     label: '个人 OKR · 12月',
-    borderClass: 'border-slate-200 border-t-2 border-t-cyan-600',
-    headerBg: 'bg-slate-50/80 text-slate-900',
+    borderClass: 'border-border-button-default border-t-2 border-t-status-cyan-text',
+    headerBg: 'bg-background-secondary-default/80 text-text-primary',
     accentColor: '#0891b2',
   },
 };
@@ -131,7 +131,7 @@ function ProgressRing({
         fill="none"
         stroke="currentColor"
         strokeWidth={strokeWidth}
-        className={dark ? 'text-slate-700' : 'text-slate-200/90'}
+        className={dark ? 'text-border-button-active' : 'text-border-button-default'}
       />
       <circle
         cx={size / 2}
@@ -1075,31 +1075,31 @@ export function OkrCanvasView({
       data-autofit={autoFitEnabled ? 'true' : 'false'}
     >
       {/* Canvas Control Bar */}
-      <div className="bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+      <div className="bg-background-primary-default border border-border-button-default rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex items-center gap-2 text-xs font-mono-tabular text-slate-600">
+          <div className="flex items-center gap-2 text-xs font-mono-tabular text-text-secondary">
             <span>
-              中心 <strong className="text-slate-900">{tierCounts.center}</strong>
+              中心 <strong className="text-text-primary">{tierCounts.center}</strong>
             </span>
-            <span className="text-slate-300" aria-hidden="true">
+            <span className="text-text-disabled" aria-hidden="true">
               ·
             </span>
             <span>
-              部门 <strong className="text-blue-700">{tierCounts.department}</strong>
+              部门 <strong className="text-accent-700">{tierCounts.department}</strong>
             </span>
-            <span className="text-slate-300" aria-hidden="true">
+            <span className="text-text-disabled" aria-hidden="true">
               ·
             </span>
             <span>
-              个人 <strong className="text-cyan-700">{tierCounts.personal}</strong>
+              个人 <strong className="text-status-cyan-text">{tierCounts.personal}</strong>
             </span>
           </div>
 
-          <div className="h-4 w-px bg-slate-200 hidden sm:block" />
+          <div className="h-4 w-px bg-background-secondary-hover hidden sm:block" />
 
           {/* 12-Month Segmented Switcher */}
           <div
-            className="flex flex-wrap items-center gap-0.5 p-0.5 bg-slate-100 rounded-lg"
+            className="flex flex-wrap items-center gap-0.5 p-0.5 bg-background-tertiary-default rounded-lg"
             role="group"
             aria-label="12个月 KPI 周期筛选"
           >
@@ -1108,8 +1108,8 @@ export function OkrCanvasView({
               onClick={() => setActiveMonth('all')}
               className={`px-2 py-1 text-[11px] font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
                 activeMonth === 'all'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-background-primary-default text-text-primary shadow-xs'
+                  : 'text-text-secondary hover:text-text-primary'
               }`}
             >
               全年
@@ -1122,8 +1122,8 @@ export function OkrCanvasView({
                 onClick={() => setActiveMonth(m)}
                 className={`px-1.5 py-1 text-[11px] font-mono-tabular rounded-md transition-colors cursor-pointer whitespace-nowrap ${
                   activeMonth === m
-                    ? 'bg-blue-600 text-white font-semibold shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+                    ? 'bg-accent-600 text-text-white font-semibold shadow-xs'
+                    : 'text-text-secondary hover:text-text-primary hover:bg-background-primary-default/60'
                 }`}
               >
                 {m}月
@@ -1140,7 +1140,7 @@ export function OkrCanvasView({
               setOwnerFilter(e.target.value);
               setAutoFitEnabled(true);
             }}
-            className="px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg text-slate-700"
+            className="px-2.5 py-1.5 text-xs bg-background-primary-default border border-border-button-default rounded-lg text-text-secondary"
           >
             <option value="ALL">全部成员链路</option>
             {members.map((m) => (
@@ -1150,7 +1150,7 @@ export function OkrCanvasView({
             ))}
           </select>
 
-          <div className="flex items-center border border-slate-200 rounded-lg overflow-hidden bg-white text-xs">
+          <div className="flex items-center border border-border-button-default rounded-lg overflow-hidden bg-background-primary-default text-xs">
             <button
               type="button"
               aria-label="缩小画布"
@@ -1158,11 +1158,11 @@ export function OkrCanvasView({
                 setAutoFitEnabled(false);
                 setZoom((z) => Number(Math.max(MIN_ZOOM, z - 0.1).toFixed(2)));
               }}
-              className="px-2 py-1.5 hover:bg-slate-50 text-slate-600 cursor-pointer"
+              className="px-2 py-1.5 hover:bg-background-secondary-default text-text-secondary cursor-pointer"
             >
               <Minus className="w-3.5 h-3.5" />
             </button>
-            <span className="px-2 font-mono-tabular text-[11px] text-slate-700 border-x border-slate-200">
+            <span className="px-2 font-mono-tabular text-[11px] text-text-secondary border-x border-border-button-default">
               {Math.round(zoom * 100)}%
             </span>
             <button
@@ -1172,7 +1172,7 @@ export function OkrCanvasView({
                 setAutoFitEnabled(false);
                 setZoom((z) => Number(Math.min(MAX_ZOOM, z + 0.1).toFixed(2)));
               }}
-              className="px-2 py-1.5 hover:bg-slate-50 text-slate-600 cursor-pointer"
+              className="px-2 py-1.5 hover:bg-background-secondary-default text-text-secondary cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
             </button>
@@ -1184,8 +1184,8 @@ export function OkrCanvasView({
             onClick={handleFitView}
             className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border cursor-pointer whitespace-nowrap ${
               autoFitEnabled
-                ? 'bg-blue-50 text-blue-800 border-blue-200'
-                : 'text-slate-700 bg-white border-slate-200 hover:bg-slate-50'
+                ? 'bg-accent-50 text-accent-800 border-accent-200'
+                : 'text-text-secondary bg-background-primary-default border-border-button-default hover:bg-background-secondary-default'
             }`}
           >
             <Scan className="w-3.5 h-3.5" />
@@ -1195,7 +1195,7 @@ export function OkrCanvasView({
           <button
             type="button"
             onClick={handleAutoLayout}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-text-secondary bg-background-primary-default border border-border-button-default hover:bg-background-secondary-default rounded-lg cursor-pointer whitespace-nowrap"
           >
             <LayoutGrid className="w-3.5 h-3.5" />
             <span>对齐</span>
@@ -1205,7 +1205,7 @@ export function OkrCanvasView({
             type="button"
             onClick={handleFitView}
             aria-label="重置视图"
-            className="p-1.5 text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg cursor-pointer"
+            className="p-1.5 text-text-secondary bg-background-primary-default border border-border-button-default hover:bg-background-secondary-default rounded-lg cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
           </button>
@@ -1216,8 +1216,8 @@ export function OkrCanvasView({
             onClick={() => setIsFullscreen((v) => !v)}
             className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border cursor-pointer whitespace-nowrap ${
               isFullscreen
-                ? 'bg-blue-600 text-white border-blue-600'
-                : 'text-slate-700 bg-white border-slate-200 hover:bg-slate-50'
+                ? 'bg-accent-600 text-text-white border-accent-600'
+                : 'text-text-secondary bg-background-primary-default border-border-button-default hover:bg-background-secondary-default'
             }`}
           >
             {isFullscreen ? (
@@ -1232,7 +1232,7 @@ export function OkrCanvasView({
             type="button"
             data-testid="add-center-okr-btn"
             onClick={() => handleCreateCenterOkr()}
-            className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-white bg-slate-900 hover:bg-blue-600 rounded-lg cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-text-white bg-accent-600 hover:bg-accent-700 rounded-lg cursor-pointer whitespace-nowrap"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>中心 OKR</span>
@@ -1283,7 +1283,7 @@ export function OkrCanvasView({
               : inspectorNode
               ? 'h-[clamp(360px,56vh,680px)] xl:h-full'
               : 'h-full'
-          } bg-slate-50 border border-slate-200 rounded-xl overflow-hidden select-none cursor-grab active:cursor-grabbing`}
+          } bg-background-secondary-default border border-border-button-default rounded-xl overflow-hidden select-none cursor-grab active:cursor-grabbing`}
           style={{
             backgroundImage: 'radial-gradient(#cbd5e1 1px, transparent 1px)',
             backgroundSize: `${Math.round(22 * zoom)}px ${Math.round(22 * zoom)}px`,
@@ -1299,7 +1299,7 @@ export function OkrCanvasView({
           >
             {/* Dynamic Architectural Tier Lanes & Headers inside Canvas */}
             <div
-              className="absolute top-[-44px] rounded-2xl border border-slate-200/70 bg-white/40 pointer-events-none"
+              className="absolute top-[-44px] rounded-2xl border border-border-button-default/70 bg-background-primary-default/40 pointer-events-none"
               style={{
                 left: `${tierLanes.center.left}px`,
                 width: `${tierLanes.center.width}px`,
@@ -1308,7 +1308,7 @@ export function OkrCanvasView({
               aria-hidden="true"
             />
             <div
-              className="absolute top-[-44px] rounded-2xl border border-blue-200/70 bg-blue-50/20 pointer-events-none"
+              className="absolute top-[-44px] rounded-2xl border border-accent-200/70 bg-accent-50/20 pointer-events-none"
               style={{
                 left: `${tierLanes.department.left}px`,
                 width: `${tierLanes.department.width}px`,
@@ -1317,7 +1317,7 @@ export function OkrCanvasView({
               aria-hidden="true"
             />
             <div
-              className="absolute top-[-44px] rounded-2xl border border-cyan-200/70 bg-cyan-50/20 pointer-events-none"
+              className="absolute top-[-44px] rounded-2xl border border-status-cyan-background/70 bg-status-cyan-background/8 pointer-events-none"
               style={{
                 left: `${tierLanes.personal.left}px`,
                 width: `${tierLanes.personal.width}px`,
@@ -1333,8 +1333,8 @@ export function OkrCanvasView({
                 width: `${tierLanes.center.headerWidth}px`,
               }}
             >
-              <span className="font-bold text-slate-900">01. 中心 OKR（2026 年度）</span>
-              <span className="font-mono-tabular text-[11px] text-slate-500">
+              <span className="font-bold text-text-primary">01. 中心 OKR（2026 年度）</span>
+              <span className="font-mono-tabular text-[11px] text-text-tertiary">
                 {tierStats.center.count} 项 · 均 {tierStats.center.avg}%
               </span>
             </div>
@@ -1345,8 +1345,8 @@ export function OkrCanvasView({
                 width: `${tierLanes.department.headerWidth}px`,
               }}
             >
-              <span className="font-bold text-blue-900">02. 部门 OKR + KPI（12个月）</span>
-              <span className="font-mono-tabular text-[11px] text-blue-700">
+              <span className="font-bold text-accent-900">02. 部门 OKR + KPI（12个月）</span>
+              <span className="font-mono-tabular text-[11px] text-accent-700">
                 {tierStats.department.count} 项 · 均 {tierStats.department.avg}%
               </span>
             </div>
@@ -1357,8 +1357,8 @@ export function OkrCanvasView({
                 width: `${tierLanes.personal.headerWidth}px`,
               }}
             >
-              <span className="font-bold text-cyan-900">03. 个人 OKR + 关联需求</span>
-              <span className="font-mono-tabular text-[11px] text-cyan-700">
+              <span className="font-bold text-status-cyan-text">03. 个人 OKR + 关联需求</span>
+              <span className="font-mono-tabular text-[11px] text-status-cyan-text">
                 {tierStats.personal.count} 项 · 均 {tierStats.personal.avg}%
               </span>
             </div>
@@ -1513,11 +1513,11 @@ export function OkrCanvasView({
                     transform: `translate(${node.position.x}px, ${node.position.y}px)`,
                     width: `${NODE_WIDTH}px`,
                   }}
-                  className={`absolute top-0 left-0 bg-white rounded-xl border transition-[box-shadow,opacity] ${
+                  className={`absolute top-0 left-0 bg-background-primary-default rounded-xl border transition-[box-shadow,opacity] ${
                     isInspecting
-                      ? 'border-blue-600 ring-2 ring-blue-500/20 shadow-lg z-20'
+                      ? 'border-accent-600 ring-2 ring-border-focus-ring/20 shadow-lg z-20'
                       : hoveredNodeId === node.id
-                      ? 'border-slate-400 shadow-md z-20'
+                      ? 'border-border-button-active shadow-md z-20'
                       : `${meta.borderClass} shadow-xs z-10`
                   } ${!isInFocusLineage ? 'opacity-50' : 'opacity-100'}`}
                 >
@@ -1525,8 +1525,8 @@ export function OkrCanvasView({
                   <div
                     className={`px-3.5 py-2.5 rounded-t-[10px] flex items-center justify-between gap-2 text-[11px] font-semibold border-b ${
                       node.level === 'center'
-                        ? 'border-slate-800'
-                        : 'border-slate-200/80'
+                        ? 'border-accent-800'
+                        : 'border-border-button-default/80'
                     } cursor-grab active:cursor-grabbing ${meta.headerBg}`}
                   >
                     <div className="flex items-center gap-1.5 min-w-0">
@@ -1537,8 +1537,8 @@ export function OkrCanvasView({
                       )}
                       {node.level === 'department' && (
                         <>
-                          <span className="text-blue-700 shrink-0">部门</span>
-                          <span className="text-slate-300" aria-hidden="true">
+                          <span className="text-accent-700 shrink-0">部门</span>
+                          <span className="text-text-disabled" aria-hidden="true">
                             /
                           </span>
                           <select
@@ -1549,7 +1549,7 @@ export function OkrCanvasView({
                                 department: e.target.value as FdeGroup,
                               })
                             }
-                            className="bg-transparent font-semibold text-slate-900 focus:outline-none focus:bg-white rounded px-1 cursor-pointer truncate"
+                            className="bg-transparent font-semibold text-text-primary focus:outline-none focus:bg-background-primary-default rounded px-1 cursor-pointer truncate"
                           >
                             <option value="业务 BP 组">业务 BP 组</option>
                             <option value="AI 项目组">AI 项目组</option>
@@ -1568,8 +1568,8 @@ export function OkrCanvasView({
                               animated={false}
                             />
                           )}
-                          <span className="text-cyan-700 shrink-0">个人</span>
-                          <span className="text-slate-300" aria-hidden="true">
+                          <span className="text-status-cyan-text shrink-0">个人</span>
+                          <span className="text-text-disabled" aria-hidden="true">
                             /
                           </span>
                           <select
@@ -1580,7 +1580,7 @@ export function OkrCanvasView({
                                 ownerMemberId: e.target.value,
                               })
                             }
-                            className="bg-transparent font-semibold text-slate-900 focus:outline-none focus:bg-white rounded px-1 cursor-pointer truncate"
+                            className="bg-transparent font-semibold text-text-primary focus:outline-none focus:bg-background-primary-default rounded px-1 cursor-pointer truncate"
                           >
                             {members.map((m) => (
                               <option key={m.id} value={m.id}>
@@ -1603,7 +1603,7 @@ export function OkrCanvasView({
                         }
                         className={`bg-transparent font-semibold focus:outline-none rounded px-1 cursor-pointer ${
                           node.level === 'center'
-                            ? 'text-slate-200 [&>option]:text-slate-900'
+                            ? 'text-accent-200 [&>option]:text-text-primary'
                             : GOAL_STATUS_TEXT_COLOR[node.status]
                         }`}
                       >
@@ -1644,7 +1644,7 @@ export function OkrCanvasView({
                             setEditingTitleNodeId(null);
                           }
                         }}
-                        className="w-full px-2 py-1 text-[13px] font-semibold text-slate-900 bg-blue-50/40 border border-blue-400 rounded-md focus:outline-none resize-none"
+                        className="w-full px-2 py-1 text-[13px] font-semibold text-text-primary bg-accent-50/40 border border-accent-400 rounded-md focus:outline-none resize-none"
                       />
                     ) : (
                       <div
@@ -1657,32 +1657,32 @@ export function OkrCanvasView({
                             setEditingTitleNodeId(node.id);
                           }
                         }}
-                        className="group/title text-[13px] font-semibold text-slate-900 leading-snug rounded px-1 -mx-1 py-0.5 hover:bg-slate-50 cursor-text flex items-start justify-between gap-1.5"
+                        className="group/title text-[13px] font-semibold text-text-primary leading-snug rounded px-1 -mx-1 py-0.5 hover:bg-background-secondary-default cursor-text flex items-start justify-between gap-1.5"
                       >
                         <span className="line-clamp-2">{node.title}</span>
-                        <Edit3 className="w-3 h-3 text-slate-300 group-hover/title:text-blue-600 shrink-0 mt-0.5" />
+                        <Edit3 className="w-3 h-3 text-text-disabled group-hover/title:text-accent-600 shrink-0 mt-0.5" />
                       </div>
                     )}
 
                     {/* Direct Interactive Key Results inside the Card */}
                     <div className="space-y-1.5">
-                      <div className="flex items-center justify-between text-[11px] text-slate-500 font-mono-tabular">
+                      <div className="flex items-center justify-between text-[11px] text-text-tertiary font-mono-tabular">
                         <span>
                           KR {doneKrs}/{node.keyResults.length}
                         </span>
-                        <div className="flex-1 mx-2 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                        <div className="flex-1 mx-2 h-1.5 bg-background-tertiary-default rounded-full overflow-hidden">
                           <div
                             className={`h-full transition-all ${
                               node.status === 'at_risk'
-                                ? 'bg-red-500'
+                                ? 'bg-text-error-primary'
                                 : node.status === 'completed'
-                                ? 'bg-emerald-500'
-                                : 'bg-blue-600'
+                                ? 'bg-state-success-text'
+                                : 'bg-accent-600'
                             }`}
                             style={{ width: `${node.progressPct}%` }}
                           />
                         </div>
-                        <span className="font-semibold text-slate-700">
+                        <span className="font-semibold text-text-secondary">
                           {node.progressPct}%
                         </span>
                       </div>
@@ -1706,9 +1706,9 @@ export function OkrCanvasView({
                                 className="shrink-0 mt-0.5 cursor-pointer"
                               >
                                 {kr.done ? (
-                                  <CheckSquare className="w-3.5 h-3.5 text-emerald-600" />
+                                  <CheckSquare className="w-3.5 h-3.5 text-state-success-text" />
                                 ) : (
-                                  <Square className="w-3.5 h-3.5 text-slate-400 hover:text-blue-600" />
+                                  <Square className="w-3.5 h-3.5 text-text-tertiary hover:text-accent-600" />
                                 )}
                               </button>
 
@@ -1732,17 +1732,17 @@ export function OkrCanvasView({
                                       setEditingKr(null);
                                     }
                                   }}
-                                  className="flex-1 px-1.5 py-0.5 bg-white border border-blue-400 rounded text-[11px] text-slate-900 focus:outline-none"
+                                  className="flex-1 px-1.5 py-0.5 bg-background-primary-default border border-accent-400 rounded text-[11px] text-text-primary focus:outline-none"
                                 />
                               ) : (
                                 <span
                                   onClick={() =>
                                     setEditingKr({ nodeId: node.id, krId: kr.id })
                                   }
-                                  className={`flex-1 leading-snug cursor-text rounded px-0.5 hover:bg-slate-50 ${
+                                  className={`flex-1 leading-snug cursor-text rounded px-0.5 hover:bg-background-secondary-default ${
                                     kr.done
-                                      ? 'line-through text-slate-400'
-                                      : 'text-slate-700'
+                                      ? 'line-through text-text-tertiary'
+                                      : 'text-text-secondary'
                                   }`}
                                 >
                                   {kr.title}
@@ -1753,7 +1753,7 @@ export function OkrCanvasView({
                                 type="button"
                                 aria-label="删除 KR"
                                 onClick={() => handleDeleteNodeKr(node, kr.id)}
-                                className="opacity-0 group-hover/kr:opacity-100 text-slate-400 hover:text-red-600 cursor-pointer shrink-0"
+                                className="opacity-0 group-hover/kr:opacity-100 text-text-tertiary hover:text-text-error-primary cursor-pointer shrink-0"
                               >
                                 <X className="w-3 h-3" />
                               </button>
@@ -1785,7 +1785,7 @@ export function OkrCanvasView({
                               }))
                             }
                             placeholder="+ 新增 KR（回车保存）"
-                            className="flex-1 px-1.5 py-1 text-[11px] bg-slate-50/70 hover:bg-slate-50 focus:bg-white border border-transparent focus:border-blue-400 rounded focus:outline-none text-slate-700 placeholder:text-slate-400"
+                            className="flex-1 px-1.5 py-1 text-[11px] bg-background-secondary-default/70 hover:bg-background-secondary-default focus:bg-background-primary-default border border-transparent focus:border-accent-400 rounded focus:outline-none text-text-secondary placeholder:text-text-tertiary"
                           />
                         </form>
                       </div>
@@ -1793,7 +1793,7 @@ export function OkrCanvasView({
 
                     {/* Direct Inline KPI Actual / Target Editing */}
                     {node.kpis.length > 0 && (
-                      <div className="space-y-2 pt-2 border-t border-slate-100">
+                      <div className="space-y-2 pt-2 border-t border-separator-border">
                         {node.kpis.slice(0, 2).map((kpi) => {
                           const mIdx =
                             activeMonth === 'all' ? null : activeMonth - 1;
@@ -1812,7 +1812,7 @@ export function OkrCanvasView({
                           return (
                             <div key={kpi.id} className="space-y-1">
                               <div className="flex items-center justify-between gap-1.5 text-[11px]">
-                                <span className="text-slate-600 font-medium truncate">
+                                <span className="text-text-secondary font-medium truncate">
                                   KPI · {kpi.name}
                                 </span>
                                 <div className="flex items-center gap-1 font-mono-tabular shrink-0">
@@ -1829,9 +1829,9 @@ export function OkrCanvasView({
                                         Number(e.target.value),
                                       )
                                     }
-                                    className="w-10 px-1 py-0.5 text-right font-semibold text-slate-900 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-slate-200 focus:border-blue-500 rounded-t focus:outline-none"
+                                    className="w-10 px-1 py-0.5 text-right font-semibold text-text-primary bg-transparent hover:bg-background-tertiary-default focus:bg-background-primary-default border-b border-border-button-default focus:border-accent-500 rounded-t focus:outline-none"
                                   />
-                                  <span className="text-slate-300">/</span>
+                                  <span className="text-text-disabled">/</span>
                                   <input
                                     type="number"
                                     aria-label={`${kpi.name} 目标值`}
@@ -1845,16 +1845,16 @@ export function OkrCanvasView({
                                         Number(e.target.value),
                                       )
                                     }
-                                    className="w-10 px-1 py-0.5 text-right text-slate-500 bg-transparent hover:bg-slate-100 focus:bg-white border-b border-slate-200 focus:border-blue-500 rounded-t focus:outline-none"
+                                    className="w-10 px-1 py-0.5 text-right text-text-tertiary bg-transparent hover:bg-background-tertiary-default focus:bg-background-primary-default border-b border-border-button-default focus:border-accent-500 rounded-t focus:outline-none"
                                   />
-                                  <span className="text-slate-400">{kpi.unit}</span>
+                                  <span className="text-text-tertiary">{kpi.unit}</span>
                                   <span
                                     className={`ml-0.5 font-semibold ${
                                       achievePct >= 100
-                                        ? 'text-emerald-700'
+                                        ? 'text-state-success-text'
                                         : achievePct >= 75
-                                        ? 'text-blue-700'
-                                        : 'text-amber-700'
+                                        ? 'text-accent-700'
+                                        : 'text-status-yellow-text'
                                     }`}
                                   >
                                     {achievePct}%
@@ -1880,10 +1880,10 @@ export function OkrCanvasView({
                                       style={{ height: `${hPct}%` }}
                                       className={`rounded-t-[1px] cursor-pointer transition-opacity hover:opacity-80 ${
                                         isCur
-                                          ? 'bg-blue-600'
+                                          ? 'bg-accent-600'
                                           : a >= t
-                                          ? 'bg-emerald-500/80'
-                                          : 'bg-slate-300'
+                                          ? 'bg-state-success-text/80'
+                                          : 'bg-background-tertiary-hover'
                                       }`}
                                     />
                                   );
@@ -1897,10 +1897,10 @@ export function OkrCanvasView({
 
                     {/* Direct Requirement Binding on Personal OKR Cards (Clean Hairline List) */}
                     {node.level === 'personal' && (
-                      <div className="pt-2 border-t border-slate-100 space-y-1">
-                        <div className="flex items-center justify-between text-[11px] font-medium text-slate-600">
+                      <div className="pt-2 border-t border-separator-border space-y-1">
+                        <div className="flex items-center justify-between text-[11px] font-medium text-text-secondary">
                           <span className="flex items-center gap-1">
-                            <Inbox className="w-3 h-3 text-cyan-700" />
+                            <Inbox className="w-3 h-3 text-status-cyan-text" />
                             <span>关联需求 ({linkedReqs.length})</span>
                           </span>
                           {unlinkedReqs.length > 0 && (
@@ -1917,7 +1917,7 @@ export function OkrCanvasView({
                                   ],
                                 });
                               }}
-                              className="max-w-[132px] px-1.5 py-0.5 text-[11px] text-cyan-800 bg-cyan-50/60 border border-cyan-200 rounded cursor-pointer focus:outline-none"
+                              className="max-w-[132px] px-1.5 py-0.5 text-[11px] text-status-cyan-text bg-status-cyan-background/24 border border-status-cyan-background rounded cursor-pointer focus:outline-none"
                             >
                               <option value="">+ 关联需求</option>
                               {unlinkedReqs.map((r) => (
@@ -1930,16 +1930,16 @@ export function OkrCanvasView({
                         </div>
 
                         {linkedReqs.length > 0 && (
-                          <div className="divide-y divide-slate-100">
+                          <div className="divide-y divide-separator-border">
                             {linkedReqs.map((req) => (
                               <div
                                 key={req.id}
                                 className="py-1 text-[11px] flex items-center justify-between gap-1.5"
                               >
-                                <span className="font-mono-tabular font-semibold text-cyan-800 shrink-0">
+                                <span className="font-mono-tabular font-semibold text-status-cyan-text shrink-0">
                                   {req.code}
                                 </span>
-                                <span className="text-slate-700 truncate flex-1">
+                                <span className="text-text-secondary truncate flex-1">
                                   {req.title}
                                 </span>
                                 <button
@@ -1953,7 +1953,7 @@ export function OkrCanvasView({
                                         ),
                                     })
                                   }
-                                  className="text-slate-300 hover:text-red-600 cursor-pointer shrink-0"
+                                  className="text-text-disabled hover:text-text-error-primary cursor-pointer shrink-0"
                                 >
                                   <X className="w-3 h-3" />
                                 </button>
@@ -1965,12 +1965,12 @@ export function OkrCanvasView({
                     )}
 
                     {/* Card Footer Actions */}
-                    <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                    <div className="pt-2 border-t border-separator-border flex items-center justify-between gap-2">
                       {node.level !== 'personal' ? (
                         <button
                           type="button"
                           onClick={() => handleDecomposeChild(node)}
-                          className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-700 hover:text-blue-900 cursor-pointer"
+                          className="inline-flex items-center gap-1 text-[11px] font-medium text-accent-700 hover:text-accent-900 cursor-pointer"
                         >
                           <GitBranch className="w-3 h-3" />
                           <span>
@@ -1983,7 +1983,7 @@ export function OkrCanvasView({
                         <button
                           type="button"
                           onClick={onNavigateToRequirements}
-                          className="inline-flex items-center gap-1 text-[11px] font-medium text-cyan-700 hover:text-cyan-900 cursor-pointer"
+                          className="inline-flex items-center gap-1 text-[11px] font-medium text-status-cyan-text hover:text-status-cyan-text cursor-pointer"
                         >
                           <Inbox className="w-3 h-3" />
                           <span>需求池</span>
@@ -1999,8 +1999,8 @@ export function OkrCanvasView({
                         }
                         className={`inline-flex items-center gap-1 text-[11px] font-mono-tabular cursor-pointer ${
                           isInspecting
-                            ? 'text-blue-700 font-semibold'
-                            : 'text-slate-500 hover:text-slate-900'
+                            ? 'text-accent-700 font-semibold'
+                            : 'text-text-tertiary hover:text-text-primary'
                         }`}
                       >
                         <CalendarRange className="w-3 h-3" />
@@ -2016,40 +2016,40 @@ export function OkrCanvasView({
           {/* Bottom-Left Canvas HUD: Quick Tier Focus & Lineage Feedback */}
           <div
             onPointerDown={(e) => e.stopPropagation()}
-            className="absolute bottom-3 left-3 z-30 flex flex-wrap items-center gap-1.5 bg-white/95 backdrop-blur-xs border border-slate-200 rounded-lg px-2 py-1.5 shadow-xs text-[11px]"
+            className="absolute bottom-3 left-3 z-30 flex flex-wrap items-center gap-1.5 bg-background-primary-default/95 backdrop-blur-xs border border-border-button-default rounded-lg px-2 py-1.5 shadow-xs text-[11px]"
           >
             <button
               type="button"
               onClick={handleFitView}
-              className="px-2 py-0.5 font-medium text-slate-700 hover:bg-slate-100 rounded cursor-pointer whitespace-nowrap"
+              className="px-2 py-0.5 font-medium text-text-secondary hover:bg-background-tertiary-default rounded cursor-pointer whitespace-nowrap"
             >
               全景
             </button>
             <button
               type="button"
               onClick={() => handleFocusTier('center')}
-              className="px-2 py-0.5 font-medium text-slate-700 hover:bg-slate-100 rounded cursor-pointer whitespace-nowrap"
+              className="px-2 py-0.5 font-medium text-text-secondary hover:bg-background-tertiary-default rounded cursor-pointer whitespace-nowrap"
             >
               中心层
             </button>
             <button
               type="button"
               onClick={() => handleFocusTier('department')}
-              className="px-2 py-0.5 font-medium text-blue-700 hover:bg-blue-50 rounded cursor-pointer whitespace-nowrap"
+              className="px-2 py-0.5 font-medium text-accent-700 hover:bg-accent-50 rounded cursor-pointer whitespace-nowrap"
             >
               部门层
             </button>
             <button
               type="button"
               onClick={() => handleFocusTier('personal')}
-              className="px-2 py-0.5 font-medium text-cyan-700 hover:bg-cyan-50 rounded cursor-pointer whitespace-nowrap"
+              className="px-2 py-0.5 font-medium text-status-cyan-text hover:bg-status-cyan-background/40 rounded cursor-pointer whitespace-nowrap"
             >
               个人层
             </button>
-            <span className="text-slate-300 hidden md:inline" aria-hidden="true">
+            <span className="text-text-disabled hidden md:inline" aria-hidden="true">
               |
             </span>
-            <span className="text-slate-500 hidden md:inline font-mono-tabular pr-1">
+            <span className="text-text-tertiary hidden md:inline font-mono-tabular pr-1">
               {focusedLineageIds
                 ? `链路高亮 ${focusedLineageIds.size} 节点`
                 : '拖拽平移 · 滚轮缩放 · 右键卡片操作'}
@@ -2089,7 +2089,7 @@ export function OkrCanvasView({
                   });
                 }}
                 title="点击缩略图快速定位画布视角"
-                className="hidden sm:block absolute bottom-3 right-3 z-30 bg-white/95 backdrop-blur-xs border border-slate-200 rounded-lg shadow-xs overflow-hidden cursor-crosshair"
+                className="hidden sm:block absolute bottom-3 right-3 z-30 bg-background-primary-default/95 backdrop-blur-xs border border-border-button-default rounded-lg shadow-xs overflow-hidden cursor-crosshair"
                 style={{ width: mapW, height: mapH }}
               >
                 <svg width={mapW} height={mapH} className="block">
@@ -2140,19 +2140,19 @@ export function OkrCanvasView({
         {/* Optional 12-Month Full Matrix Drawer (Only opened on demand) */}
         {inspectorNode && (
           <aside
-            className={`xl:col-span-4 bg-white border border-slate-200 rounded-xl p-4 space-y-4 overflow-y-auto text-xs ${
+            className={`xl:col-span-4 bg-background-primary-default border border-border-button-default rounded-xl p-4 space-y-4 overflow-y-auto text-xs ${
               isFullscreen
                 ? 'h-full min-h-0'
                 : 'max-h-[520px] xl:max-h-none xl:h-full xl:min-h-0'
             }`}
             data-testid="okr-node-inspector"
           >
-            <div className="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
+            <div className="flex items-start justify-between gap-2 pb-3 border-b border-separator-border">
               <div>
-                <div className="text-[11px] font-semibold text-slate-500">
+                <div className="text-[11px] font-semibold text-text-tertiary">
                   {LEVEL_META[inspectorNode.level].label}
                 </div>
-                <div className="text-sm font-bold text-slate-900 mt-0.5">
+                <div className="text-sm font-bold text-text-primary mt-0.5">
                   12个月 KPI 矩阵与上级对齐
                 </div>
               </div>
@@ -2160,7 +2160,7 @@ export function OkrCanvasView({
                 type="button"
                 aria-label="关闭节点详情"
                 onClick={() => setInspectorNodeId(null)}
-                className="p-1 text-slate-400 hover:text-slate-700 rounded cursor-pointer"
+                className="p-1 text-text-tertiary hover:text-text-secondary rounded cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -2168,7 +2168,7 @@ export function OkrCanvasView({
 
             {inspectorNode.level !== 'center' && (
               <label className="block space-y-1">
-                <span className="font-semibold text-slate-700">
+                <span className="font-semibold text-text-secondary">
                   对齐上级
                   {inspectorNode.level === 'department' ? '中心' : '部门'} OKR
                 </span>
@@ -2179,7 +2179,7 @@ export function OkrCanvasView({
                       parentId: e.target.value || undefined,
                     })
                   }
-                  className="w-full px-2 py-1.5 bg-white border border-slate-200 rounded-lg"
+                  className="w-full px-2 py-1.5 bg-background-primary-default border border-border-button-default rounded-lg"
                 >
                   <option value="">无关联上级</option>
                   {nodes
@@ -2199,19 +2199,19 @@ export function OkrCanvasView({
 
             {/* 12-Month KPI Grid */}
             <div className="space-y-2.5">
-              <div className="font-semibold text-slate-800">
+              <div className="font-semibold text-text-primary">
                 12个月 KPI 指标拆解（1月–12月）
               </div>
               {inspectorNode.kpis.map((kpi) => (
                 <div
                   key={kpi.id}
-                  className="p-2.5 rounded-lg border border-slate-200 bg-slate-50/70 space-y-2"
+                  className="p-2.5 rounded-lg border border-border-button-default bg-background-secondary-default/70 space-y-2"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-slate-900">
+                    <span className="font-semibold text-text-primary">
                       {kpi.name} ({kpi.unit})
                     </span>
-                    <span className="font-mono-tabular text-[11px] text-slate-600">
+                    <span className="font-mono-tabular text-[11px] text-text-secondary">
                       年目标 {kpi.annualTarget} / 均实绩 {kpi.annualActual}
                     </span>
                   </div>
@@ -2219,11 +2219,11 @@ export function OkrCanvasView({
                     {MONTHS.map((m, idx) => (
                       <div
                         key={m}
-                        className={`p-1.5 rounded border bg-white ${
-                          activeMonth === m ? 'border-blue-500' : 'border-slate-200'
+                        className={`p-1.5 rounded border bg-background-primary-default ${
+                          activeMonth === m ? 'border-accent-500' : 'border-border-button-default'
                         }`}
                       >
-                        <div className="text-[10px] font-mono-tabular text-slate-500 mb-0.5">
+                        <div className="text-[10px] font-mono-tabular text-text-tertiary mb-0.5">
                           {m}月
                         </div>
                         <div className="flex items-center gap-1 font-mono-tabular text-[11px]">
@@ -2240,9 +2240,9 @@ export function OkrCanvasView({
                                 Number(e.target.value),
                               )
                             }
-                            className="w-10 px-1 py-0.5 border border-slate-200 rounded text-slate-900"
+                            className="w-10 px-1 py-0.5 border border-border-button-default rounded text-text-primary"
                           />
-                          <span className="text-slate-400">/</span>
+                          <span className="text-text-tertiary">/</span>
                           <input
                             type="number"
                             aria-label={`${kpi.name} ${m}月目标`}
@@ -2256,7 +2256,7 @@ export function OkrCanvasView({
                                 Number(e.target.value),
                               )
                             }
-                            className="w-10 px-1 py-0.5 border border-slate-200 rounded text-slate-500"
+                            className="w-10 px-1 py-0.5 border border-border-button-default rounded text-text-tertiary"
                           />
                         </div>
                       </div>
@@ -2291,25 +2291,25 @@ export function OkrCanvasView({
                   value={newKpiName}
                   onChange={(e) => setNewKpiName(e.target.value)}
                   placeholder="新 KPI 指标名"
-                  className="col-span-5 px-2 py-1.5 bg-white border border-slate-200 rounded-md"
+                  className="col-span-5 px-2 py-1.5 bg-background-primary-default border border-border-button-default rounded-md"
                 />
                 <input
                   type="number"
                   value={newKpiTarget}
                   onChange={(e) => setNewKpiTarget(Number(e.target.value))}
                   placeholder="目标"
-                  className="col-span-3 px-2 py-1.5 bg-white border border-slate-200 rounded-md font-mono-tabular"
+                  className="col-span-3 px-2 py-1.5 bg-background-primary-default border border-border-button-default rounded-md font-mono-tabular"
                 />
                 <input
                   type="text"
                   value={newKpiUnit}
                   onChange={(e) => setNewKpiUnit(e.target.value)}
                   placeholder="单位"
-                  className="col-span-2 px-2 py-1.5 bg-white border border-slate-200 rounded-md"
+                  className="col-span-2 px-2 py-1.5 bg-background-primary-default border border-border-button-default rounded-md"
                 />
                 <button
                   type="submit"
-                  className="col-span-2 px-2 py-1.5 bg-slate-900 text-white rounded-md hover:bg-blue-600 cursor-pointer"
+                  className="col-span-2 px-2 py-1.5 bg-accent-600 text-text-white rounded-md hover:bg-accent-700 cursor-pointer"
                 >
                   +KPI
                 </button>
@@ -2317,8 +2317,8 @@ export function OkrCanvasView({
             </div>
 
             {/* Key Results Quick Editor */}
-            <div className="pt-3 border-t border-slate-100 space-y-2">
-              <div className="font-semibold text-slate-800">关键结果 (KR)</div>
+            <div className="pt-3 border-t border-separator-border space-y-2">
+              <div className="font-semibold text-text-primary">关键结果 (KR)</div>
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -2333,11 +2333,11 @@ export function OkrCanvasView({
                   value={newKrText}
                   onChange={(e) => setNewKrText(e.target.value)}
                   placeholder="新增 KR..."
-                  className="flex-1 px-2.5 py-1.5 bg-white border border-slate-200 rounded-md"
+                  className="flex-1 px-2.5 py-1.5 bg-background-primary-default border border-border-button-default rounded-md"
                 />
                 <button
                   type="submit"
-                  className="px-2.5 py-1.5 bg-slate-900 text-white rounded-md hover:bg-blue-600 cursor-pointer"
+                  className="px-2.5 py-1.5 bg-accent-600 text-text-white rounded-md hover:bg-accent-700 cursor-pointer"
                 >
                   添加
                 </button>
@@ -2346,15 +2346,15 @@ export function OkrCanvasView({
 
             {inspectorNode.level === 'personal' && (
               <div
-                className="pt-3 border-t border-slate-100 space-y-2"
+                className="pt-3 border-t border-separator-border space-y-2"
                 data-testid="okr-linked-requirements-panel"
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-semibold text-slate-800">关联需求</span>
+                  <span className="font-semibold text-text-primary">关联需求</span>
                   <button
                     type="button"
                     onClick={onNavigateToRequirements}
-                    className="text-[11px] font-medium text-blue-600 hover:underline cursor-pointer"
+                    className="text-[11px] font-medium text-accent-600 hover:underline cursor-pointer"
                   >
                     前往需求池
                   </button>
@@ -2365,13 +2365,13 @@ export function OkrCanvasView({
                   return (
                     <div
                       key={req.id}
-                      className="p-2 rounded-lg bg-cyan-50/50 border border-cyan-200/80 flex items-start justify-between gap-2"
+                      className="p-2 rounded-lg bg-status-cyan-background/20 border border-status-cyan-background/80 flex items-start justify-between gap-2"
                     >
                       <div className="min-w-0">
-                        <div className="font-mono-tabular font-semibold text-cyan-800">
+                        <div className="font-mono-tabular font-semibold text-status-cyan-text">
                           {req.code} · {req.requesterDept}
                         </div>
-                        <div className="text-slate-800 mt-0.5">{req.title}</div>
+                        <div className="text-text-primary mt-0.5">{req.title}</div>
                       </div>
                       <button
                         type="button"
@@ -2384,7 +2384,7 @@ export function OkrCanvasView({
                               ),
                           })
                         }
-                        className="text-slate-400 hover:text-red-600 cursor-pointer shrink-0"
+                        className="text-text-tertiary hover:text-text-error-primary cursor-pointer shrink-0"
                       >
                         <Unlink className="w-3.5 h-3.5" />
                       </button>
@@ -2397,7 +2397,7 @@ export function OkrCanvasView({
                       aria-label="选择要关联的原始需求"
                       value={reqSelectId || availableRequirementsToLink[0]?.id || ''}
                       onChange={(e) => setReqSelectId(e.target.value)}
-                      className="flex-1 px-2 py-1.5 bg-white border border-slate-200 rounded-md min-w-0"
+                      className="flex-1 px-2 py-1.5 bg-background-primary-default border border-border-button-default rounded-md min-w-0"
                     >
                       {availableRequirementsToLink.map((r) => (
                         <option key={r.id} value={r.id}>
@@ -2420,7 +2420,7 @@ export function OkrCanvasView({
                         });
                         setReqSelectId('');
                       }}
-                      className="px-2.5 py-1.5 bg-cyan-700 hover:bg-cyan-800 text-white rounded-md cursor-pointer shrink-0"
+                      className="px-2.5 py-1.5 bg-status-cyan-text hover:bg-status-cyan-text/85 text-text-white rounded-md cursor-pointer shrink-0"
                     >
                       关联
                     </button>
@@ -2429,14 +2429,14 @@ export function OkrCanvasView({
               </div>
             )}
 
-            <div className="pt-3 border-t border-slate-100 flex justify-end">
+            <div className="pt-3 border-t border-separator-border flex justify-end">
               <button
                 type="button"
                 onClick={() => {
                   onDeleteNode(inspectorNode.id);
                   setInspectorNodeId(null);
                 }}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-red-600 hover:bg-red-50 rounded-md cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-text-error-primary hover:bg-background-tertiary-error/60 rounded-md cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>删除此 OKR 节点</span>

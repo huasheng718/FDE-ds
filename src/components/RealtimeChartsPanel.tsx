@@ -56,14 +56,14 @@ export const RealtimeChartsPanel = React.memo(function RealtimeChartsPanel({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
       {/* 1. Project Key Progress & Target Delta */}
-      <section className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-4 flex flex-col">
-        <div className="flex items-baseline justify-between gap-2 pb-3 border-b border-slate-100">
-          <h2 className="text-sm font-semibold text-slate-900">项目进度与目标</h2>
+      <section className="lg:col-span-5 bg-background-primary-default border border-border-button-default rounded-xl p-4 flex flex-col">
+        <div className="flex items-baseline justify-between gap-2 pb-3 border-b border-separator-border">
+          <h2 className="text-sm font-semibold text-text-primary">项目进度与目标</h2>
           {onNavigateView && (
             <button
               type="button"
               onClick={() => onNavigateView('projects')}
-              className="text-xs font-medium text-blue-600 hover:text-blue-700 cursor-pointer whitespace-nowrap"
+              className="text-xs font-medium text-accent-600 hover:text-accent-700 cursor-pointer whitespace-nowrap"
             >
               项目矩阵
             </button>
@@ -77,10 +77,10 @@ export const RealtimeChartsPanel = React.memo(function RealtimeChartsPanel({
             const meta = STATUS_META[proj.status];
             const barColor =
               proj.status === 'critical'
-                ? 'bg-red-600'
+                ? 'bg-text-error-primary'
                 : proj.status === 'warning'
-                ? 'bg-amber-500'
-                : 'bg-blue-600';
+                ? 'bg-status-yellow-text'
+                : 'bg-accent-600';
 
             return (
               <button
@@ -128,31 +128,31 @@ export const RealtimeChartsPanel = React.memo(function RealtimeChartsPanel({
                 }
                 className={`w-full text-left px-2.5 py-2 rounded-lg transition-colors cursor-pointer ${
                   isSelected
-                    ? 'bg-blue-50/70 ring-1 ring-blue-600/30'
-                    : 'hover:bg-slate-50'
+                    ? 'bg-accent-50/70 ring-1 ring-border-focus-ring/30'
+                    : 'hover:bg-background-secondary-default'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="font-medium text-slate-900 truncate">{proj.name}</span>
-                    <span className="text-slate-400 hidden sm:inline">·</span>
-                    <span className="text-slate-500 truncate hidden sm:inline">{proj.stage}</span>
+                    <span className="font-medium text-text-primary truncate">{proj.name}</span>
+                    <span className="text-text-tertiary hidden sm:inline">·</span>
+                    <span className="text-text-tertiary truncate hidden sm:inline">{proj.stage}</span>
                   </div>
                   <div className="flex items-center gap-2 shrink-0 font-mono-tabular">
                     <span className={`text-[11px] font-medium ${meta.textColor}`}>
                       {delta >= 0 ? `+${delta}%` : `${delta}%`}
                     </span>
-                    <span className="font-semibold text-slate-900">
+                    <span className="font-semibold text-text-primary">
                       {proj.progress}%
                     </span>
-                    <span className="text-[11px] text-slate-400">
+                    <span className="text-[11px] text-text-tertiary">
                       / {proj.targetProgress}%
                     </span>
                   </div>
                 </div>
 
                 {/* Progress Bar with SLA Target Marker */}
-                <div className="relative mt-1.5 h-2 w-full bg-slate-100 rounded-sm overflow-visible">
+                <div className="relative mt-1.5 h-2 w-full bg-background-tertiary-default rounded-sm overflow-visible">
                   <div
                     className={`h-full rounded-sm transition-all duration-300 ${barColor}`}
                     style={{ width: `${Math.min(100, proj.progress)}%` }}
@@ -160,7 +160,7 @@ export const RealtimeChartsPanel = React.memo(function RealtimeChartsPanel({
                   {/* SLA Target Notch */}
                   <div
                     title={`SLA 期望进度: ${proj.targetProgress}%`}
-                    className="absolute -top-0.5 -bottom-0.5 w-0.5 bg-slate-800/80"
+                    className="absolute -top-0.5 -bottom-0.5 w-0.5 bg-text-primary/80"
                     style={{ left: `${Math.min(99, proj.targetProgress)}%` }}
                   />
                 </div>
@@ -171,14 +171,14 @@ export const RealtimeChartsPanel = React.memo(function RealtimeChartsPanel({
       </section>
 
       {/* 2. Member Task Load Stacked Distribution */}
-      <section className="lg:col-span-4 bg-white border border-slate-200 rounded-xl p-4 flex flex-col">
-        <div className="flex items-baseline justify-between gap-2 pb-3 border-b border-slate-100">
-          <h2 className="text-sm font-semibold text-slate-900">成员负荷</h2>
+      <section className="lg:col-span-4 bg-background-primary-default border border-border-button-default rounded-xl p-4 flex flex-col">
+        <div className="flex items-baseline justify-between gap-2 pb-3 border-b border-separator-border">
+          <h2 className="text-sm font-semibold text-text-primary">成员负荷</h2>
           {onNavigateView && (
             <button
               type="button"
               onClick={() => onNavigateView('members')}
-              className="text-xs font-medium text-blue-600 hover:text-blue-700 cursor-pointer whitespace-nowrap"
+              className="text-xs font-medium text-accent-600 hover:text-accent-700 cursor-pointer whitespace-nowrap"
             >
               一人一档
             </button>
@@ -251,29 +251,29 @@ export const RealtimeChartsPanel = React.memo(function RealtimeChartsPanel({
                 }
                 className={`w-full text-left px-2 py-1.5 rounded-lg transition-colors cursor-pointer ${
                   isSelected
-                    ? 'bg-blue-50/70 ring-1 ring-blue-600/30'
-                    : 'hover:bg-slate-50'
+                    ? 'bg-accent-50/70 ring-1 ring-border-focus-ring/30'
+                    : 'hover:bg-background-secondary-default'
                 }`}
               >
                 <div className="flex items-center justify-between text-xs">
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="font-medium text-slate-900">{mm.member.name}</span>
-                    <span className="text-slate-400">·</span>
-                    <span className="text-[11px] text-slate-500 truncate">{mm.member.mode}</span>
+                    <span className="font-medium text-text-primary">{mm.member.name}</span>
+                    <span className="text-text-tertiary">·</span>
+                    <span className="text-[11px] text-text-tertiary truncate">{mm.member.mode}</span>
                   </div>
                   <div className="flex items-center gap-1.5 font-mono-tabular shrink-0">
-                    <span className="text-[11px] text-slate-500">
+                    <span className="text-[11px] text-text-tertiary">
                       {mm.assignedHours}/{mm.member.capacityHours}h
                     </span>
                     <span
                       className={`font-semibold w-10 text-right ${
                         mm.loadPct > 100
-                          ? 'text-red-600'
+                          ? 'text-text-error-primary'
                           : mm.loadPct >= 88
-                          ? 'text-amber-600'
+                          ? 'text-status-yellow-text'
                           : mm.loadPct <= 68
-                          ? 'text-emerald-700'
-                          : 'text-slate-900'
+                          ? 'text-state-success-text'
+                          : 'text-text-primary'
                       }`}
                     >
                       {mm.loadPct}%
@@ -282,31 +282,31 @@ export const RealtimeChartsPanel = React.memo(function RealtimeChartsPanel({
                 </div>
 
                 {/* Stacked Bar with 100% Cap Marker */}
-                <div className="relative mt-1 h-2 w-full bg-slate-100 rounded-sm flex overflow-hidden">
+                <div className="relative mt-1 h-2 w-full bg-background-tertiary-default rounded-sm flex overflow-hidden">
                   {deployH > 0 && (
                     <div
-                      className="h-full bg-blue-600"
+                      className="h-full bg-accent-600"
                       style={{ width: toWidth(deployH) }}
                       title={`现场部署 ${deployH}h`}
                     />
                   )}
                   {archH > 0 && (
                     <div
-                      className="h-full bg-slate-600"
+                      className="h-full bg-background-quaternary-hover"
                       style={{ width: toWidth(archH) }}
                       title={`架构联调 ${archH}h`}
                     />
                   )}
                   {debugH > 0 && (
                     <div
-                      className={`h-full ${mm.loadPct > 100 ? 'bg-red-600' : 'bg-amber-500'}`}
+                      className={`h-full ${mm.loadPct > 100 ? 'bg-text-error-primary' : 'bg-status-yellow-text'}`}
                       style={{ width: toWidth(debugH) }}
                       title={`故障排障 ${debugH}h`}
                     />
                   )}
                   {/* 40h (100%) vertical cap line */}
                   <div
-                    className="absolute top-0 bottom-0 w-px bg-slate-900/70"
+                    className="absolute top-0 bottom-0 w-px bg-text-primary/50"
                     style={{ left: capLineLeft }}
                   />
                 </div>
@@ -316,30 +316,30 @@ export const RealtimeChartsPanel = React.memo(function RealtimeChartsPanel({
         </div>
 
         {/* Minimal inline legend */}
-        <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center gap-4 text-[11px] text-slate-500">
+        <div className="mt-3 pt-2.5 border-t border-separator-border flex items-center gap-4 text-[11px] text-text-tertiary">
           <span className="flex items-center gap-1">
-            <span className="w-2 h-2 bg-blue-600 inline-block rounded-xs" />
+            <span className="w-2 h-2 bg-accent-600 inline-block rounded-xs" />
             部署
           </span>
           <span className="flex items-center gap-1">
-            <span className="w-2 h-2 bg-slate-600 inline-block rounded-xs" />
+            <span className="w-2 h-2 bg-background-quaternary-hover inline-block rounded-xs" />
             联调
           </span>
           <span className="flex items-center gap-1">
-            <span className="w-2 h-2 bg-amber-500 inline-block rounded-xs" />
+            <span className="w-2 h-2 bg-status-yellow-text inline-block rounded-xs" />
             排障
           </span>
         </div>
       </section>
 
       {/* 3. Live Team Velocity & Bottleneck Breakdown (Recharts) */}
-      <section className="lg:col-span-3 bg-white border border-slate-200 rounded-xl p-4 flex flex-col justify-between">
+      <section className="lg:col-span-3 bg-background-primary-default border border-border-button-default rounded-xl p-4 flex flex-col justify-between">
         <div>
-          <div className="flex items-baseline justify-between gap-2 pb-3 border-b border-slate-100">
-            <h2 className="text-sm font-semibold text-slate-900">交付吞吐</h2>
+          <div className="flex items-baseline justify-between gap-2 pb-3 border-b border-separator-border">
+            <h2 className="text-sm font-semibold text-text-primary">交付吞吐</h2>
             <span
               className={`text-xs font-mono-tabular font-medium ${
-                throughputDelta >= 0 ? 'text-emerald-700' : 'text-red-600'
+                throughputDelta >= 0 ? 'text-state-success-text' : 'text-text-error-primary'
               }`}
             >
               {throughputDelta >= 0 ? `+${throughputDelta}` : throughputDelta}
@@ -347,7 +347,7 @@ export const RealtimeChartsPanel = React.memo(function RealtimeChartsPanel({
           </div>
 
           <div className="mt-3">
-            <span className="text-2xl font-bold font-mono-tabular text-slate-900">
+            <span className="text-2xl font-bold font-mono-tabular text-text-primary">
               {latestThroughput}
             </span>
           </div>
@@ -382,7 +382,7 @@ export const RealtimeChartsPanel = React.memo(function RealtimeChartsPanel({
                     if (!active || !payload?.length) return null;
                     const item = payload[0].payload as { tick: string; val: number };
                     return (
-                      <div className="bg-slate-900 text-white px-2 py-1 rounded text-[11px] font-mono-tabular shadow">
+                      <div className="bg-text-primary text-background-primary-default px-2 py-1 rounded text-[11px] font-mono-tabular shadow">
                         {item.tick}: 吞吐 {item.val}
                       </div>
                     );
@@ -403,17 +403,17 @@ export const RealtimeChartsPanel = React.memo(function RealtimeChartsPanel({
         </div>
 
         {/* Category breakdown */}
-        <div className="mt-3 pt-3 border-t border-slate-100 grid grid-cols-3 gap-2 text-center">
+        <div className="mt-3 pt-3 border-t border-separator-border grid grid-cols-3 gap-2 text-center">
           {(['现场部署', '架构联调', '故障排障'] as const).map((cat) => {
             const hrs = tasks
               .filter((t) => t.category === cat)
               .reduce((sum, t) => sum + t.hours, 0);
             return (
-              <div key={cat} className="bg-slate-50 rounded-lg py-2 px-1">
-                <div className="text-sm font-semibold font-mono-tabular text-slate-900">
+              <div key={cat} className="bg-background-secondary-default rounded-lg py-2 px-1">
+                <div className="text-sm font-semibold font-mono-tabular text-text-primary">
                   {hrs}h
                 </div>
-                <div className="text-[11px] text-slate-500 mt-0.5">{cat}</div>
+                <div className="text-[11px] text-text-tertiary mt-0.5">{cat}</div>
               </div>
             );
           })}

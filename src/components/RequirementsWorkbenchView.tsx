@@ -14,6 +14,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { InputBase } from '@/components/base/input/input';
 import {
   AiAgentWorker,
   FdeMember,
@@ -453,28 +454,28 @@ export function RequirementsWorkbenchView({
   return (
     <div className="space-y-4" data-testid="requirements-workbench-view">
       {/* 4-Column Summary KPI Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 bg-white border border-slate-200 rounded-xl divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
+      <div className="grid grid-cols-2 lg:grid-cols-4 bg-background-primary-default border border-border-button-default rounded-xl divide-y lg:divide-y-0 lg:divide-x divide-border-button-default">
         <div className="p-4">
-          <div className="text-xs text-slate-500">原始需求池</div>
+          <div className="text-xs text-text-tertiary">原始需求池</div>
           <div className="mt-1.5 flex items-baseline justify-between gap-2">
-            <span className="text-2xl font-bold font-mono-tabular text-slate-900">
+            <span className="text-2xl font-bold font-mono-tabular text-text-primary">
               {summaryStats.total} 条
             </span>
-            <span className="text-xs font-mono-tabular text-slate-500">
+            <span className="text-xs font-mono-tabular text-text-tertiary">
               待规划 {summaryStats.pendingCount}
             </span>
           </div>
         </div>
 
         <div className="p-4">
-          <div className="text-xs text-slate-500">待评审 / 评估拆解</div>
+          <div className="text-xs text-text-tertiary">待评审 / 评估拆解</div>
           <div className="mt-1.5 flex items-baseline justify-between gap-2">
-            <span className="text-2xl font-bold font-mono-tabular text-amber-700">
+            <span className="text-2xl font-bold font-mono-tabular text-status-yellow-text">
               {summaryStats.pendingCount} 条
             </span>
             <span
               className={`text-xs font-mono-tabular font-medium ${
-                summaryStats.highPending > 0 ? 'text-red-600' : 'text-slate-500'
+                summaryStats.highPending > 0 ? 'text-text-error-primary' : 'text-text-tertiary'
               }`}
             >
               高优先级 {summaryStats.highPending}
@@ -483,24 +484,24 @@ export function RequirementsWorkbenchView({
         </div>
 
         <div className="p-4">
-          <div className="text-xs text-slate-500">已规划进目标</div>
+          <div className="text-xs text-text-tertiary">已规划进目标</div>
           <div className="mt-1.5 flex items-baseline justify-between gap-2">
-            <span className="text-2xl font-bold font-mono-tabular text-emerald-700">
+            <span className="text-2xl font-bold font-mono-tabular text-state-success-text">
               {summaryStats.plannedCount} 条
             </span>
-            <span className="text-xs font-mono-tabular text-blue-600 font-medium">
+            <span className="text-xs font-mono-tabular text-accent-600 font-medium">
               转化率 {summaryStats.plannedRate}%
             </span>
           </div>
         </div>
 
         <div className="p-4">
-          <div className="text-xs text-slate-500">近两日新收需求</div>
+          <div className="text-xs text-text-tertiary">近两日新收需求</div>
           <div className="mt-1.5 flex items-baseline justify-between gap-2">
-            <span className="text-2xl font-bold font-mono-tabular text-slate-900">
+            <span className="text-2xl font-bold font-mono-tabular text-text-primary">
               {summaryStats.recentCount} 条
             </span>
-            <span className="text-xs font-mono-tabular text-slate-500">
+            <span className="text-xs font-mono-tabular text-text-tertiary">
               覆盖 {summaryStats.coveredProjects} 个矿区
             </span>
           </div>
@@ -508,10 +509,10 @@ export function RequirementsWorkbenchView({
       </div>
 
       {/* Filter & Intake Toolbar */}
-      <div className="bg-white border border-slate-200 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-background-primary-default border border-border-button-default rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5">
           <div
-            className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg"
+            className="flex items-center gap-1 p-1 bg-background-tertiary-default rounded-lg"
             role="tablist"
             aria-label="需求状态筛选"
           >
@@ -532,8 +533,8 @@ export function RequirementsWorkbenchView({
                 onClick={() => setStatusFilter(tab.id)}
                 className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   statusFilter === tab.id
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-background-primary-default text-text-primary shadow-xs'
+                    : 'text-text-secondary hover:text-text-primary'
                 }`}
               >
                 {tab.label}
@@ -545,7 +546,7 @@ export function RequirementsWorkbenchView({
             aria-label="按登记成员筛选需求"
             value={ownerFilter}
             onChange={(e) => setOwnerFilter(e.target.value)}
-            className="px-2.5 py-1.5 text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600 cursor-pointer"
+            className="px-2.5 py-1.5 text-xs text-text-secondary bg-background-secondary-default border border-border-button-default rounded-lg focus:outline-none focus:border-accent-600 cursor-pointer"
           >
             <option value="all">全部登记人</option>
             {members.map((m) => (
@@ -559,7 +560,7 @@ export function RequirementsWorkbenchView({
             aria-label="按矿区项目筛选需求"
             value={projectFilter}
             onChange={(e) => setProjectFilter(e.target.value)}
-            className="px-2.5 py-1.5 text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600 cursor-pointer"
+            className="px-2.5 py-1.5 text-xs text-text-secondary bg-background-secondary-default border border-border-button-default rounded-lg focus:outline-none focus:border-accent-600 cursor-pointer"
           >
             <option value="all">全部矿区项目</option>
             {projects.map((p) => (
@@ -572,23 +573,22 @@ export function RequirementsWorkbenchView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              aria-label="搜索原始需求"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="搜索编号、原话、提出部门..."
-              className="pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600 w-52"
-            />
-          </div>
+          <InputBase
+            type="text"
+            size="small"
+            aria-label="搜索原始需求"
+            leadingIcon={Search}
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="搜索编号、原话、提出部门..."
+            fieldClassName="w-52"
+          />
 
           <button
             type="button"
             data-testid="open-add-requirement-btn"
             onClick={() => setIsAddModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium text-text-white bg-accent-600 hover:bg-accent-700 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <FilePlus2 className="w-3.5 h-3.5" />
             <span>登记原始需求</span>
@@ -599,24 +599,24 @@ export function RequirementsWorkbenchView({
       {/* Main Requirements Table + Optional Detail Drawer Split */}
       <div className={`grid gap-4 ${detailReq ? 'lg:grid-cols-12 items-start' : 'grid-cols-1'}`}>
         <div
-          className={`bg-white border border-slate-200 rounded-xl overflow-hidden ${
+          className={`bg-background-primary-default border border-border-button-default rounded-xl overflow-hidden ${
             detailReq ? 'lg:col-span-8' : ''
           }`}
         >
-          <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-3">
+          <div className="px-5 py-3.5 border-b border-border-button-default flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <Inbox className="w-4 h-4 text-blue-600" />
-              <h2 className="text-sm font-semibold text-slate-900">
+              <Inbox className="w-4 h-4 text-accent-600" />
+              <h2 className="text-sm font-semibold text-text-primary">
                 成员原始需求登记台账
               </h2>
-              <span className="text-xs font-mono-tabular text-slate-500">
+              <span className="text-xs font-mono-tabular text-text-tertiary">
                 {filteredRequirements.length} 条
               </span>
             </div>
             <button
               type="button"
               onClick={onGoToGoals}
-              className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1 text-xs font-medium text-accent-600 hover:text-accent-700 cursor-pointer whitespace-nowrap"
             >
               <span>前往目标多维表</span>
               <ArrowUpRight className="w-3.5 h-3.5" />
@@ -625,11 +625,11 @@ export function RequirementsWorkbenchView({
 
           {filteredRequirements.length === 0 ? (
             <div className="py-14 px-6 text-center space-y-3">
-              <p className="text-xs text-slate-500">当前筛选条件下暂无已登记的原始需求</p>
+              <p className="text-xs text-text-tertiary">当前筛选条件下暂无已登记的原始需求</p>
               <button
                 type="button"
                 onClick={() => setIsAddModalOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-text-white bg-accent-600 hover:bg-accent-700 rounded-lg cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>登记第一条原始需求</span>
@@ -639,7 +639,7 @@ export function RequirementsWorkbenchView({
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-medium text-slate-500">
+                  <tr className="border-b border-border-button-default bg-background-secondary-default/70 text-[11px] font-medium text-text-tertiary">
                     <th className="py-2.5 px-4 whitespace-nowrap">编号 / 日期</th>
                     <th className="py-2.5 px-3 min-w-[260px]">原始需求与提出方</th>
                     <th className="py-2.5 px-3 whitespace-nowrap">登记人</th>
@@ -650,7 +650,7 @@ export function RequirementsWorkbenchView({
                     <th className="py-2.5 px-4 text-right whitespace-nowrap">操作</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 text-xs">
+                <tbody className="divide-y divide-separator-border text-xs">
                   {filteredRequirements.map((req) => {
                     const owner = memberMap.get(req.ownerMemberId);
                     const proj = req.projectId ? projectMap.get(req.projectId) : undefined;
@@ -737,28 +737,28 @@ export function RequirementsWorkbenchView({
                           });
                         }}
                         className={`transition-colors cursor-pointer ${
-                          isSelected ? 'bg-blue-50/50' : 'hover:bg-slate-50/80'
+                          isSelected ? 'bg-accent-50/50' : 'hover:bg-background-secondary-default/80'
                         }`}
                       >
                         <td className="py-3 px-4 align-top whitespace-nowrap">
-                          <div className="font-mono-tabular font-semibold text-slate-900">
+                          <div className="font-mono-tabular font-semibold text-text-primary">
                             {req.code}
                           </div>
-                          <div className="text-[11px] font-mono-tabular text-slate-500 mt-0.5">
+                          <div className="text-[11px] font-mono-tabular text-text-tertiary mt-0.5">
                             {req.receivedDate.slice(5)}
                             {req.expectedDueDate ? ` → ${req.expectedDueDate}` : ''}
                           </div>
                         </td>
 
                         <td className="py-3 px-3 align-top">
-                          <div className="font-medium text-slate-900 leading-snug">
+                          <div className="font-medium text-text-primary leading-snug">
                             {req.title}
                           </div>
-                          <div className="text-[11px] text-slate-500 line-clamp-1 mt-0.5">
+                          <div className="text-[11px] text-text-tertiary line-clamp-1 mt-0.5">
                             {req.rawDescription}
                           </div>
-                          <div className="text-[11px] text-slate-500 mt-1 flex flex-wrap items-center gap-1.5">
-                            <span className="text-slate-700 font-medium">
+                          <div className="text-[11px] text-text-tertiary mt-1 flex flex-wrap items-center gap-1.5">
+                            <span className="text-text-secondary font-medium">
                               {req.requesterDept}
                             </span>
                             <span aria-hidden="true">·</span>
@@ -777,7 +777,7 @@ export function RequirementsWorkbenchView({
                                 size={24}
                               />
                             )}
-                            <span className="font-medium text-slate-800">
+                            <span className="font-medium text-text-primary">
                               {owner?.name ?? '未知'}
                             </span>
                           </div>
@@ -795,7 +795,7 @@ export function RequirementsWorkbenchView({
                                 projectId: e.target.value || undefined,
                               })
                             }
-                            className="max-w-[140px] text-xs text-slate-700 bg-transparent border border-transparent hover:border-slate-200 focus:border-blue-600 rounded px-1.5 py-1 focus:outline-none truncate cursor-pointer"
+                            className="max-w-[140px] text-xs text-text-secondary bg-transparent border border-transparent hover:border-border-button-default focus:border-accent-600 rounded px-1.5 py-1 focus:outline-none truncate cursor-pointer"
                           >
                             <option value="">暂未归属</option>
                             {projects.map((p) => (
@@ -818,7 +818,7 @@ export function RequirementsWorkbenchView({
                                 priority: e.target.value as TaskPriority,
                               })
                             }
-                            className={`text-xs font-medium bg-transparent border border-transparent hover:border-slate-200 focus:border-blue-600 rounded px-1.5 py-1 focus:outline-none cursor-pointer ${TASK_PRIORITY_TEXT_COLOR[req.priority]}`}
+                            className={`text-xs font-medium bg-transparent border border-transparent hover:border-border-button-default focus:border-accent-600 rounded px-1.5 py-1 focus:outline-none cursor-pointer ${TASK_PRIORITY_TEXT_COLOR[req.priority]}`}
                           >
                             <option value="高">高</option>
                             <option value="中">中</option>
@@ -838,7 +838,7 @@ export function RequirementsWorkbenchView({
                                 status: e.target.value as RequirementStatus,
                               })
                             }
-                            className={`text-xs font-medium bg-transparent border border-transparent hover:border-slate-200 focus:border-blue-600 rounded px-1.5 py-1 focus:outline-none cursor-pointer ${REQ_STATUS_META[req.status].textColor}`}
+                            className={`text-xs font-medium bg-transparent border border-transparent hover:border-border-button-default focus:border-accent-600 rounded px-1.5 py-1 focus:outline-none cursor-pointer ${REQ_STATUS_META[req.status].textColor}`}
                           >
                             <option value="new">待评审</option>
                             <option value="triaging">评估中</option>
@@ -858,14 +858,14 @@ export function RequirementsWorkbenchView({
                                   key={g.id}
                                   type="button"
                                   onClick={onGoToGoals}
-                                  className="block text-left text-[11px] text-blue-700 hover:text-blue-900 hover:underline truncate max-w-[180px] cursor-pointer"
+                                  className="block text-left text-[11px] text-accent-700 hover:text-accent-900 hover:underline truncate max-w-[180px] cursor-pointer"
                                   title={`${GOAL_CADENCE_LABEL[g.cadence]} · ${g.title} (${g.progressPct}%)`}
                                 >
                                   {GOAL_CADENCE_LABEL[g.cadence]} · {g.title}
                                 </button>
                               ))}
                               {linkedGoals.length > 2 && (
-                                <span className="text-[11px] font-mono-tabular text-slate-400">
+                                <span className="text-[11px] font-mono-tabular text-text-tertiary">
                                   +{linkedGoals.length - 2} 个关联目标
                                 </span>
                               )}
@@ -873,14 +873,14 @@ export function RequirementsWorkbenchView({
                                 <button
                                   type="button"
                                   onClick={onGoToTasks}
-                                  className="block text-left text-[11px] font-mono-tabular text-emerald-700 hover:text-emerald-900 hover:underline cursor-pointer"
+                                  className="block text-left text-[11px] font-mono-tabular text-state-success-text hover:text-state-success-text hover:underline cursor-pointer"
                                 >
                                   已转 {linkedTasks.length} 项任务 →
                                 </button>
                               )}
                             </div>
                           ) : (
-                            <span className="text-[11px] text-slate-400">
+                            <span className="text-[11px] text-text-tertiary">
                               {proj ? '待拆解规划' : '未关联'}
                             </span>
                           )}
@@ -897,8 +897,8 @@ export function RequirementsWorkbenchView({
                               onClick={() => setConvertingReqId(req.id)}
                               className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium rounded-md transition-colors cursor-pointer ${
                                 linkedTasks.length > 0
-                                  ? 'text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200'
-                                  : 'text-slate-700 bg-slate-100 hover:bg-slate-200'
+                                  ? 'text-state-success-text bg-state-success-base/30 hover:bg-state-success-base/60 border border-state-success-base'
+                                  : 'text-text-secondary bg-background-tertiary-default hover:bg-background-secondary-hover'
                               }`}
                             >
                               <ListPlus className="w-3 h-3" />
@@ -915,8 +915,8 @@ export function RequirementsWorkbenchView({
                               onClick={() => openPlanModalForReq(req)}
                               className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium rounded-md transition-colors cursor-pointer ${
                                 linkedGoals.length > 0
-                                  ? 'text-slate-700 bg-slate-100 hover:bg-slate-200'
-                                  : 'text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200'
+                                  ? 'text-text-secondary bg-background-tertiary-default hover:bg-background-secondary-hover'
+                                  : 'text-accent-700 bg-accent-50 hover:bg-accent-100 border border-accent-200'
                               }`}
                             >
                               <Target className="w-3 h-3" />
@@ -932,7 +932,7 @@ export function RequirementsWorkbenchView({
                                 if (detailReqId === req.id) setDetailReqId(null);
                                 onDeleteRequirement(req.id);
                               }}
-                              className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-md cursor-pointer"
+                              className="p-1.5 text-text-tertiary hover:text-text-error-primary hover:bg-background-tertiary-error/60 rounded-md cursor-pointer"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -950,13 +950,13 @@ export function RequirementsWorkbenchView({
         {/* Side Detail & Planning Trace Drawer */}
         {detailReq && (
           <aside
-            className="lg:col-span-4 bg-white border border-slate-200 rounded-xl p-5 space-y-4"
+            className="lg:col-span-4 bg-background-primary-default border border-border-button-default rounded-xl p-5 space-y-4"
             data-testid="requirement-detail-panel"
           >
-            <div className="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
+            <div className="flex items-start justify-between gap-2 pb-3 border-b border-separator-border">
               <div className="min-w-0">
-                <div className="flex items-center gap-2 text-xs text-slate-500 font-mono-tabular">
-                  <span className="font-semibold text-slate-800">{detailReq.code}</span>
+                <div className="flex items-center gap-2 text-xs text-text-tertiary font-mono-tabular">
+                  <span className="font-semibold text-text-primary">{detailReq.code}</span>
                   <span aria-hidden="true">·</span>
                   <span>{detailReq.receivedDate}</span>
                   <span aria-hidden="true">·</span>
@@ -964,7 +964,7 @@ export function RequirementsWorkbenchView({
                     {REQ_STATUS_META[detailReq.status].label}
                   </span>
                 </div>
-                <h3 className="text-sm font-semibold text-slate-900 mt-1.5 leading-snug">
+                <h3 className="text-sm font-semibold text-text-primary mt-1.5 leading-snug">
                   {detailReq.title}
                 </h3>
               </div>
@@ -972,48 +972,48 @@ export function RequirementsWorkbenchView({
                 type="button"
                 onClick={() => setDetailReqId(null)}
                 aria-label="关闭需求详情"
-                className="p-1 text-slate-400 hover:text-slate-700 rounded cursor-pointer shrink-0"
+                className="p-1 text-text-tertiary hover:text-text-secondary rounded cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="space-y-1.5">
-              <div className="text-xs font-medium text-slate-700">原始需求原话与背景</div>
-              <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 leading-relaxed">
+              <div className="text-xs font-medium text-text-secondary">原始需求原话与背景</div>
+              <div className="p-3 bg-background-secondary-default border border-border-button-default rounded-lg text-xs text-text-secondary leading-relaxed">
                 {detailReq.rawDescription}
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3 text-xs">
               <div>
-                <div className="text-slate-400">需求提出方</div>
-                <div className="mt-0.5 font-medium text-slate-800">
+                <div className="text-text-tertiary">需求提出方</div>
+                <div className="mt-0.5 font-medium text-text-primary">
                   {detailReq.requesterDept} · {detailReq.requesterName}
                 </div>
               </div>
               <div>
-                <div className="text-slate-400">来源渠道</div>
-                <div className="mt-0.5 font-medium text-slate-800">
+                <div className="text-text-tertiary">来源渠道</div>
+                <div className="mt-0.5 font-medium text-text-primary">
                   {detailReq.sourceChannel}
                 </div>
               </div>
               <div>
-                <div className="text-slate-400">登记 / 承接人</div>
-                <div className="mt-0.5 font-medium text-slate-800">
+                <div className="text-text-tertiary">登记 / 承接人</div>
+                <div className="mt-0.5 font-medium text-text-primary">
                   {memberMap.get(detailReq.ownerMemberId)?.name ?? '未知成员'}
                 </div>
               </div>
               <div>
-                <div className="text-slate-400">期望交付</div>
-                <div className="mt-0.5 font-mono-tabular font-medium text-slate-800">
+                <div className="text-text-tertiary">期望交付</div>
+                <div className="mt-0.5 font-mono-tabular font-medium text-text-primary">
                   {detailReq.expectedDueDate || '待定'}
                 </div>
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-slate-700">
+              <label className="block text-xs font-medium text-text-secondary">
                 评估备注与拆解思路
               </label>
               <textarea
@@ -1023,20 +1023,20 @@ export function RequirementsWorkbenchView({
                   onUpdateRequirement(detailReq.id, { notes: e.target.value })
                 }
                 placeholder="补充评审结论、工时预估或协同依赖..."
-                className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
+                className="w-full px-3 py-2 text-xs bg-background-secondary-default border border-border-button-default rounded-lg focus:outline-none focus:bg-background-primary-default focus:border-accent-600"
               />
             </div>
 
             {/* Linked Goals Section */}
-            <div className="pt-3 border-t border-slate-100 space-y-2.5">
+            <div className="pt-3 border-t border-separator-border space-y-2.5">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-slate-900">
+                <span className="text-xs font-semibold text-text-primary">
                   已规划关联目标 ({detailReq.plannedGoalIds.length})
                 </span>
                 <button
                   type="button"
                   onClick={() => openPlanModalForReq(detailReq)}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-accent-600 hover:text-accent-700 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>规划到目标</span>
@@ -1044,12 +1044,12 @@ export function RequirementsWorkbenchView({
               </div>
 
               {detailReq.plannedGoalIds.length === 0 ? (
-                <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-500 flex items-center justify-between gap-2">
+                <div className="p-3 bg-background-secondary-default border border-border-button-default rounded-lg text-xs text-text-tertiary flex items-center justify-between gap-2">
                   <span>尚未拆解至周目标、月目标或试用期目标</span>
                   <button
                     type="button"
                     onClick={() => openPlanModalForReq(detailReq)}
-                    className="px-2.5 py-1 text-[11px] font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-md cursor-pointer shrink-0"
+                    className="px-2.5 py-1 text-[11px] font-medium text-text-white bg-accent-600 hover:bg-accent-700 rounded-md cursor-pointer shrink-0"
                   >
                     立即规划
                   </button>
@@ -1062,25 +1062,25 @@ export function RequirementsWorkbenchView({
                     return (
                       <div
                         key={g.id}
-                        className="p-3 border border-slate-200 rounded-lg space-y-1.5"
+                        className="p-3 border border-border-button-default rounded-lg space-y-1.5"
                       >
-                        <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
-                          <span className="font-medium text-slate-700">
+                        <div className="flex items-center justify-between gap-2 text-[11px] text-text-tertiary">
+                          <span className="font-medium text-text-secondary">
                             {GOAL_CADENCE_LABEL[g.cadence]} · {g.periodLabel}
                           </span>
-                          <span className="font-mono-tabular font-semibold text-blue-700">
+                          <span className="font-mono-tabular font-semibold text-accent-700">
                             {g.progressPct}%
                           </span>
                         </div>
-                        <div className="text-xs font-medium text-slate-900 leading-snug">
+                        <div className="text-xs font-medium text-text-primary leading-snug">
                           {g.title}
                         </div>
-                        <div className="flex items-center justify-between text-[11px] text-slate-500">
+                        <div className="flex items-center justify-between text-[11px] text-text-tertiary">
                           <span>截止 {g.dueDate}</span>
                           <button
                             type="button"
                             onClick={onGoToGoals}
-                            className="inline-flex items-center gap-0.5 text-blue-600 hover:underline cursor-pointer"
+                            className="inline-flex items-center gap-0.5 text-accent-600 hover:underline cursor-pointer"
                           >
                             <span>去目标表查看</span>
                             <ArrowUpRight className="w-3 h-3" />
@@ -1097,15 +1097,15 @@ export function RequirementsWorkbenchView({
             {(() => {
               const drawerTasks = tasksByReqId.get(detailReq.id) ?? [];
               return (
-                <div className="pt-3 border-t border-slate-100 space-y-2.5">
+                <div className="pt-3 border-t border-separator-border space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-slate-900">
+                    <span className="text-xs font-semibold text-text-primary">
                       已转化执行任务 ({drawerTasks.length})
                     </span>
                     <button
                       type="button"
                       onClick={() => setConvertingReqId(detailReq.id)}
-                      className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 cursor-pointer"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-accent-600 hover:text-accent-700 cursor-pointer"
                     >
                       <ListPlus className="w-3.5 h-3.5" />
                       <span>拆解转为任务 (1:N)</span>
@@ -1113,12 +1113,12 @@ export function RequirementsWorkbenchView({
                   </div>
 
                   {drawerTasks.length === 0 ? (
-                    <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-500 flex items-center justify-between gap-2">
+                    <div className="p-3 bg-background-secondary-default border border-border-button-default rounded-lg text-xs text-text-tertiary flex items-center justify-between gap-2">
                       <span>可将该需求拆解为调研、产品、coding 等多项任务</span>
                       <button
                         type="button"
                         onClick={() => setConvertingReqId(detailReq.id)}
-                        className="px-2.5 py-1 text-[11px] font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-md cursor-pointer shrink-0"
+                        className="px-2.5 py-1 text-[11px] font-medium text-text-white bg-accent-600 hover:bg-accent-700 rounded-md cursor-pointer shrink-0"
                       >
                         转为任务
                       </button>
@@ -1133,7 +1133,7 @@ export function RequirementsWorkbenchView({
                         return (
                           <div
                             key={t.id}
-                            className="p-2.5 border border-slate-200 rounded-lg space-y-1"
+                            className="p-2.5 border border-border-button-default rounded-lg space-y-1"
                           >
                             <div className="flex items-center justify-between gap-2 text-[11px]">
                               <span
@@ -1147,17 +1147,17 @@ export function RequirementsWorkbenchView({
                                 {TASK_STATUS_META[tStatus].label}
                               </span>
                             </div>
-                            <div className="text-xs font-medium text-slate-900 leading-snug">
+                            <div className="text-xs font-medium text-text-primary leading-snug">
                               {t.title}
                             </div>
-                            <div className="flex items-center justify-between text-[11px] text-slate-500">
+                            <div className="flex items-center justify-between text-[11px] text-text-tertiary">
                               <span className="font-mono-tabular">
                                 {assigneeName} · {t.hours}h · {t.progress}%
                               </span>
                               <button
                                 type="button"
                                 onClick={onGoToTasks}
-                                className="inline-flex items-center gap-0.5 text-blue-600 hover:underline cursor-pointer"
+                                className="inline-flex items-center gap-0.5 text-accent-600 hover:underline cursor-pointer"
                               >
                                 <span>任务台</span>
                                 <ArrowUpRight className="w-3 h-3" />
@@ -1178,21 +1178,21 @@ export function RequirementsWorkbenchView({
       {/* Add Raw Requirement Modal */}
       {isAddModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="add-req-modal-title"
         >
-          <div className="bg-white border border-slate-200 rounded-xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-xl">
-            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
-              <h3 id="add-req-modal-title" className="text-base font-semibold text-slate-900">
+          <div className="bg-background-primary-default border border-border-button-default rounded-xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-xl">
+            <div className="px-5 py-4 border-b border-border-button-default flex items-center justify-between gap-3">
+              <h3 id="add-req-modal-title" className="text-base font-semibold text-text-primary">
                 登记原始需求
               </h3>
               <button
                 type="button"
                 onClick={() => setIsAddModalOpen(false)}
                 aria-label="关闭登记弹窗"
-                className="p-1.5 text-slate-400 hover:text-slate-700 rounded cursor-pointer"
+                className="p-1.5 text-text-tertiary hover:text-text-secondary rounded cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1204,8 +1204,8 @@ export function RequirementsWorkbenchView({
             >
               {/* Quick Presets */}
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-slate-500 flex items-center gap-1">
-                  <Sparkles className="w-3.5 h-3.5 text-blue-600" />
+                <span className="text-text-tertiary flex items-center gap-1">
+                  <Sparkles className="w-3.5 h-3.5 text-accent-600" />
                   快速填充：
                 </span>
                 {QUICK_INTAKE_PRESETS.map((p) => (
@@ -1213,7 +1213,7 @@ export function RequirementsWorkbenchView({
                     key={p.label}
                     type="button"
                     onClick={() => applyPreset(p.data)}
-                    className="px-2.5 py-1 text-[11px] font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-md cursor-pointer"
+                    className="px-2.5 py-1 text-[11px] font-medium text-accent-700 bg-accent-50 hover:bg-accent-100 border border-accent-200 rounded-md cursor-pointer"
                   >
                     {p.label}
                   </button>
@@ -1221,8 +1221,8 @@ export function RequirementsWorkbenchView({
               </div>
 
               <div>
-                <label className="block font-medium text-slate-700 mb-1">
-                  需求标题 <span className="text-red-500">*</span>
+                <label className="block font-medium text-text-secondary mb-1">
+                  需求标题 <span className="text-text-error-primary">*</span>
                 </label>
                 <input
                   type="text"
@@ -1230,12 +1230,12 @@ export function RequirementsWorkbenchView({
                   value={formTitle}
                   onChange={(e) => setFormTitle(e.target.value)}
                   placeholder="例如：财务支持部申请“峰哥”开通权限隔离空间"
-                  className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600"
+                  className="w-full px-3 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
                 />
               </div>
 
               <div>
-                <label className="block font-medium text-slate-700 mb-1">
+                <label className="block font-medium text-text-secondary mb-1">
                   原始需求原话 / 业务上下文
                 </label>
                 <textarea
@@ -1243,39 +1243,39 @@ export function RequirementsWorkbenchView({
                   value={formRawDesc}
                   onChange={(e) => setFormRawDesc(e.target.value)}
                   placeholder="直接粘贴群聊截图原话、访谈纪要或痛点场景描述..."
-                  className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600"
+                  className="w-full px-3 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block font-medium text-slate-700 mb-1">提出部门</label>
+                  <label className="block font-medium text-text-secondary mb-1">提出部门</label>
                   <input
                     type="text"
                     value={formReqDept}
                     onChange={(e) => setFormReqDept(e.target.value)}
                     placeholder="如：海外拓展部"
-                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
                   />
                 </div>
                 <div>
-                  <label className="block font-medium text-slate-700 mb-1">提出人</label>
+                  <label className="block font-medium text-text-secondary mb-1">提出人</label>
                   <input
                     type="text"
                     value={formReqName}
                     onChange={(e) => setFormReqName(e.target.value)}
                     placeholder="如：陈总 / 王经理"
-                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
                   />
                 </div>
                 <div>
-                  <label className="block font-medium text-slate-700 mb-1">来源渠道</label>
+                  <label className="block font-medium text-text-secondary mb-1">来源渠道</label>
                   <select
                     value={formChannel}
                     onChange={(e) =>
                       setFormChannel(e.target.value as RequirementSourceChannel)
                     }
-                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600 cursor-pointer"
+                    className="w-full px-3 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600 cursor-pointer"
                   >
                     {REQ_SOURCE_CHANNELS.map((ch) => (
                       <option key={ch} value={ch}>
@@ -1288,13 +1288,13 @@ export function RequirementsWorkbenchView({
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block font-medium text-slate-700 mb-1">
+                  <label className="block font-medium text-text-secondary mb-1">
                     登记 / 承接成员
                   </label>
                   <select
                     value={formOwnerId}
                     onChange={(e) => setFormOwnerId(e.target.value)}
-                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600 cursor-pointer"
+                    className="w-full px-3 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600 cursor-pointer"
                   >
                     {members.map((m) => (
                       <option key={m.id} value={m.id}>
@@ -1305,13 +1305,13 @@ export function RequirementsWorkbenchView({
                 </div>
 
                 <div>
-                  <label className="block font-medium text-slate-700 mb-1">
+                  <label className="block font-medium text-text-secondary mb-1">
                     关联矿区项目
                   </label>
                   <select
                     value={formProjectId}
                     onChange={(e) => setFormProjectId(e.target.value)}
-                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600 cursor-pointer"
+                    className="w-full px-3 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600 cursor-pointer"
                   >
                     <option value="">暂未归属项目</option>
                     {projects.map((p) => (
@@ -1323,11 +1323,11 @@ export function RequirementsWorkbenchView({
                 </div>
 
                 <div>
-                  <label className="block font-medium text-slate-700 mb-1">优先级</label>
+                  <label className="block font-medium text-text-secondary mb-1">优先级</label>
                   <select
                     value={formPriority}
                     onChange={(e) => setFormPriority(e.target.value as TaskPriority)}
-                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600 cursor-pointer"
+                    className="w-full px-3 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600 cursor-pointer"
                   >
                     <option value="高">高</option>
                     <option value="中">中</option>
@@ -1338,21 +1338,21 @@ export function RequirementsWorkbenchView({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-medium text-slate-700 mb-1">
+                  <label className="block font-medium text-text-secondary mb-1">
                     收到 / 登记日期
                   </label>
                   <div className="relative">
-                    <Calendar className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                    <Calendar className="w-3.5 h-3.5 text-text-tertiary absolute left-2.5 top-1/2 -translate-y-1/2" />
                     <input
                       type="date"
                       value={formReceivedDate}
                       onChange={(e) => setFormReceivedDate(e.target.value)}
-                      className="w-full pl-8 pr-3 py-2 font-mono-tabular bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600"
+                      className="w-full pl-8 pr-3 py-2 font-mono-tabular bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="block font-medium text-slate-700 mb-1">
+                  <label className="block font-medium text-text-secondary mb-1">
                     期望交付日期
                   </label>
                   <input
@@ -1360,13 +1360,13 @@ export function RequirementsWorkbenchView({
                     value={formExpectedDue}
                     onChange={(e) => setFormExpectedDue(e.target.value)}
                     placeholder="如：12-18"
-                    className="w-full px-3 py-2 font-mono-tabular bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 font-mono-tabular bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block font-medium text-slate-700 mb-1">
+                <label className="block font-medium text-text-secondary mb-1">
                   初步评估备注（可选）
                 </label>
                 <input
@@ -1374,31 +1374,31 @@ export function RequirementsWorkbenchView({
                   value={formNotes}
                   onChange={(e) => setFormNotes(e.target.value)}
                   placeholder="预估工时、排期冲突或依赖说明..."
-                  className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600"
+                  className="w-full px-3 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
                 />
               </div>
 
-              <label className="flex items-center gap-2 text-slate-700 cursor-pointer pt-1">
+              <label className="flex items-center gap-2 text-text-secondary cursor-pointer pt-1">
                 <input
                   type="checkbox"
                   checked={planImmediately}
                   onChange={(e) => setPlanImmediately(e.target.checked)}
-                  className="rounded border-slate-300 text-blue-600"
+                  className="rounded border-border-button-hover text-accent-600"
                 />
                 <span>保存后立即进入「规划到目标」流程</span>
               </label>
 
-              <div className="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
+              <div className="pt-3 border-t border-border-button-default flex items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setIsAddModalOpen(false)}
-                  className="px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg cursor-pointer"
+                  className="px-4 py-2 text-xs font-medium text-text-secondary bg-background-primary-default border border-border-button-hover hover:bg-background-secondary-default rounded-lg cursor-pointer"
                 >
                   取消
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg cursor-pointer"
+                  className="px-4 py-2 text-xs font-medium text-text-white bg-accent-600 hover:bg-accent-700 rounded-lg cursor-pointer"
                 >
                   确认登记需求
                 </button>
@@ -1411,18 +1411,18 @@ export function RequirementsWorkbenchView({
       {/* Plan Requirement Into Goals Modal */}
       {planningReq && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="plan-req-modal-title"
         >
-          <div className="bg-white border border-slate-200 rounded-xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-xl">
-            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
+          <div className="bg-background-primary-default border border-border-button-default rounded-xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-xl">
+            <div className="px-5 py-4 border-b border-border-button-default flex items-center justify-between gap-3">
               <div>
-                <h3 id="plan-req-modal-title" className="text-base font-semibold text-slate-900">
+                <h3 id="plan-req-modal-title" className="text-base font-semibold text-text-primary">
                   将需求规划到目标中
                 </h3>
-                <p className="text-xs text-slate-500 mt-0.5 font-mono-tabular">
+                <p className="text-xs text-text-tertiary mt-0.5 font-mono-tabular">
                   {planningReq.code} · {planningReq.requesterDept} · {planningReq.requesterName}
                 </p>
               </div>
@@ -1430,7 +1430,7 @@ export function RequirementsWorkbenchView({
                 type="button"
                 onClick={() => setPlanningReqId(null)}
                 aria-label="关闭规划弹窗"
-                className="p-1.5 text-slate-400 hover:text-slate-700 rounded cursor-pointer"
+                className="p-1.5 text-text-tertiary hover:text-text-secondary rounded cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1441,16 +1441,16 @@ export function RequirementsWorkbenchView({
               className="p-5 space-y-4 overflow-y-auto flex-1 text-xs"
             >
               {/* Source Requirement Context */}
-              <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-1">
-                <div className="font-semibold text-slate-900">{planningReq.title}</div>
-                <div className="text-slate-600 leading-relaxed">
+              <div className="p-3 bg-background-secondary-default border border-border-button-default rounded-lg space-y-1">
+                <div className="font-semibold text-text-primary">{planningReq.title}</div>
+                <div className="text-text-secondary leading-relaxed">
                   {planningReq.rawDescription}
                 </div>
               </div>
 
               {/* Mode Switcher */}
               <div
-                className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg w-fit"
+                className="flex items-center gap-1 p-1 bg-background-tertiary-default rounded-lg w-fit"
                 role="tablist"
                 aria-label="规划方式选择"
               >
@@ -1461,11 +1461,11 @@ export function RequirementsWorkbenchView({
                   onClick={() => setPlanMode('new')}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
                     planMode === 'new'
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-background-primary-default text-text-primary shadow-xs'
+                      : 'text-text-secondary hover:text-text-primary'
                   }`}
                 >
-                  <Target className="w-3.5 h-3.5 text-blue-600" />
+                  <Target className="w-3.5 h-3.5 text-accent-600" />
                   <span>新建目标并关联</span>
                 </button>
                 <button
@@ -1475,11 +1475,11 @@ export function RequirementsWorkbenchView({
                   onClick={() => setPlanMode('existing')}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
                     planMode === 'existing'
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-background-primary-default text-text-primary shadow-xs'
+                      : 'text-text-secondary hover:text-text-primary'
                   }`}
                 >
-                  <Link2 className="w-3.5 h-3.5 text-emerald-700" />
+                  <Link2 className="w-3.5 h-3.5 text-state-success-text" />
                   <span>归入已有目标（追加拆解项）</span>
                 </button>
               </div>
@@ -1488,7 +1488,7 @@ export function RequirementsWorkbenchView({
                 <div className="space-y-3.5">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block font-medium text-slate-700 mb-1">
+                      <label className="block font-medium text-text-secondary mb-1">
                         目标周期
                       </label>
                       <select
@@ -1499,7 +1499,7 @@ export function RequirementsWorkbenchView({
                           setGoalPeriodKey(getPeriodOptions(nextCadence)[0].key);
                           setGoalDueDate(getDefaultDueDate(nextCadence));
                         }}
-                        className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600 cursor-pointer"
+                        className="w-full px-3 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600 cursor-pointer"
                       >
                         <option value="weekly">周目标</option>
                         <option value="monthly">月目标</option>
@@ -1507,13 +1507,13 @@ export function RequirementsWorkbenchView({
                       </select>
                     </div>
                     <div>
-                      <label className="block font-medium text-slate-700 mb-1">
+                      <label className="block font-medium text-text-secondary mb-1">
                         目标时间段
                       </label>
                       <select
                         value={goalPeriodKey}
                         onChange={(e) => setGoalPeriodKey(e.target.value)}
-                        className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600 cursor-pointer"
+                        className="w-full px-3 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600 cursor-pointer"
                       >
                         {getPeriodOptions(goalCadence).map((opt) => (
                           <option key={opt.key} value={opt.key}>
@@ -1525,37 +1525,37 @@ export function RequirementsWorkbenchView({
                   </div>
 
                   <div>
-                    <label className="block font-medium text-slate-700 mb-1">
-                      核心工作目标内容 <span className="text-red-500">*</span>
+                    <label className="block font-medium text-text-secondary mb-1">
+                      核心工作目标内容 <span className="text-text-error-primary">*</span>
                     </label>
                     <input
                       type="text"
                       required
                       value={goalTitle}
                       onChange={(e) => setGoalTitle(e.target.value)}
-                      className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600"
+                      className="w-full px-3 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
                     />
                   </div>
 
                   <div>
-                    <label className="block font-medium text-slate-700 mb-1">
+                    <label className="block font-medium text-text-secondary mb-1">
                       量化验收标准
                     </label>
                     <input
                       type="text"
                       value={goalTargetLabel}
                       onChange={(e) => setGoalTargetLabel(e.target.value)}
-                      className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600"
+                      className="w-full px-3 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
                     />
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
-                      <label className="block font-medium text-slate-700 mb-1">主责人</label>
+                      <label className="block font-medium text-text-secondary mb-1">主责人</label>
                       <select
                         value={goalOwnerComposite}
                         onChange={(e) => setGoalOwnerComposite(e.target.value)}
-                        className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600 cursor-pointer"
+                        className="w-full px-3 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600 cursor-pointer"
                       >
                         <optgroup label="人类 FDE">
                           {members.map((m) => (
@@ -1575,13 +1575,13 @@ export function RequirementsWorkbenchView({
                     </div>
 
                     <div>
-                      <label className="block font-medium text-slate-700 mb-1">
+                      <label className="block font-medium text-text-secondary mb-1">
                         关联矿区项目
                       </label>
                       <select
                         value={goalProjectId}
                         onChange={(e) => setGoalProjectId(e.target.value)}
-                        className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600 cursor-pointer"
+                        className="w-full px-3 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600 cursor-pointer"
                       >
                         <option value="">全局 / 跨区目标</option>
                         {projects.map((p) => (
@@ -1594,13 +1594,13 @@ export function RequirementsWorkbenchView({
 
                     <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <label className="block font-medium text-slate-700 mb-1">
+                        <label className="block font-medium text-text-secondary mb-1">
                           优先级
                         </label>
                         <select
                           value={goalPriority}
                           onChange={(e) => setGoalPriority(e.target.value as TaskPriority)}
-                          className="w-full px-2 py-2 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600 cursor-pointer"
+                          className="w-full px-2 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600 cursor-pointer"
                         >
                           <option value="高">高</option>
                           <option value="中">中</option>
@@ -1608,14 +1608,14 @@ export function RequirementsWorkbenchView({
                         </select>
                       </div>
                       <div>
-                        <label className="block font-medium text-slate-700 mb-1">
+                        <label className="block font-medium text-text-secondary mb-1">
                           截止
                         </label>
                         <input
                           type="text"
                           value={goalDueDate}
                           onChange={(e) => setGoalDueDate(e.target.value)}
-                          className="w-full px-2 py-2 font-mono-tabular bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600"
+                          className="w-full px-2 py-2 font-mono-tabular bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
                         />
                       </div>
                     </div>
@@ -1623,13 +1623,13 @@ export function RequirementsWorkbenchView({
 
                   {goalCadence === 'weekly' && (
                     <div>
-                      <label className="block font-medium text-slate-700 mb-1">
+                      <label className="block font-medium text-text-secondary mb-1">
                         承接月度核心目标（可选）
                       </label>
                       <select
                         value={goalParentMonthlyId}
                         onChange={(e) => setGoalParentMonthlyId(e.target.value)}
-                        className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600 cursor-pointer"
+                        className="w-full px-3 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600 cursor-pointer"
                       >
                         <option value="">不绑定上游月目标</option>
                         {monthlyGoals.map((mg) => (
@@ -1643,7 +1643,7 @@ export function RequirementsWorkbenchView({
 
                   {/* Key Results Breakdown */}
                   <div className="space-y-2 pt-1">
-                    <label className="block font-medium text-slate-700">
+                    <label className="block font-medium text-text-secondary">
                       拆解子任务 / KR ({goalKrDrafts.length})
                     </label>
                     <div className="space-y-1.5">
@@ -1657,7 +1657,7 @@ export function RequirementsWorkbenchView({
                                 prev.map((item, i) => (i === idx ? e.target.value : item)),
                               )
                             }
-                            className="flex-1 px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
+                            className="flex-1 px-2.5 py-1.5 bg-background-secondary-default border border-border-button-default rounded-lg focus:outline-none focus:bg-background-primary-default focus:border-accent-600"
                           />
                           <button
                             type="button"
@@ -1665,7 +1665,7 @@ export function RequirementsWorkbenchView({
                               setGoalKrDrafts((prev) => prev.filter((_, i) => i !== idx))
                             }
                             aria-label="移除拆解项"
-                            className="p-1.5 text-slate-400 hover:text-red-600 rounded cursor-pointer"
+                            className="p-1.5 text-text-tertiary hover:text-text-error-primary rounded cursor-pointer"
                           >
                             <X className="w-3.5 h-3.5" />
                           </button>
@@ -1684,12 +1684,12 @@ export function RequirementsWorkbenchView({
                           }
                         }}
                         placeholder="添加一条拆解子任务..."
-                        className="flex-1 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600"
+                        className="flex-1 px-2.5 py-1.5 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
                       />
                       <button
                         type="button"
                         onClick={handleAddDraftKr}
-                        className="px-3 py-1.5 font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
+                        className="px-3 py-1.5 font-medium text-text-secondary bg-background-tertiary-default hover:bg-background-secondary-hover rounded-lg cursor-pointer"
                       >
                         添加
                       </button>
@@ -1699,17 +1699,17 @@ export function RequirementsWorkbenchView({
               ) : (
                 <div className="space-y-3">
                   <div className="relative">
-                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                    <Search className="w-3.5 h-3.5 text-text-tertiary absolute left-2.5 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
                       value={existingGoalSearch}
                       onChange={(e) => setExistingGoalSearch(e.target.value)}
                       placeholder="搜索已有周目标、月目标或试用期目标..."
-                      className="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
+                      className="w-full pl-8 pr-3 py-2 bg-background-secondary-default border border-border-button-default rounded-lg focus:outline-none focus:bg-background-primary-default focus:border-accent-600"
                     />
                   </div>
 
-                  <div className="max-h-56 overflow-y-auto border border-slate-200 rounded-lg divide-y divide-slate-100">
+                  <div className="max-h-56 overflow-y-auto border border-border-button-default rounded-lg divide-y divide-separator-border">
                     {filteredExistingGoals.map((g) => {
                       const active = selectedExistingGoalId === g.id;
                       const alreadyLinked = planningReq.plannedGoalIds.includes(g.id);
@@ -1719,12 +1719,12 @@ export function RequirementsWorkbenchView({
                           type="button"
                           onClick={() => setSelectedExistingGoalId(g.id)}
                           className={`w-full text-left p-3 flex items-start justify-between gap-3 transition-colors cursor-pointer ${
-                            active ? 'bg-blue-50/70' : 'hover:bg-slate-50'
+                            active ? 'bg-accent-50/70' : 'hover:bg-background-secondary-default'
                           }`}
                         >
                           <div className="min-w-0">
-                            <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
-                              <span className="font-semibold text-slate-700">
+                            <div className="flex items-center gap-1.5 text-[11px] text-text-tertiary">
+                              <span className="font-semibold text-text-secondary">
                                 {GOAL_CADENCE_LABEL[g.cadence]}
                               </span>
                               <span aria-hidden="true">·</span>
@@ -1732,20 +1732,20 @@ export function RequirementsWorkbenchView({
                               {alreadyLinked && (
                                 <>
                                   <span aria-hidden="true">·</span>
-                                  <span className="text-emerald-700 font-medium">已关联</span>
+                                  <span className="text-state-success-text font-medium">已关联</span>
                                 </>
                               )}
                             </div>
-                            <div className="font-medium text-slate-900 mt-0.5 leading-snug">
+                            <div className="font-medium text-text-primary mt-0.5 leading-snug">
                               {g.title}
                             </div>
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
-                            <span className="font-mono-tabular text-[11px] text-slate-600">
+                            <span className="font-mono-tabular text-[11px] text-text-secondary">
                               {g.progressPct}%
                             </span>
                             {active && (
-                              <CheckCircle2 className="w-4 h-4 text-blue-600" />
+                              <CheckCircle2 className="w-4 h-4 text-accent-600" />
                             )}
                           </div>
                         </button>
@@ -1753,13 +1753,13 @@ export function RequirementsWorkbenchView({
                     })}
                   </div>
 
-                  <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-2">
-                    <label className="flex items-center gap-2 text-slate-800 font-medium cursor-pointer">
+                  <div className="p-3 bg-background-secondary-default border border-border-button-default rounded-lg space-y-2">
+                    <label className="flex items-center gap-2 text-text-primary font-medium cursor-pointer">
                       <input
                         type="checkbox"
                         checked={appendKrChecked}
                         onChange={(e) => setAppendKrChecked(e.target.checked)}
-                        className="rounded border-slate-300 text-blue-600"
+                        className="rounded border-border-button-hover text-accent-600"
                       />
                       <span>将该需求作为一条拆解子任务 (KR) 写入所选目标</span>
                     </label>
@@ -1768,18 +1768,18 @@ export function RequirementsWorkbenchView({
                         type="text"
                         value={appendKrTitle}
                         onChange={(e) => setAppendKrTitle(e.target.value)}
-                        className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600"
+                        className="w-full px-2.5 py-1.5 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
                       />
                     )}
                   </div>
                 </div>
               )}
 
-              <div className="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
+              <div className="pt-3 border-t border-border-button-default flex items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setPlanningReqId(null)}
-                  className="px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg cursor-pointer"
+                  className="px-4 py-2 text-xs font-medium text-text-secondary bg-background-primary-default border border-border-button-hover hover:bg-background-secondary-default rounded-lg cursor-pointer"
                 >
                   取消
                 </button>
@@ -1789,7 +1789,7 @@ export function RequirementsWorkbenchView({
                   disabled={
                     planMode === 'new' ? !goalTitle.trim() : !selectedExistingGoalId
                   }
-                  className="px-4 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 rounded-lg cursor-pointer"
+                  className="px-4 py-2 text-xs font-medium text-text-white bg-accent-600 hover:bg-accent-700 disabled:bg-background-tertiary-hover rounded-lg cursor-pointer"
                 >
                   {planMode === 'new' ? '生成目标并完成规划' : '确认关联到该目标'}
                 </button>

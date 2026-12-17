@@ -190,9 +190,9 @@ export function GoalsWorkbenchView({
       data-testid="goals-workbench-view"
     >
       {/* Sub-Navigation Bar */}
-      <div className="bg-white border border-slate-200 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0">
+      <div className="bg-background-primary-default border border-border-button-default rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div
-          className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-lg"
+          className="flex flex-wrap items-center gap-1 p-1 bg-background-tertiary-default rounded-lg"
           role="tablist"
           aria-label="目标管理视图"
         >
@@ -204,13 +204,13 @@ export function GoalsWorkbenchView({
             onClick={() => setActiveTab('okr-canvas')}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               activeTab === 'okr-canvas'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-background-primary-default text-text-primary shadow-xs'
+                : 'text-text-secondary hover:text-text-primary'
             }`}
           >
-            <GitBranch className="w-3.5 h-3.5 text-blue-600" />
+            <GitBranch className="w-3.5 h-3.5 text-accent-600" />
             <span>OKR 拆解画布</span>
-            <span className="font-mono-tabular text-[11px] text-slate-400">
+            <span className="font-mono-tabular text-[11px] text-text-tertiary">
               {okrNodes.length}
             </span>
           </button>
@@ -223,13 +223,13 @@ export function GoalsWorkbenchView({
             onClick={() => setActiveTab('probation')}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               activeTab === 'probation'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-background-primary-default text-text-primary shadow-xs'
+                : 'text-text-secondary hover:text-text-primary'
             }`}
           >
-            <GraduationCap className="w-3.5 h-3.5 text-amber-600" />
+            <GraduationCap className="w-3.5 h-3.5 text-status-yellow-text" />
             <span>试用期目标</span>
-            <span className="font-mono-tabular text-[11px] text-slate-400">
+            <span className="font-mono-tabular text-[11px] text-text-tertiary">
               {probationGoalsForAll.length}
             </span>
           </button>
@@ -242,50 +242,50 @@ export function GoalsWorkbenchView({
             onClick={() => setActiveTab('table')}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               activeTab === 'table'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-background-primary-default text-text-primary shadow-xs'
+                : 'text-text-secondary hover:text-text-primary'
             }`}
           >
-            <Table2 className="w-3.5 h-3.5 text-slate-500" />
+            <Table2 className="w-3.5 h-3.5 text-text-tertiary" />
             <span>多维明细表</span>
-            <span className="font-mono-tabular text-[11px] text-slate-400">
+            <span className="font-mono-tabular text-[11px] text-text-tertiary">
               {goals.length}
             </span>
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 text-xs font-mono-tabular text-slate-500">
+        <div className="flex flex-wrap items-center gap-3 text-xs font-mono-tabular text-text-tertiary">
           <span>
             平均达成{' '}
-            <strong className="text-slate-900 font-semibold">
+            <strong className="text-text-primary font-semibold">
               {okrOverview.avgProgress}%
             </strong>
           </span>
-          <span className="text-slate-300" aria-hidden="true">
+          <span className="text-text-disabled" aria-hidden="true">
             ·
           </span>
           <span>
             已完成{' '}
-            <strong className="text-emerald-700 font-semibold">
+            <strong className="text-state-success-text font-semibold">
               {okrOverview.completedCount}
             </strong>
           </span>
           {okrOverview.atRiskCount > 0 && (
             <>
-              <span className="text-slate-300" aria-hidden="true">
+              <span className="text-text-disabled" aria-hidden="true">
                 ·
               </span>
-              <span className="text-red-600 font-semibold">
+              <span className="text-text-error-primary font-semibold">
                 风险预警 {okrOverview.atRiskCount}
               </span>
             </>
           )}
-          <span className="text-slate-300 hidden sm:inline" aria-hidden="true">
+          <span className="text-text-disabled hidden sm:inline" aria-hidden="true">
             ·
           </span>
           <span className="hidden sm:inline">
             试用期开启{' '}
-            <strong className="text-amber-700 font-semibold">
+            <strong className="text-status-yellow-text font-semibold">
               {probationPlans.filter((p) => p.enabled).length}
             </strong>{' '}
             人
@@ -318,7 +318,7 @@ export function GoalsWorkbenchView({
       {activeTab === 'probation' && activeProbMember && (
         <div className="space-y-4" data-testid="probation-goals-tab">
           {/* Per-Member Switcher */}
-          <div className="bg-white border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="bg-background-primary-default border border-border-button-default rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-1.5">
               {members.map((m) => {
                 const isSelected = m.id === activeProbMember.id;
@@ -337,8 +337,8 @@ export function GoalsWorkbenchView({
                     }}
                     className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg border text-xs transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                       isSelected
-                        ? 'bg-slate-900 text-white border-slate-900'
-                        : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50 hover:border-slate-300'
+                        ? 'bg-accent-600 text-text-white border-accent-600'
+                        : 'bg-background-primary-default text-text-secondary border-border-button-default hover:bg-background-secondary-default hover:border-border-button-hover'
                     }`}
                   >
                     <MoleCharacterSvg
@@ -350,10 +350,10 @@ export function GoalsWorkbenchView({
                     <span
                       className={`font-mono-tabular text-[11px] ${
                         isSelected
-                          ? 'text-slate-300'
+                          ? 'text-text-disabled'
                           : plan?.enabled
-                          ? 'text-amber-700 font-semibold'
-                          : 'text-slate-400'
+                          ? 'text-status-yellow-text font-semibold'
+                          : 'text-text-tertiary'
                       }`}
                     >
                       {plan?.enabled ? '试用' : '转正'} · {count}
@@ -367,7 +367,7 @@ export function GoalsWorkbenchView({
               type="button"
               data-testid="toggle-new-probation-goal-btn"
               onClick={() => setShowNewProbForm((v) => !v)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-text-white bg-accent-600 hover:bg-accent-700 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>{showNewProbForm ? '收起表单' : `新增 ${activeProbMember.name} 试用期目标`}</span>
@@ -376,10 +376,10 @@ export function GoalsWorkbenchView({
 
           {/* Per-Member Probation Configuration Card */}
           <section
-            className="bg-white border border-slate-200 rounded-xl p-5 space-y-4 text-xs"
+            className="bg-background-primary-default border border-border-button-default rounded-xl p-5 space-y-4 text-xs"
             data-testid="probation-member-config"
           >
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-separator-border">
               <div className="flex items-center gap-2.5">
                 <MoleCharacterSvg
                   variant={activeProbMember.moleVariant}
@@ -388,22 +388,22 @@ export function GoalsWorkbenchView({
                 />
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="text-sm font-bold text-slate-900">
+                    <span className="text-sm font-bold text-text-primary">
                       {activeProbMember.name} · 个人试用期考核配置
                     </span>
-                    <span className="text-slate-500">{activeProbMember.teamGroup}</span>
+                    <span className="text-text-tertiary">{activeProbMember.teamGroup}</span>
                   </div>
                 </div>
               </div>
 
               <div className="flex items-center gap-4">
-                <div className="font-mono-tabular text-slate-600">
+                <div className="font-mono-tabular text-text-secondary">
                   达成均值{' '}
-                  <span className="font-bold text-slate-900">
+                  <span className="font-bold text-text-primary">
                     {probationProgressAvg}%
                   </span>
                 </div>
-                <label className="inline-flex items-center gap-2 cursor-pointer font-medium text-slate-800">
+                <label className="inline-flex items-center gap-2 cursor-pointer font-medium text-text-primary">
                   <input
                     type="checkbox"
                     checked={activeProbPlan.enabled}
@@ -412,7 +412,7 @@ export function GoalsWorkbenchView({
                         enabled: e.target.checked,
                       })
                     }
-                    className="w-4 h-4 accent-amber-600 rounded cursor-pointer"
+                    className="w-4 h-4 accent-accent-600 rounded cursor-pointer"
                   />
                   <span>{activeProbPlan.enabled ? '试用期考核中' : '已转正 / 考察归档'}</span>
                 </label>
@@ -421,7 +421,7 @@ export function GoalsWorkbenchView({
 
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3">
               <label className="space-y-1">
-                <span className="font-semibold text-slate-600">当前阶段</span>
+                <span className="font-semibold text-text-secondary">当前阶段</span>
                 <input
                   type="text"
                   value={activeProbPlan.stageLabel}
@@ -430,12 +430,12 @@ export function GoalsWorkbenchView({
                       stageLabel: e.target.value,
                     })
                   }
-                  className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-900"
+                  className="w-full px-2.5 py-1.5 bg-background-secondary-default border border-border-button-default rounded-lg text-text-primary"
                 />
               </label>
 
               <label className="space-y-1">
-                <span className="font-semibold text-slate-600">开始日期</span>
+                <span className="font-semibold text-text-secondary">开始日期</span>
                 <input
                   type="date"
                   value={activeProbPlan.startDate}
@@ -444,12 +444,12 @@ export function GoalsWorkbenchView({
                       startDate: e.target.value,
                     })
                   }
-                  className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg font-mono-tabular text-slate-900"
+                  className="w-full px-2.5 py-1.5 bg-background-secondary-default border border-border-button-default rounded-lg font-mono-tabular text-text-primary"
                 />
               </label>
 
               <label className="space-y-1">
-                <span className="font-semibold text-slate-600">转正评审日</span>
+                <span className="font-semibold text-text-secondary">转正评审日</span>
                 <input
                   type="date"
                   value={activeProbPlan.endDate}
@@ -458,12 +458,12 @@ export function GoalsWorkbenchView({
                       endDate: e.target.value,
                     })
                   }
-                  className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg font-mono-tabular text-slate-900"
+                  className="w-full px-2.5 py-1.5 bg-background-secondary-default border border-border-button-default rounded-lg font-mono-tabular text-text-primary"
                 />
               </label>
 
               <label className="space-y-1">
-                <span className="font-semibold text-slate-600">目标职级</span>
+                <span className="font-semibold text-text-secondary">目标职级</span>
                 <select
                   value={activeProbPlan.targetRank}
                   onChange={(e) =>
@@ -471,7 +471,7 @@ export function GoalsWorkbenchView({
                       targetRank: e.target.value,
                     })
                   }
-                  className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-900"
+                  className="w-full px-2.5 py-1.5 bg-background-secondary-default border border-border-button-default rounded-lg text-text-primary"
                 >
                   <option value={activeProbPlan.targetRank}>
                     {activeProbPlan.targetRank}
@@ -489,7 +489,7 @@ export function GoalsWorkbenchView({
               </label>
 
               <label className="space-y-1">
-                <span className="font-semibold text-slate-600">直属导师</span>
+                <span className="font-semibold text-text-secondary">直属导师</span>
                 <select
                   value={activeProbPlan.mentorMemberId}
                   onChange={(e) =>
@@ -497,7 +497,7 @@ export function GoalsWorkbenchView({
                       mentorMemberId: e.target.value,
                     })
                   }
-                  className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-900"
+                  className="w-full px-2.5 py-1.5 bg-background-secondary-default border border-border-button-default rounded-lg text-text-primary"
                 >
                   {members.map((m) => (
                     <option key={m.id} value={m.id}>
@@ -509,7 +509,7 @@ export function GoalsWorkbenchView({
             </div>
 
             <label className="block space-y-1">
-              <span className="font-semibold text-slate-600">转正通关验收标准</span>
+              <span className="font-semibold text-text-secondary">转正通关验收标准</span>
               <input
                 type="text"
                 value={activeProbPlan.assessmentGate}
@@ -518,7 +518,7 @@ export function GoalsWorkbenchView({
                     assessmentGate: e.target.value,
                   })
                 }
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-900"
+                className="w-full px-3 py-2 bg-background-secondary-default border border-border-button-default rounded-lg text-text-primary"
               />
             </label>
           </section>
@@ -562,16 +562,16 @@ export function GoalsWorkbenchView({
                 setNewProbKrText('');
                 setShowNewProbForm(false);
               }}
-              className="bg-white border border-blue-200 rounded-xl p-5 space-y-3 text-xs"
+              className="bg-background-primary-default border border-accent-200 rounded-xl p-5 space-y-3 text-xs"
             >
-              <div className="font-bold text-slate-900">
+              <div className="font-bold text-text-primary">
                 新增 {activeProbMember.name} 试用期目标
               </div>
               <div className="grid grid-cols-1 md:grid-cols-4 gap-2.5">
                 <select
                   value={newProbPeriodKey}
                   onChange={(e) => setNewProbPeriodKey(e.target.value)}
-                  className="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg"
+                  className="px-2.5 py-1.5 bg-background-secondary-default border border-border-button-default rounded-lg"
                 >
                   {GOAL_PROBATION_OPTIONS.map((opt) => (
                     <option key={opt.key} value={opt.key}>
@@ -582,7 +582,7 @@ export function GoalsWorkbenchView({
                 <select
                   value={newProbProjectId}
                   onChange={(e) => setNewProbProjectId(e.target.value)}
-                  className="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg"
+                  className="px-2.5 py-1.5 bg-background-secondary-default border border-border-button-default rounded-lg"
                 >
                   <option value="">通用跨区考核</option>
                   {projects.map((p) => (
@@ -594,7 +594,7 @@ export function GoalsWorkbenchView({
                 <select
                   value={newProbPriority}
                   onChange={(e) => setNewProbPriority(e.target.value as TaskPriority)}
-                  className="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg"
+                  className="px-2.5 py-1.5 bg-background-secondary-default border border-border-button-default rounded-lg"
                 >
                   <option value="高">高优先级</option>
                   <option value="中">中优先级</option>
@@ -605,7 +605,7 @@ export function GoalsWorkbenchView({
                   value={newProbDueDate}
                   onChange={(e) => setNewProbDueDate(e.target.value)}
                   placeholder="截止日（如 12-26）"
-                  className="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg font-mono-tabular"
+                  className="px-2.5 py-1.5 bg-background-secondary-default border border-border-button-default rounded-lg font-mono-tabular"
                 />
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
@@ -615,14 +615,14 @@ export function GoalsWorkbenchView({
                   value={newProbTitle}
                   onChange={(e) => setNewProbTitle(e.target.value)}
                   placeholder="试用期目标标题..."
-                  className="px-3 py-2 bg-white border border-slate-200 rounded-lg"
+                  className="px-3 py-2 bg-background-primary-default border border-border-button-default rounded-lg"
                 />
                 <input
                   type="text"
                   value={newProbTarget}
                   onChange={(e) => setNewProbTarget(e.target.value)}
                   placeholder="量化验收指标（Target）..."
-                  className="px-3 py-2 bg-white border border-slate-200 rounded-lg"
+                  className="px-3 py-2 bg-background-primary-default border border-border-button-default rounded-lg"
                 />
               </div>
               <textarea
@@ -630,19 +630,19 @@ export function GoalsWorkbenchView({
                 value={newProbKrText}
                 onChange={(e) => setNewProbKrText(e.target.value)}
                 placeholder="拆解 KR 关键结果（每行一条）"
-                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg resize-y"
+                className="w-full px-3 py-2 bg-background-primary-default border border-border-button-default rounded-lg resize-y"
               />
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setShowNewProbForm(false)}
-                  className="px-3 py-1.5 text-slate-600 hover:bg-slate-100 rounded-lg cursor-pointer"
+                  className="px-3 py-1.5 text-text-secondary hover:bg-background-tertiary-default rounded-lg cursor-pointer"
                 >
                   取消
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 bg-slate-900 hover:bg-blue-600 text-white rounded-lg cursor-pointer"
+                  className="px-4 py-1.5 bg-accent-600 hover:bg-accent-700 text-text-white rounded-lg cursor-pointer"
                 >
                   保存至 {activeProbMember.name} 试用期
                 </button>
@@ -667,28 +667,28 @@ export function GoalsWorkbenchView({
                 <section
                   key={stage.key}
                   data-probation-stage={stage.key}
-                  className="bg-white border border-slate-200 rounded-xl overflow-hidden"
+                  className="bg-background-primary-default border border-border-button-default rounded-xl overflow-hidden"
                 >
-                  <div className="px-4 py-3 bg-slate-50/70 border-b border-slate-200 flex items-center justify-between gap-2">
+                  <div className="px-4 py-3 bg-background-secondary-default/70 border-b border-border-button-default flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="font-mono-tabular text-[11px] font-bold text-amber-700 shrink-0">
+                      <span className="font-mono-tabular text-[11px] font-bold text-status-yellow-text shrink-0">
                         0{stageIdx + 1}.
                       </span>
-                      <span className="text-xs font-bold text-slate-900 truncate">
+                      <span className="text-xs font-bold text-text-primary truncate">
                         {stage.label}
                       </span>
                     </div>
-                    <span className="font-mono-tabular text-[11px] text-slate-500 shrink-0">
+                    <span className="font-mono-tabular text-[11px] text-text-tertiary shrink-0">
                       {stageGoals.length} 项 · {stageAvg}%
                     </span>
                   </div>
 
                   {stageGoals.length === 0 ? (
-                    <div className="m-4 py-8 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-lg">
+                    <div className="m-4 py-8 text-center text-xs text-text-tertiary border border-dashed border-border-button-default rounded-lg">
                       暂无该阶段目标
                     </div>
                   ) : (
-                    <div className="divide-y divide-slate-100">
+                    <div className="divide-y divide-separator-border">
                       {stageGoals.map((goal) => {
                         const isEditingTitle = editingProbGoalId === goal.id;
                         const isEditingTarget = editingProbTargetId === goal.id;
@@ -773,7 +773,7 @@ export function GoalsWorkbenchView({
                                 ],
                               });
                             }}
-                            className="p-4 hover:bg-slate-50/70 space-y-2.5 text-xs transition-colors"
+                            className="p-4 hover:bg-background-secondary-default/70 space-y-2.5 text-xs transition-colors"
                           >
                             <div className="flex items-start justify-between gap-2">
                               {isEditingTitle ? (
@@ -795,24 +795,24 @@ export function GoalsWorkbenchView({
                                       setEditingProbGoalId(null);
                                     }
                                   }}
-                                  className="flex-1 px-2 py-1 bg-white border border-blue-400 rounded font-semibold text-slate-900 focus:outline-none resize-none"
+                                  className="flex-1 px-2 py-1 bg-background-primary-default border border-accent-400 rounded font-semibold text-text-primary focus:outline-none resize-none"
                                 />
                               ) : (
                                 <div
                                   role="button"
                                   tabIndex={0}
                                   onClick={() => setEditingProbGoalId(goal.id)}
-                                  className="group/ptitle flex-1 font-semibold text-slate-900 leading-snug rounded px-1 -mx-1 py-0.5 hover:bg-white cursor-text flex items-start justify-between gap-1"
+                                  className="group/ptitle flex-1 font-semibold text-text-primary leading-snug rounded px-1 -mx-1 py-0.5 hover:bg-background-primary-default cursor-text flex items-start justify-between gap-1"
                                 >
                                   <span>{goal.title}</span>
-                                  <Edit3 className="w-3 h-3 text-slate-300 group-hover/ptitle:text-blue-600 shrink-0 mt-0.5" />
+                                  <Edit3 className="w-3 h-3 text-text-disabled group-hover/ptitle:text-accent-600 shrink-0 mt-0.5" />
                                 </div>
                               )}
                               <button
                                 type="button"
                                 aria-label="删除试用期目标"
                                 onClick={() => onBulkDeleteGoals([goal.id])}
-                                className="text-slate-400 hover:text-red-600 cursor-pointer shrink-0 mt-0.5"
+                                className="text-text-tertiary hover:text-text-error-primary cursor-pointer shrink-0 mt-0.5"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -835,14 +835,14 @@ export function GoalsWorkbenchView({
                                     setEditingProbTargetId(null);
                                   }
                                 }}
-                                className="w-full px-2 py-1 text-[11px] bg-white border border-blue-400 rounded text-slate-800 focus:outline-none"
+                                className="w-full px-2 py-1 text-[11px] bg-background-primary-default border border-accent-400 rounded text-text-primary focus:outline-none"
                               />
                             ) : (
                               <div
                                 role="button"
                                 tabIndex={0}
                                 onClick={() => setEditingProbTargetId(goal.id)}
-                                className="text-[11px] text-slate-600 hover:bg-white rounded px-1 -mx-1 py-0.5 cursor-text"
+                                className="text-[11px] text-text-secondary hover:bg-background-primary-default rounded px-1 -mx-1 py-0.5 cursor-text"
                               >
                                 目标：{goal.targetLabel}
                               </div>
@@ -857,7 +857,7 @@ export function GoalsWorkbenchView({
                                     projectId: e.target.value || undefined,
                                   })
                                 }
-                                className="col-span-5 px-1.5 py-1 bg-white border border-slate-200 rounded text-slate-600 truncate"
+                                className="col-span-5 px-1.5 py-1 bg-background-primary-default border border-border-button-default rounded text-text-secondary truncate"
                               >
                                 <option value="">通用</option>
                                 {projects.map((p) => (
@@ -873,7 +873,7 @@ export function GoalsWorkbenchView({
                                 onChange={(e) =>
                                   onUpdateGoal(goal.id, { dueDate: e.target.value })
                                 }
-                                className="col-span-3 px-1.5 py-1 bg-white border border-slate-200 rounded text-center text-slate-600"
+                                className="col-span-3 px-1.5 py-1 bg-background-primary-default border border-border-button-default rounded text-center text-text-secondary"
                               />
                               <select
                                 aria-label="目标状态"
@@ -883,7 +883,7 @@ export function GoalsWorkbenchView({
                                     status: e.target.value as GoalStatus,
                                   })
                                 }
-                                className="col-span-4 px-1.5 py-1 bg-white border border-slate-200 rounded text-slate-700"
+                                className="col-span-4 px-1.5 py-1 bg-background-primary-default border border-border-button-default rounded text-text-secondary"
                               >
                                 {Object.entries(GOAL_STATUS_LABEL).map(([k, v]) => (
                                   <option key={k} value={k}>
@@ -895,9 +895,9 @@ export function GoalsWorkbenchView({
 
                             {/* Direct Editable Progress */}
                             <div className="flex items-center gap-2">
-                              <div className="flex-1 h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                              <div className="flex-1 h-1.5 bg-background-secondary-hover rounded-full overflow-hidden">
                                 <div
-                                  className="h-full bg-amber-600 transition-all"
+                                  className="h-full bg-status-yellow-text transition-all"
                                   style={{ width: `${goal.progressPct}%` }}
                                 />
                               </div>
@@ -913,14 +913,14 @@ export function GoalsWorkbenchView({
                                       progressPct: Number(e.target.value || 0),
                                     })
                                   }
-                                  className="w-11 px-1 py-0.5 text-right bg-white border border-slate-200 rounded font-semibold text-slate-800"
+                                  className="w-11 px-1 py-0.5 text-right bg-background-primary-default border border-border-button-default rounded font-semibold text-text-primary"
                                 />
-                                <span className="text-slate-500">%</span>
+                                <span className="text-text-tertiary">%</span>
                               </div>
                             </div>
 
                             {/* Key Results */}
-                            <div className="space-y-1 pt-1 border-t border-slate-200/70">
+                            <div className="space-y-1 pt-1 border-t border-border-button-default/70">
                               {goal.keyResults.map((kr) => {
                                 const isEditingThisKr =
                                   editingProbKr?.goalId === goal.id &&
@@ -936,9 +936,9 @@ export function GoalsWorkbenchView({
                                       className="shrink-0 mt-0.5 cursor-pointer"
                                     >
                                       {kr.done ? (
-                                        <CheckSquare className="w-3.5 h-3.5 text-emerald-600" />
+                                        <CheckSquare className="w-3.5 h-3.5 text-state-success-text" />
                                       ) : (
-                                        <Square className="w-3.5 h-3.5 text-slate-400" />
+                                        <Square className="w-3.5 h-3.5 text-text-tertiary" />
                                       )}
                                     </button>
                                     {isEditingThisKr ? (
@@ -961,7 +961,7 @@ export function GoalsWorkbenchView({
                                             setEditingProbKr(null);
                                           }
                                         }}
-                                        className="flex-1 px-1.5 py-0.5 text-[11px] bg-white border border-blue-400 rounded text-slate-900 focus:outline-none"
+                                        className="flex-1 px-1.5 py-0.5 text-[11px] bg-background-primary-default border border-accent-400 rounded text-text-primary focus:outline-none"
                                       />
                                     ) : (
                                       <span
@@ -971,10 +971,10 @@ export function GoalsWorkbenchView({
                                             krId: kr.id,
                                           })
                                         }
-                                        className={`flex-1 text-[11px] leading-snug cursor-text rounded px-0.5 hover:bg-white ${
+                                        className={`flex-1 text-[11px] leading-snug cursor-text rounded px-0.5 hover:bg-background-primary-default ${
                                           kr.done
-                                            ? 'line-through text-slate-400'
-                                            : 'text-slate-700'
+                                            ? 'line-through text-text-tertiary'
+                                            : 'text-text-secondary'
                                         }`}
                                       >
                                         {kr.title}
@@ -984,7 +984,7 @@ export function GoalsWorkbenchView({
                                       type="button"
                                       aria-label="删除 KR"
                                       onClick={() => onDeleteKeyResult(goal.id, kr.id)}
-                                      className="opacity-0 group-hover/pkr:opacity-100 text-slate-400 hover:text-red-600 cursor-pointer shrink-0"
+                                      className="opacity-0 group-hover/pkr:opacity-100 text-text-tertiary hover:text-text-error-primary cursor-pointer shrink-0"
                                     >
                                       <X className="w-3 h-3" />
                                     </button>
@@ -1012,11 +1012,11 @@ export function GoalsWorkbenchView({
                                     }))
                                   }
                                   placeholder="追加 KR..."
-                                  className="flex-1 px-2 py-1 text-[11px] bg-white border border-slate-200 rounded"
+                                  className="flex-1 px-2 py-1 text-[11px] bg-background-primary-default border border-border-button-default rounded"
                                 />
                                 <button
                                   type="submit"
-                                  className="px-2 py-1 text-[11px] bg-slate-900 text-white rounded hover:bg-blue-600 cursor-pointer"
+                                  className="px-2 py-1 text-[11px] bg-accent-600 text-text-white rounded hover:bg-accent-700 cursor-pointer"
                                 >
                                   +
                                 </button>
