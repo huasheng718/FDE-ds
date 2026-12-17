@@ -852,3 +852,41 @@ M2-M7 核心交付完成：认证持久化、测试、GitHub同步与审计、Ge
 ### Next Steps
 
 - 浏览器验证工具栏焦点和麦克风行为
+
+
+## Session 25: 统一会议板块视觉并合并成员登记
+
+**Date**: 2026-12-17
+**Task**: 统一会议板块视觉并合并成员登记
+**Branch**: `main`
+
+### Summary
+
+会议板块重构为与其他工作台一致的 KPI/工具栏/台账/弹窗结构；将预登记手机号并入登记新成员流程，移除账号审批面板重复表单。
+
+### Main Changes
+
+- 会议板块统一工作台视觉结构并保留 Markdown、录音、导入与会话纪要能力
+- 登记新成员统一采集成员资料与登录手机号，一次创建成员档案和预登记账号（绑定 memberId）
+- 预登记接口增加 rejectExistingInvite 严格模式，账号审批面板新增刷新联动
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `5857ee9` | (see git log) |
+
+### Testing
+
+- [OK] npm run lint 通过
+- [OK] npm test：32 文件 / 91 用例通过
+- [OK] npm run build 通过
+- [OK] 隔离库浏览器冒烟：会议 CRUD/筛选/搜索/导入/ESC；成员登记成功、重复手机号、非法手机号、离职档案、非管理员权限
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- 可继续把预登记严格模式接入 API 路由层测试并补充端到端脚本
