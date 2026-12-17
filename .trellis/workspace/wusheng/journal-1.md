@@ -990,3 +990,36 @@ M2-M7 核心交付完成：认证持久化、测试、GitHub同步与审计、Ge
 ### Status
 
 [OK] **Completed**
+
+
+## Session 29: 接入 Motion 工作台动效
+
+**Date**: 2026-12-17
+**Task**: 接入 Motion 工作台动效
+**Branch**: `main`
+
+### Summary
+
+参考 Motion 与 BoardUI motion 规范，为视图切换、侧栏布局指示器、驾驶舱 KPI、会议列表与弹窗、命令面板、Toast 加入克制动效，并使用 reducedMotion=user。
+
+### Main Changes
+
+- App 接入 MotionConfig、视图淡入、侧栏 layoutId 指示器与 KPI 交错入场/悬停
+- 会议列表/弹窗/录音错误与命令面板/Toast 增加 AnimatePresence 转场
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `80d8161` | (see git log) |
+
+### Testing
+
+- [OK] npm run lint 通过
+- [OK] npm test：33 文件 / 96 用例通过
+- [OK] npm run build 通过
+- [OK] Playwright：视图透明度过渡、侧栏指示器位移、弹窗与命令面板退出卸载、固定弹窗定位正常
+
+### Status
+
+[OK] **Completed**
