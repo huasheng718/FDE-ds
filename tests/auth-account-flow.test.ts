@@ -205,6 +205,23 @@ describe('account registration / approval flow (phone identity)', () => {
     expect(() => preRegisterPhone({ phone: '123' })).toThrow('INVALID_PHONE');
   });
 
+  it('rejects duplicate pre-registration for new-member onboarding while keeping default upsert behavior', () => {
+    preRegisterPhone({ phone: '13900139000', name: '已有预登记' });
+    expect(() =>
+      preRegisterPhone({
+        phone: '13900139000',
+        name: '重复成员',
+        memberId: 'fde-new',
+        rejectExistingInvite: true,
+      }),
+    ).toThrow('PHONE_EXISTS');
+
+    const accounts = preRegisterPhone({ phone: '13900139000', name: '更新预登记' });
+    expect(
+      accounts.find((a) => a.kind === 'invite' && a.phone === '13900139000')?.name,
+    ).toBe('更新预登记');
+  });
+
   it('lets an admin backfill or change a login phone with normalization and uniqueness', () => {
     preRegisterPhone({ phone: '13900139000' });
     const r = registerPhone('13900139000');

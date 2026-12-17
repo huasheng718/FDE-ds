@@ -40,6 +40,7 @@ export async function POST(req: NextRequest) {
       role?: string;
       department?: string;
       workspaceName?: string;
+      rejectExistingInvite?: boolean;
     };
     const accounts = preRegisterPhone({
       phone: typeof body.phone === 'string' ? body.phone : '',
@@ -50,6 +51,7 @@ export async function POST(req: NextRequest) {
       department: typeof body.department === 'string' ? body.department : undefined,
       workspaceName:
         typeof body.workspaceName === 'string' ? body.workspaceName : undefined,
+      rejectExistingInvite: body.rejectExistingInvite === true,
     });
     return NextResponse.json({ accounts });
   } catch (err) {

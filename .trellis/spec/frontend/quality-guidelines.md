@@ -4,48 +4,23 @@
 
 ---
 
-## Overview
+## Required Checks
 
-<!--
-Document your project's quality standards here.
+Run from the project root (`03_工程项目/FDE-ds`) with Node 24 (`source "$NVM_DIR/nvm.sh" && nvm use 24`):
 
-Questions to answer:
-- What patterns are forbidden?
-- What linting rules do you enforce?
-- What are your testing requirements?
-- What code review standards apply?
--->
+- `npm run lint` (`next typegen && tsc --noEmit`)
+- `npm test` (Vitest, 32 files / 91 tests at the time of writing)
+- `npm run build`
 
-(To be filled by the team)
+## Browser Verification Pattern
 
----
+- Do not use the developer's live `data/fde.db` for destructive or stateful UI checks. Snapshot it (`VACUUM INTO '/tmp/...'` via Node 24 `node:sqlite`) and start a temporary server with `SQLITE_DB_PATH=/tmp/<snapshot>.db npx next start -p <port> -H 127.0.0.1`; kill the background job afterwards.
+- Login smoke uses the local admin account (`13800000000`) in the snapshot; test data created through the UI is isolated to the temp DB.
+- For permission checks, non-admin test accounts may be given a temporary password hash in the temp DB only; never mutate `data/fde.db` users.
 
-## Forbidden Patterns
+## Testing Notes
 
-<!-- Patterns that should never be used and why -->
-
-(To be filled by the team)
-
----
-
-## Required Patterns
-
-<!-- Patterns that must always be used -->
-
-(To be filled by the team)
-
----
-
-## Testing Requirements
-
-<!-- What level of testing is expected -->
-
-(To be filled by the team)
-
----
-
-## Code Review Checklist
-
-<!-- What reviewers should check -->
-
-(To be filled by the team)
+- `tests/scene-lighting.test.ts` explicitly asserts the original `KANBAN_COLUMNS` done-column class string (`taskKanbanModel.ts`) — do not tokenize/migrate that model without updating the compatibility intent.
+- Meeting persistence/source tests live in `tests/meetings.test.ts` and `tests/meeting-source.test.ts`; they verify pure data helpers, not UI class names.
+- Account invite registration and auto-activation are covered in `tests/auth-account-flow.test.ts` and `tests/auth-phone-routes.test.ts`; onboarding changes must keep them green.
+- When `preRegisterPhone` strict duplicate behavior changes, add a focused regression test (see `rejectExistingInvite` case).

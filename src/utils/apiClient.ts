@@ -60,6 +60,7 @@ export interface PreRegisterAccountPayload {
   memberId?: string;
   role?: 'member' | 'bp_viewer';
   department?: string;
+  rejectExistingInvite?: boolean;
 }
 
 async function apiFetch<T>(url: string, init: RequestInit = {}): Promise<T> {

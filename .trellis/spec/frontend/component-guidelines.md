@@ -4,56 +4,36 @@
 
 ---
 
-## Overview
+## Workbench Page Structure
 
-<!--
-Document your project's component conventions here.
+All non-cockpit workbench views (`RequirementsWorkbenchView`, `TasksWorkbenchView`, `KnowledgeBaseView`, `MembersWorkbenchView`, `MeetingsView`, etc.) share one visual skeleton:
 
-Questions to answer:
-- What component patterns do you use?
-- How are props defined?
-- How do you handle composition?
-- What accessibility standards apply?
--->
+1. Root `<div className="space-y-4" data-testid="<view>-view">`.
+2. **Summary strip**: `grid grid-cols-2 lg:grid-cols-4` on a `bg-background-primary-default border border-border-button-default rounded-xl divide-y lg:divide-y-0 lg:divide-x divide-border-button-default` surface. Each cell is `p-4` with a `text-xs text-text-tertiary` label, a `text-2xl font-bold font-mono-tabular` value, and a small right-aligned note.
+3. **Filter/action toolbar**: `bg-background-primary-default border border-border-button-default rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3`. Type/status filters use a segmented `p-1 bg-background-tertiary-default rounded-lg` container with `role="tablist"`; search uses BoardUI `InputBase` (`size="small"`, `leadingIcon={Search}`, `fieldClassName="w-52"`–`w-64`); primary action is `bg-accent-600 hover:bg-accent-700 text-text-white`.
+4. **Ledger card**: `bg-background-primary-default border border-border-button-default rounded-xl overflow-hidden`, header `px-5 py-3.5 border-b border-border-button-default`, rows separated by `divide-y divide-separator-border`.
 
-(To be filled by the team)
-
----
-
-## Component Structure
-
-<!-- Standard structure of a component file -->
-
-(To be filled by the team)
-
----
-
-## Props Conventions
-
-<!-- How props should be defined and typed -->
-
-(To be filled by the team)
-
----
+Keep `MeetingsView` aligned with this skeleton when changing it again. Its Markdown editor is wrapped in `.meeting-md-editor` (`src/index.css`) so third-party chrome uses semantic tokens instead of its own light/dark theme.
 
 ## Styling Patterns
 
-<!-- How styles are applied (CSS modules, styled-components, Tailwind, etc.) -->
+- Colors come from BoardUI semantic tokens only (no raw palette classes; `bg-black/xx` is only for modal backdrops, matching the BoardUI modal).
+- Use `cx()` from `@/utils/cx` when conditionally merging classes.
+- Modals: fixed overlay `fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4` (or `/45`) → card `bg-background-primary-default border border-border-button-default rounded-xl shadow-xl`; header `px-5 py-4 border-b border-border-button-default`, scrollable body, footer `px-5 py-4 border-t border-border-button-default flex justify-end gap-2`.
+- Form fields in workbench modals: label `block text-xs font-medium text-text-secondary mb-1`; input/select `w-full px-3 py-2 text-xs bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600`.
+- Buttons: primary `px-3.5 py-1.5 text-xs font-medium text-text-white bg-accent-600 hover:bg-accent-700 rounded-lg`; secondary `px-3 py-1.5 text-xs font-medium text-text-secondary bg-background-primary-default border border-border-button-hover hover:bg-background-secondary-default rounded-lg`.
+- Icons in JSX use `lucide-react`; BoardUI components accept icon component references (e.g. `leadingIcon={Search}`), not rendered elements.
 
-(To be filled by the team)
+## Forms, Accounts & Member Onboarding
 
----
+- New member onboarding is a **single flow**: `MembersWorkbenchView` → “登记新成员” modal (`data-testid="register-member-modal"`) collects member profile fields plus login phone/email and calls `onRegisterMember(payload)`.
+- `App.handleRegisterMember` is async: for active members it first calls `apiClient.preRegisterAccount({ ..., memberId, rejectExistingInvite: true })`, then appends member/dossier/probation state. On failure the error propagates to the modal and no member state is changed.
+- Do **not** add a separate “预登记手机号” form to `AccountApprovalPanel`; that panel is only for approvals, status changes, phone backfill and listing accounts/invites. Pass a `refreshKey` prop when the parent needs to refresh its account list.
+- Onboarding entry is restricted to `admin`/`lead`, matching `/api/auth/accounts` authorization.
+- Resigned member profiles skip login-account creation; active members require a valid `normalizeChinaMobile` phone.
+- `preRegisterPhone` defaults to upsert for legacy API callers; `rejectExistingInvite: true` makes duplicate unclaimed invites throw `PHONE_EXISTS`/`EMAIL_EXISTS` (used by member onboarding).
 
-## Accessibility
+## Accessibility & Test Hooks
 
-<!-- A11y requirements and patterns -->
-
-(To be filled by the team)
-
----
-
-## Common Mistakes
-
-<!-- Component-related mistakes your team has made -->
-
-(To be filled by the team)
+- Preserve/use `role="tablist"`/`role="tab"`/`aria-selected` for segmented filters, `role="dialog"`/`aria-modal`/`aria-labelledby` for modals, and `aria-label` for icon-only buttons and search fields.
+- Stable test IDs used by smoke checks: `meetings-view`, `open-add-meeting-btn`, `meeting-search-input`, `meeting-row-<id>`, `meeting-modal`, `save-meeting-btn`, `open-register-member-btn`, `register-member-modal`, `register-member-phone`, `register-member-email`, `register-member-error`, `submit-register-member-btn`, `account-preregister-form` (removed).

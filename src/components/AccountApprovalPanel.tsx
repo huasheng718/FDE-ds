@@ -4,13 +4,11 @@ import {
   Check,
   Clock,
   Loader2,
-  Mail,
   RefreshCw,
   RotateCcw,
   ShieldCheck,
   Smartphone,
   UserCheck,
-  UserPlus,
   UserX,
 } from 'lucide-react';
 import type { AdminAccountItem, AdminAccountStatus } from '../types/fde';
@@ -35,6 +33,8 @@ interface AccountApprovalPanelProps {
   canManage: boolean;
   currentUserId?: string;
   memberOptions?: MemberOption[];
+  /** Change this value to trigger an account list reload from the parent. */
+  refreshKey?: number;
 }
 
 const STATUS_CHIP_COLOR: Record<AdminAccountStatus, 'yellow' | 'lime' | 'rose' | 'neutral' | 'blue'> = {
@@ -115,22 +115,13 @@ export function AccountApprovalPanel({
   canManage,
   currentUserId,
   memberOptions = [],
+  refreshKey = 0,
 }: AccountApprovalPanelProps) {
   const [accounts, setAccounts] = useState<AdminAccountItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
-
-  // 管理员预登记手机号表单
-  const [prePhone, setPrePhone] = useState('');
-  const [preEmail, setPreEmail] = useState('');
-  const [preName, setPreName] = useState('');
-  const [preMemberId, setPreMemberId] = useState('');
-  const [preRole, setPreRole] = useState<'member' | 'bp_viewer'>('member');
-  const [preDepartment, setPreDepartment] = useState('');
-  const [preSubmitting, setPreSubmitting] = useState(false);
-  const [preError, setPreError] = useState<string | null>(null);
 
   // 管理员为已有账号补录 / 修改手机号
   const [phoneEditId, setPhoneEditId] = useState<string | null>(null);
@@ -154,7 +145,7 @@ export function AccountApprovalPanel({
   useEffect(() => {
     if (!canManage) return;
     void loadAccounts();
-  }, [canManage, loadAccounts]);
+  }, [canManage, loadAccounts, refreshKey]);
 
   const sortedAccounts = useMemo(
     () =>
@@ -175,55 +166,6 @@ export function AccountApprovalPanel({
     () => new Map(memberOptions.map((m) => [m.id, m.name])),
     [memberOptions],
   );
-
-  const handleMemberSelect = (memberId: string) => {
-    setPreMemberId(memberId);
-    const member = memberOptions.find((m) => m.id === memberId);
-    if (member && !preName.trim()) {
-      setPreName(member.name);
-    }
-  };
-
-  const handlePreRegister = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (preSubmitting) return;
-    const phone = normalizeChinaMobile(prePhone);
-    if (!isValidChinaMobile(phone)) {
-      setPreError(`请输入有效的手机号（${CHINA_MOBILE_HINT}）`);
-      return;
-    }
-    const email = preEmail.trim().toLowerCase();
-    setPreSubmitting(true);
-    setPreError(null);
-    setError(null);
-    setNotice(null);
-    try {
-      const res = await apiClient.preRegisterAccount({
-        phone,
-        email: email || undefined,
-        name: preName.trim() || undefined,
-        memberId: preMemberId || undefined,
-        role: preRole,
-        department: preDepartment.trim() || undefined,
-      });
-      if (Array.isArray(res.accounts)) {
-        setAccounts(res.accounts);
-      } else {
-        await loadAccounts();
-      }
-      setNotice(`已预登记手机号 ${phone}，本人用该手机号注册后将自动激活`);
-      setPrePhone('');
-      setPreEmail('');
-      setPreName('');
-      setPreMemberId('');
-      setPreRole('member');
-      setPreDepartment('');
-    } catch (err) {
-      setPreError(err instanceof Error ? err.message : '预登记失败');
-    } finally {
-      setPreSubmitting(false);
-    }
-  };
 
   const handleStartPhoneEdit = (account: AdminAccountItem) => {
     setPhoneEditId(account.id);
@@ -321,6 +263,9 @@ export function AccountApprovalPanel({
           ) : (
             <span className="text-[11px] text-text-tertiary">暂无待审批申请</span>
           )}
+          <span className="hidden md:inline text-[11px] text-text-tertiary">
+            新成员登记时自动预登记登录手机号
+          </span>
         </div>
         <div className="flex items-center gap-2">
           <span className="text-[11px] font-mono-tabular text-text-tertiary">
@@ -363,157 +308,6 @@ export function AccountApprovalPanel({
           </button>
         </div>
       )}
-
-      <form
-        onSubmit={handlePreRegister}
-        data-testid="account-preregister-form"
-        className="px-4 py-3 border-b border-separator-border bg-background-secondary-default space-y-2.5"
-      >
-        <div className="flex flex-wrap items-center gap-1.5 text-xs">
-          <UserPlus className="w-3.5 h-3.5 text-accent-600" />
-          <span className="font-semibold text-text-primary">预登记手机号</span>
-          <span className="text-[11px] text-text-tertiary">
-            预登记后，本人用该手机号注册即可自动激活账号，无需再审批
-          </span>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5">
-          <div>
-            <label
-              htmlFor="account-pre-phone"
-              className="block text-[11px] font-medium text-text-secondary mb-1"
-            >
-              手机号 <span className="text-text-error-primary">*</span>
-            </label>
-            <InputBase
-              id="account-pre-phone"
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel"
-              required
-              size="small"
-              leadingIcon={Smartphone}
-              value={prePhone}
-              onChange={(e) => setPrePhone(e.target.value)}
-              placeholder="13800138000 或 +86 13800138000"
-              data-testid="account-preregister-phone"
-            />
-            <p className="mt-1 text-[10px] text-text-tertiary">大陆 11 位，可带 +86 前缀</p>
-          </div>
-          <div>
-            <label
-              htmlFor="account-pre-email"
-              className="block text-[11px] font-medium text-text-secondary mb-1"
-            >
-              联系邮箱（选填）
-            </label>
-            <InputBase
-              id="account-pre-email"
-              type="email"
-              size="small"
-              leadingIcon={Mail}
-              value={preEmail}
-              onChange={(e) => setPreEmail(e.target.value)}
-              placeholder="name@company.com"
-              data-testid="account-preregister-email"
-            />
-          </div>
-          <div>
-            <label
-              htmlFor="account-pre-name"
-              className="block text-[11px] font-medium text-text-secondary mb-1"
-            >
-              姓名 / 备注（选填）
-            </label>
-            <InputBase
-              id="account-pre-name"
-              type="text"
-              size="small"
-              value={preName}
-              onChange={(e) => setPreName(e.target.value)}
-              placeholder="用于账号显示"
-              data-testid="account-preregister-name"
-            />
-          </div>
-          <div>
-            <label
-              htmlFor="account-pre-member"
-              className="block text-[11px] font-medium text-text-secondary mb-1"
-            >
-              绑定成员档案（选填）
-            </label>
-            <select
-              id="account-pre-member"
-              value={preMemberId}
-              onChange={(e) => handleMemberSelect(e.target.value)}
-              data-testid="account-preregister-member"
-              className="w-full px-2.5 py-1.5 text-xs bg-background-primary-default border border-border-button-default rounded-lg focus:outline-none focus:border-accent-600 cursor-pointer"
-            >
-              <option value="">不绑定成员档案</option>
-              {memberOptions.map((member) => (
-                <option key={member.id} value={member.id}>
-                  {member.name}
-                  {member.teamGroup ? ` · ${member.teamGroup}` : ''}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-end gap-2.5">
-          <div className="min-w-[160px]">
-            <label
-              htmlFor="account-pre-role"
-              className="block text-[11px] font-medium text-text-secondary mb-1"
-            >
-              账号角色
-            </label>
-            <select
-              id="account-pre-role"
-              value={preRole}
-              onChange={(e) => setPreRole(e.target.value as 'member' | 'bp_viewer')}
-              data-testid="account-preregister-role"
-              className="w-full px-2.5 py-1.5 text-xs bg-background-primary-default border border-border-button-default rounded-lg focus:outline-none focus:border-accent-600 cursor-pointer"
-            >
-              <option value="member">FDE 工程师</option>
-              <option value="bp_viewer">业务方 / 需求提出人</option>
-            </select>
-          </div>
-          <div className="min-w-[180px] flex-1">
-            <label
-              htmlFor="account-pre-dept"
-              className="block text-[11px] font-medium text-text-secondary mb-1"
-            >
-              部门（选填，默认 AI 项目组）
-            </label>
-            <InputBase
-              id="account-pre-dept"
-              type="text"
-              size="small"
-              value={preDepartment}
-              onChange={(e) => setPreDepartment(e.target.value)}
-              placeholder="AI 项目组"
-              data-testid="account-preregister-department"
-            />
-          </div>
-          <Button
-            type="submit"
-            size="small"
-            disabled={preSubmitting}
-            data-testid="account-preregister-submit"
-            leadingIcon={preSubmitting ? Loader2 : UserPlus}
-          >
-            {preSubmitting ? '预登记中...' : '预登记手机号'}
-          </Button>
-        </div>
-        {preError && (
-          <div
-            role="alert"
-            data-testid="account-preregister-error"
-            className="text-[11px] text-text-error-primary"
-          >
-            {preError}
-          </div>
-        )}
-      </form>
 
       {loading && accounts.length === 0 ? (
         <div className="px-4 py-6 text-center text-xs text-text-tertiary flex items-center justify-center gap-2">

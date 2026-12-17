@@ -2120,8 +2120,23 @@ export default function App() {
   const handleUpdateDossierRank = memberHandlers.updateDossierRank;
 
   const handleRegisterMember = useCallback(
-    (payload: RegisterMemberPayload) => {
+    async (payload: RegisterMemberPayload) => {
       const id = `fde-${Date.now().toString(36)}`;
+      if (payload.employmentStatus !== 'resigned') {
+        const phone = payload.phone?.trim();
+        if (!phone) {
+          throw new Error('登记在职成员需填写登录手机号');
+        }
+        await apiClient.preRegisterAccount({
+          phone,
+          email: payload.email?.trim() || undefined,
+          name: payload.name,
+          memberId: id,
+          role: 'member',
+          department: `${payload.teamGroup} · ${payload.role}`,
+          rejectExistingInvite: true,
+        });
+      }
       const MOLE_TITLES: Record<MoleVariant, string> = {
         sapper: '护目工兵鼹',
         foreman: '探灯工头鼹',
@@ -2251,7 +2266,11 @@ export default function App() {
         targetView: 'members',
       });
       setToastMessage({
-        text: `已登记成员「${payload.name}」并生成个人成长档案`,
+        text: `已登记成员「${payload.name}」并生成个人成长档案${
+          payload.employmentStatus !== 'resigned' && payload.phone
+            ? `，已预登记登录手机号 ${payload.phone}`
+            : ''
+        }`,
       });
     },
     [pushNotification],

@@ -686,6 +686,8 @@ export function preRegisterPhone(params: {
   role?: 'member' | 'bp_viewer';
   department?: string;
   workspaceName?: string;
+  /** New-member onboarding passes true so a phone/email already on an unclaimed invite is rejected instead of updated. */
+  rejectExistingInvite?: boolean;
 }): AdminAccountItem[] {
   const phone = normalizeRequiredPhone(params.phone);
   const email = normalizeOptionalEmail(params.email);
@@ -714,9 +716,10 @@ export function preRegisterPhone(params: {
   const workspaceName = params.workspaceName?.trim() || null;
   const now = new Date().toISOString();
 
-  let existingInvite = db
+  const existingInviteByPhone = db
     .prepare('SELECT id FROM account_invites WHERE phone = ? AND claimed_by_user_id IS NULL')
     .get(phone) as { id: string } | undefined;
+  let existingInvite = existingInviteByPhone;
   // 兼容旧的按邮箱预登记邀请：补上手机号后升级为手机号邀请
   if (!existingInvite && email) {
     existingInvite = db
@@ -732,6 +735,9 @@ export function preRegisterPhone(params: {
     if (emailOwner && emailOwner.id !== existingInvite?.id) {
       throw new Error('EMAIL_EXISTS');
     }
+  }
+  if (existingInvite && params.rejectExistingInvite) {
+    throw new Error(existingInviteByPhone ? 'PHONE_EXISTS' : 'EMAIL_EXISTS');
   }
 
   if (existingInvite) {

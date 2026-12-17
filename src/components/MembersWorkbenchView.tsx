@@ -49,6 +49,11 @@ import {
 } from '../types/fde';
 import { FDE_RANK_SYSTEM, TRAINING_SYSTEM_TRACKS } from '../config/workspaceConfig';
 import { AI_AGENT_STATUS_META, MemberMetrics } from '../utils/fdeMetrics';
+import {
+  CHINA_MOBILE_HINT,
+  isValidChinaMobile,
+  normalizeChinaMobile,
+} from '../utils/phone';
 import { MoleCharacterSvg } from './MoleCharacterSvg';
 import { AgentBeeSvg } from './AgentBeeSvg';
 import { DispatchLogsView } from './SecondaryWorkbenchViews';
@@ -70,6 +75,9 @@ export interface RegisterMemberPayload {
   mentorName: string;
   moleVariant: MoleVariant;
   enableProbation: boolean;
+  /** Login phone to pre-register together with the member profile (required for active members). */
+  phone?: string;
+  email?: string;
 }
 
 const MOLE_VARIANT_OPTIONS: Array<{ value: MoleVariant; label: string }> = [
@@ -91,7 +99,7 @@ interface MembersWorkbenchViewProps {
   dossiers: MemberDossier[];
   knowledgeLayers: KnowledgeTowerLayer[];
   dispatchLogs: DispatchRecord[];
-  onRegisterMember: (payload: RegisterMemberPayload) => void;
+  onRegisterMember: (payload: RegisterMemberPayload) => Promise<void>;
   onUpdateMemberStatus: (
     memberId: string,
     status: EmploymentStatus,
@@ -199,6 +207,13 @@ export function MembersWorkbenchView({
   const [regMentor, setRegMentor] = useState('明安');
   const [regMoleVariant, setRegMoleVariant] = useState<MoleVariant>('sapper');
   const [regEnableProbation, setRegEnableProbation] = useState(true);
+  const [regPhone, setRegPhone] = useState('');
+  const [regEmail, setRegEmail] = useState('');
+  const [regError, setRegError] = useState<string | null>(null);
+  const [regSubmitting, setRegSubmitting] = useState(false);
+  const [accountsRefreshKey, setAccountsRefreshKey] = useState(0);
+  const canManageAccounts =
+    currentUser.role === 'admin' || currentUser.role === 'lead';
 
   // Inline forms for 一人一档
   const [showStudyForm, setShowStudyForm] = useState(false);
@@ -337,6 +352,65 @@ export function MembersWorkbenchView({
     statusFilter !== 'resigned';
   const showHumans = groupFilter !== 'AI Agent';
 
+  const handleRegisterMemberSubmit = async (
+    event: React.FormEvent<HTMLFormElement>,
+  ) => {
+    event.preventDefault();
+    if (regSubmitting) return;
+    const name = regName.trim();
+    const role = regRole.trim();
+    if (!name || !role) {
+      setRegError('请填写成员姓名与岗位角色。');
+      return;
+    }
+    const phone = normalizeChinaMobile(regPhone);
+    const email = regEmail.trim().toLowerCase();
+    if (regStatus !== 'resigned' && !isValidChinaMobile(phone)) {
+      setRegError(`请输入有效的登录手机号（${CHINA_MOBILE_HINT}）`);
+      return;
+    }
+    setRegSubmitting(true);
+    setRegError(null);
+    try {
+      await onRegisterMember({
+        name,
+        teamGroup: regGroup,
+        role,
+        specialty: regSpecialty.trim() || '端到端交付 · 业务架构协同',
+        mode: regMode,
+        capacityHours: Math.max(8, Math.min(60, Number(regCapacityHours) || 40)),
+        employmentStatus: regStatus,
+        joinedDate: regJoinedDate || todayStr,
+        resignedDate:
+          regStatus === 'resigned' ? regResignedDate || todayStr : undefined,
+        currentRank: regRank,
+        mentorName: regMentor.trim() || '明安',
+        moleVariant: regMoleVariant,
+        enableProbation: regStatus === 'active' && regEnableProbation,
+        phone: regStatus === 'resigned' ? undefined : phone,
+        email: email || undefined,
+      });
+      setRegName('');
+      setRegRole('');
+      setRegSpecialty('');
+      setRegPhone('');
+      setRegEmail('');
+      setRegError(null);
+      setRegStatus('active');
+      setAccountsRefreshKey((key) => key + 1);
+      setRegisterModalOpen(false);
+      setActiveTab('profiles');
+      setGroupFilter('ALL');
+      setStatusFilter('ALL');
+    } catch (error) {
+      setRegError(
+        error instanceof Error ? error.message : '登记成员失败，请稍后重试',
+      );
+    } finally {
+      setRegSubmitting(false);
+    }
+  };
+
   return (
     <div className="space-y-4" data-testid="members-workbench-view">
       {/* Top Sub-Tab Bar (成员画像 | 培养体系 | 一人一档 | 调度记录) */}
@@ -408,15 +482,20 @@ export function MembersWorkbenchView({
               {aiAgents.length} 蜂
             </span>
           </div>
-          <button
-            type="button"
-            data-testid="open-register-member-btn"
-            onClick={() => setRegisterModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-text-white bg-accent-600 hover:bg-accent-700 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <UserPlus className="w-3.5 h-3.5" />
-            <span>登记新成员</span>
-          </button>
+          {canManageAccounts && (
+            <button
+              type="button"
+              data-testid="open-register-member-btn"
+              onClick={() => {
+                setRegError(null);
+                setRegisterModalOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-text-white bg-accent-600 hover:bg-accent-700 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <UserPlus className="w-3.5 h-3.5" />
+              <span>登记新成员</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -424,9 +503,10 @@ export function MembersWorkbenchView({
       {activeTab === 'profiles' && (
         <div className="space-y-4">
           <AccountApprovalPanel
-            canManage={currentUser.role === 'admin' || currentUser.role === 'lead'}
+            canManage={canManageAccounts}
             currentUserId={currentUser.id}
             memberOptions={memberOptions}
+            refreshKey={accountsRefreshKey}
           />
           <div className="bg-background-primary-default border border-border-button-default rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-3">
@@ -2206,7 +2286,7 @@ export function MembersWorkbenchView({
       )}
 
       {/* Register Member Modal */}
-      {registerModalOpen && (
+      {registerModalOpen && canManageAccounts && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-xs p-4"
           role="dialog"
@@ -2226,7 +2306,10 @@ export function MembersWorkbenchView({
               </h2>
               <button
                 type="button"
-                onClick={() => setRegisterModalOpen(false)}
+                onClick={() => {
+                  setRegError(null);
+                  setRegisterModalOpen(false);
+                }}
                 aria-label="关闭弹窗"
                 className="p-1.5 text-text-tertiary hover:text-text-secondary hover:bg-background-tertiary-default rounded-md cursor-pointer"
               >
@@ -2235,34 +2318,7 @@ export function MembersWorkbenchView({
             </div>
 
             <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!regName.trim() || !regRole.trim()) return;
-                onRegisterMember({
-                  name: regName.trim(),
-                  teamGroup: regGroup,
-                  role: regRole.trim(),
-                  specialty: regSpecialty.trim() || '端到端交付 · 业务架构协同',
-                  mode: regMode,
-                  capacityHours: Math.max(8, Math.min(60, Number(regCapacityHours) || 40)),
-                  employmentStatus: regStatus,
-                  joinedDate: regJoinedDate || todayStr,
-                  resignedDate:
-                    regStatus === 'resigned' ? regResignedDate || todayStr : undefined,
-                  currentRank: regRank,
-                  mentorName: regMentor.trim() || '明安',
-                  moleVariant: regMoleVariant,
-                  enableProbation: regStatus === 'active' && regEnableProbation,
-                });
-                setRegName('');
-                setRegRole('');
-                setRegSpecialty('');
-                setRegStatus('active');
-                setRegisterModalOpen(false);
-                setActiveTab('profiles');
-                setGroupFilter('ALL');
-                setStatusFilter('ALL');
-              }}
+              onSubmit={handleRegisterMemberSubmit}
               className="p-5 space-y-4 overflow-y-auto text-xs"
             >
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -2441,6 +2497,68 @@ export function MembersWorkbenchView({
                 </div>
               </div>
 
+              {regStatus !== 'resigned' ? (
+                <div className="rounded-xl border border-border-button-default bg-background-secondary-default p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-xs font-semibold text-text-primary">
+                      登录账号 · 预登记手机号
+                    </h3>
+                    <span className="text-[11px] text-text-tertiary">
+                      登记后本人用该手机号注册即可自动激活，无需再次审批
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                      <label
+                        htmlFor="register-member-phone"
+                        className="block font-semibold text-text-secondary mb-1"
+                      >
+                        登录手机号 <span className="text-text-error-primary">*</span>
+                      </label>
+                      <input
+                        id="register-member-phone"
+                        type="tel"
+                        inputMode="tel"
+                        autoComplete="tel"
+                        required
+                        value={regPhone}
+                        onChange={(e) => setRegPhone(e.target.value)}
+                        placeholder="13800138000 或 +86 13800138000"
+                        data-testid="register-member-phone"
+                        className="w-full px-3 py-2 text-sm font-mono-tabular bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:ring-2 focus:ring-border-focus-ring/20 focus:border-accent-600"
+                      />
+                      <p className="mt-1 text-[11px] text-text-tertiary">
+                        {CHINA_MOBILE_HINT}
+                      </p>
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="register-member-email"
+                        className="block font-semibold text-text-secondary mb-1"
+                      >
+                        联系邮箱（选填）
+                      </label>
+                      <input
+                        id="register-member-email"
+                        type="email"
+                        value={regEmail}
+                        onChange={(e) => setRegEmail(e.target.value)}
+                        placeholder="name@company.com"
+                        data-testid="register-member-email"
+                        className="w-full px-3 py-2 text-sm bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:ring-2 focus:ring-border-focus-ring/20 focus:border-accent-600"
+                      />
+                      <p className="mt-1 text-[11px] text-text-tertiary">
+                        仅作联系与账号识别，选填
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <p className="rounded-lg border border-separator-border bg-background-secondary-default px-3 py-2 text-[11px] text-text-tertiary">
+                  离职档案仅保存成员资料，不创建登录账号。
+                </p>
+              )}
+
               {regStatus === 'active' && (
                 <label className="flex items-center gap-2 p-3 rounded-lg bg-background-secondary-default border border-border-button-default cursor-pointer">
                   <input
@@ -2455,20 +2573,35 @@ export function MembersWorkbenchView({
                 </label>
               )}
 
+              {regError && (
+                <div
+                  role="alert"
+                  data-testid="register-member-error"
+                  className="rounded-lg border border-border-error-default/50 bg-background-tertiary-error/40 px-3 py-2 text-[11px] text-text-error-primary"
+                >
+                  {regError}
+                </div>
+              )}
+
               <div className="pt-3 flex items-center justify-end gap-2.5 border-t border-separator-border">
                 <button
                   type="button"
-                  onClick={() => setRegisterModalOpen(false)}
+                  onClick={() => {
+                    setRegError(null);
+                    setRegisterModalOpen(false);
+                  }}
+                  disabled={regSubmitting}
                   className="px-4 py-2 text-xs font-medium text-text-secondary bg-background-primary-default border border-border-button-default rounded-lg hover:bg-background-secondary-default cursor-pointer"
                 >
                   取消
                 </button>
                 <button
                   type="submit"
+                  disabled={regSubmitting}
                   data-testid="submit-register-member-btn"
-                  className="px-4 py-2 text-xs font-medium text-text-white bg-accent-600 hover:bg-accent-700 rounded-lg transition-colors cursor-pointer"
+                  className="px-4 py-2 text-xs font-medium text-text-white bg-accent-600 hover:bg-accent-700 rounded-lg transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  确认登记
+                  {regSubmitting ? '登记中...' : '确认登记'}
                 </button>
               </div>
             </form>
