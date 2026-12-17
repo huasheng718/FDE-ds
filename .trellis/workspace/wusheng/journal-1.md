@@ -924,3 +924,36 @@ M2-M7 核心交付完成：认证持久化、测试、GitHub同步与审计、Ge
 ### Status
 
 [OK] **Completed**
+
+
+## Session 27: 手机号展示脱敏处理
+
+**Date**: 2026-12-17
+**Task**: 手机号展示脱敏处理
+**Branch**: `main`
+
+### Summary
+
+新增手机号脱敏工具；登录目录、账号审批、个人设置、提示文案与配置导出均隐藏完整手机号；公开目录接口返回脱敏号码。
+
+### Main Changes
+
+- 新增 maskChinaMobile 工具并覆盖公开团队目录接口
+- 登录页、账号审批面板、个人设置与 Toast 提示改为脱敏展示，表单仅接受新手机号输入
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `77a0e91` | (see git log) |
+
+### Testing
+
+- [OK] npm run lint 通过
+- [OK] npm test：32 文件 / 93 用例通过
+- [OK] npm run build 通过
+- [OK] 浏览器冒烟：登录目录、账号面板、个人设置均展示脱敏手机号
+
+### Status
+
+[OK] **Completed**

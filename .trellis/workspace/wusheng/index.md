@@ -8,7 +8,7 @@
 
 <!-- @@@auto:current-status -->
 - **Active File**: `journal-1.md`
-- **Total Sessions**: 26
+- **Total Sessions**: 27
 - **Last Active**: 2026-12-17
 <!-- @@@/auto:current-status -->
 
@@ -19,7 +19,7 @@
 <!-- @@@auto:active-documents -->
 | File | Lines | Status |
 |------|-------|--------|
-| `journal-1.md` | ~926 | Active |
+| `journal-1.md` | ~959 | Active |
 <!-- @@@/auto:active-documents -->
 
 ---
@@ -29,6 +29,7 @@
 <!-- @@@auto:session-history -->
 | # | Date | Title | Commits | Branch |
 |---|------|-------|---------|--------|
+| 27 | 2026-12-17 | 手机号展示脱敏处理 | `77a0e91` | `main` |
 | 26 | 2026-12-17 | 移除演示与模拟功能 | `72c0ac5` | `main` |
 | 25 | 2026-12-17 | 统一会议板块视觉并合并成员登记 | `5857ee9` | `main` |
 | 24 | 2026-12-14 | 会议正文 Markdown 工具栏 | `1a6f083` | `main` |
