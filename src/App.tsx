@@ -11,6 +11,7 @@ import React, {
   useState,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import {
   ArrowDownWideNarrow,
   ArrowRightLeft,
@@ -2466,11 +2467,12 @@ export default function App() {
     : undefined;
 
   return (
-    <div
-      className="min-h-screen flex bg-[#F4F6F9] text-text-primary"
-      data-active-view={activeView}
-      data-user-role={currentUser.role}
-    >
+    <MotionConfig reducedMotion="user">
+      <div
+        className="min-h-screen flex bg-[#F4F6F9] text-text-primary"
+        data-active-view={activeView}
+        data-user-role={currentUser.role}
+      >
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[90] focus:px-3 focus:py-2 focus:text-xs focus:font-medium focus:text-text-white focus:bg-accent-600 focus:rounded-lg"
@@ -2503,17 +2505,25 @@ export default function App() {
                   onClick={() => setActiveView(item.id)}
                   className={`group relative w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-medium transition-all duration-200 cursor-pointer whitespace-nowrap ${
                     active
-                      ? 'bg-accent-600 text-text-white shadow-nav-selected'
+                      ? 'text-text-white'
                       : 'text-text-secondary hover:text-text-primary hover:bg-background-secondary-default hover:translate-x-0.5'
                   }`}
                 >
-                  <span className="flex items-center gap-2.5">
+                  {active && (
+                    <motion.span
+                      layoutId="sidebar-active-pill"
+                      className="absolute inset-0 rounded-lg bg-accent-600 shadow-nav-selected"
+                      transition={{ type: 'spring', stiffness: 420, damping: 34, mass: 0.6 }}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="relative z-10 flex items-center gap-2.5">
                     <Icon className="w-4 h-4 shrink-0" />
                     <span>{item.label}</span>
                   </span>
                   {item.count !== undefined && (
                     <span
-                      className={`font-mono-tabular text-[11px] tabular-nums ${
+                      className={`relative z-10 font-mono-tabular text-[11px] tabular-nums ${
                         active ? 'text-text-disabled' : 'text-text-tertiary'
                       }`}
                     >
@@ -3142,7 +3152,12 @@ export default function App() {
             );
 
             return (
-              <>
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                className="space-y-4 min-w-0"
+              >
                 {/* Compact Cockpit Auto-Organize Toolbar + 6-Column KPI Strip */}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-3 px-0.5">
@@ -3180,11 +3195,27 @@ export default function App() {
                       const urgencyScore = cockpitUrgency.kpiScores[kpiKey];
                       const showUrgentRank = cockpitAutoOrganized && urgencyScore > 0;
                       return (
-                        <button
+                        <motion.button
                           key={kpiKey}
                           type="button"
                           onClick={tile.onClick}
                           onContextMenu={tile.onContextMenu}
+                          variants={{
+                            hidden: { opacity: 0, y: 10 },
+                            show: {
+                              opacity: 1,
+                              y: 0,
+                              transition: {
+                                duration: 0.28,
+                                ease: [0.22, 1, 0.36, 1],
+                                delay: idx * 0.035,
+                              },
+                            },
+                            hover: { y: -2, transition: { duration: 0.16, ease: 'easeOut' } },
+                          }}
+                          initial="hidden"
+                          animate="show"
+                          whileHover="hover"
                           className={`p-3.5 text-left hover:bg-background-secondary-default/80 transition-colors cursor-pointer ${
                             showUrgentRank && idx === 0
                               ? 'bg-background-tertiary-error/24 border-t-2 border-t-border-error-default xl:border-t-2'
@@ -3219,7 +3250,7 @@ export default function App() {
                               {tile.subText}
                             </span>
                           </div>
-                        </button>
+                        </motion.button>
                       );
                     })}
                   </div>
@@ -3252,11 +3283,18 @@ export default function App() {
                   onOpenContextMenu={openGlobalContextMenu}
                   onOpenDispatch={handleOpenDispatch}
                 />
-              </>
+              </motion.div>
             );
           })()}
 
           {activeView !== 'cockpit' && (
+            <motion.div
+              key={activeView}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+              className="min-w-0"
+            >
             <Suspense fallback={<div className="p-6 text-xs text-text-tertiary">加载中...</div>}>
               {activeView === 'requirements' && (
                 <RequirementsWorkbenchView
@@ -3437,6 +3475,7 @@ export default function App() {
                 />
               )}
             </Suspense>
+            </motion.div>
           )}
         </main>
       </div>
@@ -3630,17 +3669,29 @@ export default function App() {
         )}
 
       {/* Command Palette (⌘K / Ctrl+K) */}
+      <AnimatePresence>
       {commandPaletteOpen && (
-        <div className="fixed inset-0 z-[80] flex items-start justify-center pt-[18vh]">
+        <motion.div
+          key="command-palette"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.18 }}
+          className="fixed inset-0 z-[80] flex items-start justify-center pt-[18vh]"
+        >
           <div
             className="fixed inset-0 bg-black/40 backdrop-blur-[2px]"
             onClick={() => setCommandPaletteOpen(false)}
             aria-hidden="true"
           />
-          <div
+          <motion.div
             role="dialog"
             aria-modal="true"
             aria-label="快捷导航"
+            initial={{ opacity: 0, y: -8, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -6, scale: 0.98 }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
             className="relative w-[min(560px,92vw)] bg-background-primary-default border border-border-button-default rounded-2xl shadow-2xl overflow-hidden"
           >
             <div className="flex items-center gap-2 px-4 border-b border-separator-border">
@@ -3692,16 +3743,23 @@ export default function App() {
                 ))
               )}
             </div>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
       {/* Non-blocking Toast Feedback */}
-      {toastMessage && (
-        <div
-          role="status"
-          className="fixed bottom-5 right-5 z-50 flex items-center gap-3 px-4 py-2.5 bg-accent-950/95 backdrop-blur text-text-white text-xs rounded-xl shadow-2xl border border-accent-800/80 motion-safe:animate-[toast-in_220ms_ease-out]"
-        >
+      <AnimatePresence>
+        {toastMessage && (
+          <motion.div
+            key="toast"
+            role="status"
+            initial={{ opacity: 0, y: 12, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 8, scale: 0.98 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            className="fixed bottom-5 right-5 z-50 flex items-center gap-3 px-4 py-2.5 bg-accent-950/95 backdrop-blur text-text-white text-xs rounded-xl shadow-2xl border border-accent-800/80"
+          >
           <span>{toastMessage.text}</span>
           {toastMessage.logId && (
             <button
@@ -3720,8 +3778,10 @@ export default function App() {
           >
             <X className="w-3.5 h-3.5" />
           </button>
-        </div>
-      )}
-    </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      </div>
+    </MotionConfig>
   );
 }

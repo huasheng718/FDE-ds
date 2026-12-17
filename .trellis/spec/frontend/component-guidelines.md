@@ -58,3 +58,10 @@ Keep `MeetingsView` aligned with this skeleton when changing it again. Its Markd
 
 - Permission failures from `getUserMedia` must be translated with `describeMicrophoneError` (`src/utils/recording.ts`) rather than rendering raw `DOMException.message` (e.g. "Permission denied").
 - Meeting recording checks `window.isSecureContext`; guides users to allow microphone in browser site permissions and OS settings; cleans up any acquired stream on failure; keeps text file import as fallback.
+
+## Motion / Micro-interactions
+
+- Use `motion/react` (already a dependency) with the BoardUI motion recipes: 150–300ms UI transitions, opaque fade/scale/small-blur entrances, faster exits, tight springs only for layout reflow, and no press-scale (color tokens for press).
+- Wrap the authenticated app in `MotionConfig reducedMotion="user"`.
+- Never apply transform/filter to workbench view wrappers when views can contain `fixed` modals (it creates a containing block and breaks viewport positioning); use opacity-only for view transitions.
+- Existing motion recipes: sidebar active pill (`layoutId="sidebar-active-pill"`), KPI stagger/lift variants, Meetings modal/list `AnimatePresence`, command palette, and Toast.

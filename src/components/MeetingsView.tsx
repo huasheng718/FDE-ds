@@ -26,6 +26,7 @@ import '@uiw/react-md-editor/markdown-editor.css';
 import '@uiw/react-markdown-preview/markdown.css';
 import { InputBase } from '@/components/base/input/input';
 import { cx } from '@/utils/cx';
+import { AnimatePresence, motion } from 'motion/react';
 import { describeMicrophoneError } from '@/utils/recording';
 
 interface Props {
@@ -542,6 +543,7 @@ export default function MeetingsView({
           </div>
         ) : (
           <div className="divide-y divide-separator-border">
+            <AnimatePresence initial={false}>
             {shown.map((m) => {
               const projectName = m.projectId
                 ? projectNames.get(m.projectId) || '已移除'
@@ -553,8 +555,13 @@ export default function MeetingsView({
               const longNotes =
                 m.notes.length > 240 || m.notes.split('\n').length > 4;
               return (
-                <article
+                <motion.article
                   key={m.id}
+                  layout
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
                   data-testid={`meeting-row-${m.id}`}
                   className="p-5 hover:bg-background-secondary-default/60 transition-colors"
                 >
@@ -662,16 +669,23 @@ export default function MeetingsView({
                       </div>
                     )}
                   </div>
-                </article>
+                </motion.article>
               );
             })}
+            </AnimatePresence>
           </div>
         )}
       </div>
 
       {/* Create / Edit Modal */}
+      <AnimatePresence>
       {editing && !readOnly && (
-        <div
+        <motion.div
+          key="meeting-modal"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.22 }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
           role="dialog"
           aria-modal="true"
@@ -681,7 +695,13 @@ export default function MeetingsView({
             if (event.target === event.currentTarget) closeEditor();
           }}
         >
-          <div className="bg-background-primary-default border border-border-button-default rounded-xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden shadow-xl">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95, y: 8, filter: 'blur(4px)' }}
+            animate={{ opacity: 1, scale: 1, y: 0, filter: 'blur(0px)' }}
+            exit={{ opacity: 0, scale: 0.97, y: 4, filter: 'blur(2px)' }}
+            transition={{ duration: 0.26, ease: [0.32, 0.72, 0, 1] }}
+            className="bg-background-primary-default border border-border-button-default rounded-xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden shadow-xl"
+          >
             <div className="px-5 py-4 border-b border-border-button-default flex items-center justify-between gap-3 shrink-0">
               <div className="min-w-0">
                 <h2
@@ -838,14 +858,20 @@ export default function MeetingsView({
                             {recordingStatus}
                           </p>
                         )}
-                        {recordingError && (
-                          <div
-                            role="alert"
-                            className="rounded-md border border-border-error-default/50 bg-background-tertiary-error/40 px-2.5 py-2 text-[11px] leading-relaxed text-text-error-primary"
-                          >
-                            {recordingError}
-                          </div>
-                        )}
+                        <AnimatePresence>
+                          {recordingError && (
+                            <motion.div
+                              role="alert"
+                              initial={{ opacity: 0, y: -4 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              exit={{ opacity: 0, y: -4 }}
+                              transition={{ duration: 0.2 }}
+                              className="rounded-md border border-border-error-default/50 bg-background-tertiary-error/40 px-2.5 py-2 text-[11px] leading-relaxed text-text-error-primary"
+                            >
+                              {recordingError}
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
                         {recordingAsset && (
                           <div className="flex flex-wrap items-center gap-2">
                             <audio
@@ -1022,9 +1048,10 @@ export default function MeetingsView({
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 }
