@@ -7,6 +7,7 @@ import {
   authenticateUser,
   claimAdminBootstrap,
   getAuthFromRequest,
+  isBootstrapNeeded,
   listAdminAccounts,
   preRegisterPhone,
   registerUser,
@@ -313,6 +314,25 @@ describe('account registration / approval flow (phone identity)', () => {
       .get('invite_legacy') as { phone: string; claimed_by_user_id: string };
     expect(invite.phone).toBe('13200132000');
     expect(invite.claimed_by_user_id).toBe(r.user.id);
+  });
+
+  it('keeps first-run admin bootstrap available when an env passcode is configured', () => {
+    const previous = process.env.FDE_ADMIN_PASSCODE;
+    process.env.FDE_ADMIN_PASSCODE = 'env-passcode';
+    try {
+      expect(isBootstrapNeeded()).toBe(true);
+      const result = claimAdminBootstrap({
+        phone: '13000130000',
+        name: '新管理员',
+        password: 'admin123',
+        deviceLabel: 'test',
+      });
+      expect(result.user.role).toBe('admin');
+      expect(isBootstrapNeeded()).toBe(false);
+    } finally {
+      if (previous === undefined) delete process.env.FDE_ADMIN_PASSCODE;
+      else process.env.FDE_ADMIN_PASSCODE = previous;
+    }
   });
 
   it('bootstraps the admin by phone and reuses a matching pre-existing account', () => {

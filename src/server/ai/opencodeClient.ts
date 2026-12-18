@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
+import { accessSync, constants } from 'node:fs';
 import path from 'node:path';
 
 export function ensurePromptArg(prompt: string): string {
@@ -7,8 +8,31 @@ export function ensurePromptArg(prompt: string): string {
   return trimmed.startsWith('-') ? `请回答：${trimmed}` : trimmed;
 }
 
+export function resolveOpenCodeBinary(binOverride?: string): string | null {
+  const configured = (binOverride ?? process.env.OPENCODE_BIN ?? 'opencode').trim() || 'opencode';
+  if (configured.includes('/') || configured.includes('\\')) {
+    try {
+      accessSync(configured, constants.X_OK);
+      return configured;
+    } catch {
+      return null;
+    }
+  }
+  for (const dir of (process.env.PATH || '').split(path.delimiter)) {
+    if (!dir) continue;
+    const candidate = path.join(dir, configured);
+    try {
+      accessSync(candidate, constants.X_OK);
+      return candidate;
+    } catch {
+      // keep searching PATH
+    }
+  }
+  return null;
+}
+
 export function isOpenCodeConfigured(): boolean {
-  return Boolean((process.env.OPENCODE_BIN || 'opencode').trim());
+  return resolveOpenCodeBinary() !== null;
 }
 
 function extractOutput(raw: string): string {

@@ -2,6 +2,10 @@
 
 团队 FDE 项目交付、任务、目标、知识与绩效工作台。
 
+## 工程宪法
+
+所有需求与代码变更遵循 [docs/constitution.md](docs/constitution.md)。
+
 ## 运行时要求
 
 - Node.js >= 22，推荐 Node.js 24（见 `.nvmrc`）。
@@ -29,4 +33,4 @@ npm run start
 
 ## 环境变量
 
-复制 `.env.example` 为 `.env.local`。管理员初始化、GitHub、Gemini 和 SQLite 配置见该文件及后续部署文档。
+复制 `.env.example` 为 `.env.local`。环境变量见 [docs/environment.md](docs/environment.md)，部署、首次管理员初始化、Docker、备份恢复、安全头与健康检查见 [docs/deployment.md](docs/deployment.md)。

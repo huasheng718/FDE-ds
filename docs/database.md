@@ -20,7 +20,7 @@
 npm run db:backup
 ```
 
-备份写入 `data/backups/<timestamp>/`，包含 `fde.db`、`-wal`、`-shm`。恢复时停止服务后把备份文件复制回原路径即可。
+备份通过 `node:sqlite` 在线备份 API 写入 `data/backups/<timestamp>/fde.db`（单文件一致性快照），生成后执行 `PRAGMA integrity_check`。使用 `npm run db:backup -- --retain 14` 可只保留最近 14 份备份。恢复时停止服务并把备份 `fde.db` 复制回 `SQLITE_DB_PATH` 对应路径，再启动服务验证；建议定期做恢复演练。
 
 ## 代码组织
 

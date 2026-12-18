@@ -6,8 +6,23 @@ import {
   parseDeviceLabel,
 } from '@/server/auth';
 import type { AuthFailureReason } from '@/server/auth';
+import {
+  clearLoginFailures,
+  getLoginRateLimit,
+  recordLoginFailure,
+} from '@/server/loginRateLimit';
+import { normalizeChinaMobile } from '@/utils/phone';
 
 export const dynamic = 'force-dynamic';
+
+function clientIp(req: NextRequest): string {
+  const forwarded = req.headers.get('x-forwarded-for');
+  const candidate =
+    forwarded?.split(',')[0]?.trim() ||
+    req.headers.get('x-real-ip')?.trim() ||
+    'unknown';
+  return candidate.slice(0, 64);
+}
 
 const AUTH_ERRORS: Record<AuthFailureReason, string> = {
   INVALID_CREDENTIALS: '手机号或密码错误',
@@ -28,6 +43,18 @@ export async function POST(req: NextRequest) {
     const body = (await req.json()) as { phone?: string; password?: string };
     const phone = typeof body.phone === 'string' ? body.phone : '';
     const password = typeof body.password === 'string' ? body.password : '';
+    const ip = clientIp(req);
+    const ratePhone = normalizeChinaMobile(phone) || phone.trim().slice(0, 32) || 'unknown';
+
+    const limited = getLoginRateLimit(ip, ratePhone);
+    if (limited) {
+      const res = NextResponse.json(
+        { error: '登录尝试过于频繁，请稍后再试', retryAfterSeconds: limited.retryAfterSeconds },
+        { status: 429 },
+      );
+      res.headers.set('Retry-After', String(limited.retryAfterSeconds));
+      return res;
+    }
 
     const result = authenticateUser({
       phone,
@@ -36,12 +63,16 @@ export async function POST(req: NextRequest) {
     });
 
     if ('error' in result) {
+      if (result.error === 'INVALID_CREDENTIALS') {
+        recordLoginFailure(ip, ratePhone);
+      }
       return NextResponse.json(
         { error: AUTH_ERRORS[result.error], code: result.error },
         { status: 401 },
       );
     }
 
+    clearLoginFailures(ip, ratePhone);
     const res = NextResponse.json({
       user: result.user,
       settings: result.settings,

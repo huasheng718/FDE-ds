@@ -79,9 +79,6 @@ function rowToAuthUser(row: UserRow): AuthUser {
 }
 
 export function isBootstrapNeeded(): boolean {
-  const configuredPasscode = process.env.FDE_ADMIN_PASSCODE?.trim();
-  if (configuredPasscode) return false;
-
   const db = getDb();
   const claimed = db
     .prepare("SELECT value FROM app_meta WHERE key = 'admin_claimed'")

@@ -9,12 +9,14 @@ import { POST as registerPost } from '../src/app/api/auth/register/route';
 import { GET as accountsGet, POST as accountsPost } from '../src/app/api/auth/accounts/route';
 import { PATCH as accountPatch } from '../src/app/api/auth/accounts/[id]/route';
 import { GET as sessionGet } from '../src/app/api/auth/session/route';
+import { resetLoginRateLimits } from '../src/server/loginRateLimit';
 
 const globalForSqlite = globalThis as typeof globalThis & { __fdeSqliteDb?: unknown };
 
 let tmpDir: string;
 
 beforeEach(() => {
+  resetLoginRateLimits();
   tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'fde-auth-routes-'));
   process.env.SQLITE_DB_PATH = path.join(tmpDir, 'fde.db');
   globalForSqlite.__fdeSqliteDb = undefined;
@@ -215,6 +217,46 @@ describe('phone auth API routes', () => {
     expect((await disabledLogin.json()) as { code: string }).toMatchObject({
       code: 'ACCOUNT_DISABLED',
     });
+  });
+
+  it('rate limits repeated failed logins and returns Retry-After', async () => {
+    await bootstrapPost(
+      postJson('http://localhost/api/auth/bootstrap', {
+        phone: '13000130000',
+        password: 'admin123',
+      }),
+    );
+    const headers = { 'x-forwarded-for': '203.0.113.10' };
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const response = await loginPost(
+        postJson(
+          'http://localhost/api/auth/login',
+          { phone: '13000130000', password: 'wrong-password' },
+          headers,
+        ),
+      );
+      expect(response.status).toBe(401);
+    }
+    const blocked = await loginPost(
+      postJson(
+        'http://localhost/api/auth/login',
+        { phone: '13000130000', password: 'admin123' },
+        headers,
+      ),
+    );
+    expect(blocked.status).toBe(429);
+    expect(Number(blocked.headers.get('retry-after'))).toBeGreaterThan(0);
+    expect(await blocked.json()).toMatchObject({
+      error: '登录尝试过于频繁，请稍后再试',
+    });
+    const otherIp = await loginPost(
+      postJson(
+        'http://localhost/api/auth/login',
+        { phone: '13000130000', password: 'admin123' },
+        { 'x-forwarded-for': '203.0.113.11' },
+      ),
+    );
+    expect(otherIp.status).toBe(200);
   });
 
   it('returns clear validation errors for phone-only credentials', async () => {

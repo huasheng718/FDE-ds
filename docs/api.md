@@ -1,7 +1,7 @@
 # API 概览
 
 ## 健康检查
-`GET /api/health`：返回 SQLite、AI、GitHub 配置状态。
+`GET /api/health`：返回 SQLite、OpenCode CLI 可发现状态与 GitHub 配置状态。
 
 ## 认证
 - `POST /api/auth/bootstrap`
@@ -15,6 +15,7 @@
 
 ## AI
 - `GET /api/ai/usage`（lead/admin）
+- `POST /api/ai/requirement-title`（提交需求时生成标题，失败由客户端回退第一句话）
 - `POST /api/ai/requirement-analyze`
 - `POST /api/ai/requirement-to-tasks`
 - `POST /api/ai/daily-report-summary`

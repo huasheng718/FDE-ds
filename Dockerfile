@@ -12,6 +12,7 @@ RUN npm run build
 FROM node:24-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=build /app ./
 RUN mkdir -p /app/data && chown -R node:node /app
 USER node

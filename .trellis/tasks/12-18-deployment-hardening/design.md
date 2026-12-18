@@ -1,0 +1,8 @@
+- Docker: add `.dockerignore`; Dockerfile add `NEXT_TELEMETRY_DISABLED=1` + HEALTHCHECK; compose `FDE_COOKIE_SECURE` default true with interpolation.
+- Auth bootstrap: remove early false in `isBootstrapNeeded` when `FDE_ADMIN_PASSCODE` set; add auth-account-flow regression.
+- Login rate limit: `src/server/loginRateLimit.ts` in-memory sliding window buckets pair(ip|phone) 5 and ip 20 per 15 min; prunes expired; returns retry seconds; route checks before authenticate, records failures on `INVALID_CREDENTIALS` only and clears pair on success; 429 JSON + Retry-After.
+- Security headers: `next.config.ts` poweredByHeader false, X-Content-Type-Options nosniff, X-Frame-Options DENY, Referrer-Policy strict-origin-when-cross-origin, Permissions-Policy camera=(), microphone=(self), geolocation=().
+- Backup: `scripts/db-backup.mjs` uses `node:sqlite` `backup()` to write consistent `fde.db` snapshot in timestamped dir; opens dest read-only to PRAGMA integrity_check; `--retain N` prunes older backup dirs; default no pruning; collision-safe suffix.
+- Health: `opencodeClient.isOpenCodeConfigured` resolves configured binary on PATH (absolute or relative path executable), health route uses it.
+- E2E/CI: Playwright config webServer runs `npx next start -p 3101 -H 127.0.0.1` with `FDE_COOKIE_SECURE=false`; add request e2e test for `/api/workspace` 401; CI after build runs `npm run test:e2e`; separate docker job builds image, runs container, polls `/api/health`, cleans up.
+- Docs: rewrite deployment/environment/troubleshooting/testing/architecture/api/README; preserve existing workspace constitution README section.
