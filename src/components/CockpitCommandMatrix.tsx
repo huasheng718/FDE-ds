@@ -552,13 +552,13 @@ export const CockpitCommandMatrix = React.memo(function CockpitCommandMatrix({
               >
                 <XAxis
                   dataKey="label"
-                  tick={{ fontSize: 10, fill: '#64748b' }}
+                  tick={{ fontSize: 10, fill: 'var(--color-text-secondary)' }}
                   axisLine={false}
                   tickLine={false}
                 />
                 <YAxis domain={[70, 100]} hide />
                 <Tooltip
-                  cursor={{ fill: '#f1f5f9' }}
+                  cursor={{ fill: 'var(--color-background-secondary-default)' }}
                   content={({ active, payload }) => {
                     if (!active || !payload?.length) return null;
                     const d = payload[0].payload as { monthKey: string; avg: number };
@@ -571,7 +571,7 @@ export const CockpitCommandMatrix = React.memo(function CockpitCommandMatrix({
                 />
                 <Bar
                   dataKey="avg"
-                  fill="#2563eb"
+                  fill="var(--color-accent-600)"
                   radius={[3, 3, 0, 0]}
                   maxBarSize={20}
                   className="cursor-pointer"

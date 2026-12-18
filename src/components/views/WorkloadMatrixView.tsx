@@ -260,7 +260,7 @@ export function WorkloadMatrixView({
                 <div>
                   <div className="flex items-start justify-between gap-2 pb-3 border-b border-separator-border">
                     <div className="flex items-center gap-3">
-                      <div className="bg-stone-100 rounded-lg p-1 border border-stone-200 shrink-0">
+                      <div className="bg-background-secondary-default rounded-lg p-1 border border-border-button-default shrink-0">
                         <MoleCharacterSvg
                           variant={member.moleVariant}
                           status={status}

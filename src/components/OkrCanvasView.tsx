@@ -68,25 +68,22 @@ function estimateNodeHeight(node: OkrCanvasNode): number {
 
 const LEVEL_META: Record<
   OkrLevel,
-  { label: string; borderClass: string; headerBg: string; accentColor: string }
+  { label: string; borderClass: string; headerBg: string }
 > = {
   center: {
     label: '中心 OKR · 年度',
     borderClass: 'border-accent-900',
     headerBg: 'bg-accent-950 text-text-white',
-    accentColor: '#0f172a',
   },
   department: {
     label: '部门 OKR · 12月',
     borderClass: 'border-border-button-default border-t-2 border-t-accent-600',
     headerBg: 'bg-background-secondary-default/80 text-text-primary',
-    accentColor: '#2563eb',
   },
   personal: {
     label: '个人 OKR · 12月',
     borderClass: 'border-border-button-default border-t-2 border-t-status-cyan-text',
     headerBg: 'bg-background-secondary-default/80 text-text-primary',
-    accentColor: '#0891b2',
   },
 };
 
@@ -108,14 +105,14 @@ function ProgressRing({
   const offset = c - (clamped / 100) * c;
   const strokeColor =
     status === 'at_risk'
-      ? '#ef4444'
+      ? 'var(--color-text-error-primary)'
       : status === 'completed'
-      ? '#22c55e'
+      ? 'var(--color-status-lime-text)'
       : status === 'in_progress'
       ? dark
-        ? '#60a5fa'
-        : '#2563eb'
-      : '#94a3b8';
+        ? 'var(--color-accent-400)'
+        : 'var(--color-accent-600)'
+      : 'var(--color-text-tertiary)';
   return (
     <svg
       width={size}
@@ -1067,7 +1064,7 @@ export function OkrCanvasView({
       }
       className={
         isFullscreen
-          ? 'fixed inset-0 z-50 bg-[#F4F6F9] p-4 flex flex-col gap-3'
+          ? 'fixed inset-0 z-50 bg-background-secondary-default p-4 flex flex-col gap-3'
           : 'flex-1 min-h-0 flex flex-col gap-3'
       }
       data-testid="okr-infinite-canvas-view"
@@ -1286,7 +1283,7 @@ export function OkrCanvasView({
               : 'h-full'
           } bg-background-secondary-default border border-border-button-default rounded-xl overflow-hidden select-none cursor-grab active:cursor-grabbing`}
           style={{
-            backgroundImage: 'radial-gradient(#cbd5e1 1px, transparent 1px)',
+            backgroundImage: 'radial-gradient(var(--color-border-button-hover) 1px, transparent 1px)',
             backgroundSize: `${Math.round(22 * zoom)}px ${Math.round(22 * zoom)}px`,
             backgroundPosition: `${pan.x}px ${pan.y}px`,
           }}
@@ -1372,10 +1369,10 @@ export function OkrCanvasView({
             >
               {edges.map((edge) => {
                 const strokeColor = edge.highlighted
-                  ? '#2563eb'
+                  ? 'var(--color-accent-600)'
                   : edge.childLevel === 'department'
-                  ? '#93c5fd'
-                  : '#94a3b8';
+                  ? 'var(--color-accent-300)'
+                  : 'var(--color-text-tertiary)';
                 return (
                   <g
                     key={edge.id}
@@ -1397,7 +1394,7 @@ export function OkrCanvasView({
                       cx={edge.x2}
                       cy={edge.y2}
                       r={edge.highlighted ? 4 : 3}
-                      fill="#ffffff"
+                      fill="var(--color-background-primary-default)"
                       stroke={strokeColor}
                       strokeWidth={2}
                     />
@@ -2101,10 +2098,10 @@ export function OkrCanvasView({
                     const nh = Math.max(4, getNodeHeight(n) * scale);
                     const fill =
                       n.level === 'center'
-                        ? '#0f172a'
+                        ? 'var(--color-accent-950)'
                         : n.level === 'department'
-                        ? '#2563eb'
-                        : '#0891b2';
+                        ? 'var(--color-accent-600)'
+                        : 'var(--color-status-cyan-text)';
                     return (
                       <rect
                         key={n.id}
@@ -2127,8 +2124,9 @@ export function OkrCanvasView({
                     y={vpY}
                     width={Math.max(12, vpW)}
                     height={Math.max(10, vpH)}
-                    fill="rgba(37, 99, 235, 0.08)"
-                    stroke="#2563eb"
+                    fill="var(--color-accent-600)"
+                    fillOpacity={0.08}
+                    stroke="var(--color-accent-600)"
                     strokeWidth={1.25}
                     rx={2}
                   />

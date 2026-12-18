@@ -40,8 +40,9 @@
 
 ## 6. 视觉颜色例外
 
-- 在 `.trellis/spec/frontend/component-guidelines.md` 记录例外边界（待 D2 确认）：3D/场景与插画 SVG 可使用字面颜色；`src/components/base/**` 为 BoardUI 内置源组件，不作为业务 UI 规则样本；业务 UI 一律用语义 token。
-- 非例外业务 UI 逐文件小批迁移（当前集中在 `PerformanceWorkbenchView.tsx`、`settings-billing-parts.tsx`、`OkrCanvasView.tsx`、`settings-tools.tsx`、`PersonalSettingsModal.tsx`、`RealtimeChartsPanel.tsx` 等），每个文件单独 diff，不使用全局替换；改后用浏览器验证浅色与深色。
+- 在 `.trellis/spec/frontend/component-guidelines.md` 记录例外边界（D2 已确认）：3D/场景与插画组件可使用字面颜色；`src/components/base/**` 为 BoardUI 内置源组件；品牌标识与持久化头像色值属于数据/品牌例外；业务 UI 一律用语义 token。
+- 非例外业务 UI 逐文件迁移（`App.tsx` 背景、`PerformanceWorkbenchView.tsx`、`OkrCanvasView.tsx`、`settings-tools.tsx`、`settings-modal.tsx`、`theme-toggle.tsx`、`RealtimeChartsPanel.tsx`、`CockpitCommandMatrix.tsx`、`MembersWorkbenchView.tsx`、`InspectorPanel.tsx`、`WorkloadMatrixView.tsx`），图表/SVG 使用 `var(--color-*)` 语义 token；改后用浏览器验证浅色与深色。
+- `settings-billing-parts.tsx` 保留品牌色、`PersonalSettingsModal.tsx` / `App.tsx` 保留头像色值、`plan-art-flame.tsx` 保留插画颜色，均登记为例外。
 
 ## 7. 范围边界
 

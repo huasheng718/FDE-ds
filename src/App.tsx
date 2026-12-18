@@ -2441,7 +2441,7 @@ export default function App() {
 
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-[#F4F6F9] flex items-center justify-center p-8 text-xs text-text-tertiary">
+      <div className="min-h-screen bg-background-secondary-default flex items-center justify-center p-8 text-xs text-text-tertiary">
         正在连接服务与工作区数据库...
       </div>
     );
@@ -2449,7 +2449,7 @@ export default function App() {
 
   if (!currentUser) {
     return (
-      <Suspense fallback={<div className="min-h-screen bg-[#F4F6F9] p-8 text-xs text-text-tertiary">正在加载登录页...</div>}>
+      <Suspense fallback={<div className="min-h-screen bg-background-secondary-default p-8 text-xs text-text-tertiary">正在加载登录页...</div>}>
         <AuthScreen
           needsBootstrap={needsBootstrap}
           onAuthenticated={handleAuthenticated}
@@ -2465,7 +2465,7 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div
-        className="min-h-screen flex bg-[#F4F6F9] text-text-primary"
+        className="min-h-screen flex bg-background-secondary-default text-text-primary"
         data-active-view={activeView}
         data-user-role={currentUser.role}
       >

@@ -36,13 +36,13 @@
 - [x] `node scripts/healthcheck.mjs` 对真实 `/api/health` 退出 0，对 200 HTML 与 `{ ok: false }` 退出 1
 - [x] `npm test` 中不再有只断言本地构造数据的测试；`tests/api-health.test.ts` 不触碰 `data/fde.db`
 - [x] 依赖清理后 `npm test`、`npm run build` 通过，`npm ls --depth=0` 无 invalid
-- [ ] `.trellis/spec` 前后端 index 和规范文件无 "To fill" / "To be filled" 占位
+- [x] `.trellis/spec` 前后端 index 和规范文件无 "To fill" / "To be filled" 占位
 - [x] 文档与实现一致（测试入口、API 路由、Dockerfile HEALTHCHECK）
-- [ ] 视觉例外清单已记录；非例外 UI 不新增 raw palette/hex，改动页面通过浏览器浅/深色验证
+- [x] 视觉例外清单已记录；非例外 UI 不新增 raw palette/hex，改动页面通过浏览器浅/深色验证（BoardUI 未挂载组件仅做类型/构建/静态扫描验证，见 implement.md）
 - [x] 未验证项在交付说明中明确列出
 
 ## Open Decisions
 
 - D1 已确认：质量棘轮方案（现有超限文件只能缩小不能增长，新增超限直接失败），本期不强行拆分到 500 行以下。
-- D2 待确认：视觉例外范围为 `src/components/IsometricCockpitStage.tsx`、`src/components/stage/**`、插画 SVG 组件（`MoleCharacterSvg`、`AgentBeeSvg`、`GroundTracksSvg`）以及 `src/components/base/**`（BoardUI 内置源组件）。
-- D3 已确认：先执行 Phase A（R1–R5），Phase B（R6–R7）确认后再做。
+- D2 已确认并在实施时登记完整边界：`src/components/IsometricCockpitStage.tsx`、`src/components/stage/**`、插画组件（`MoleCharacterSvg`、`AgentBeeSvg`、`GroundTracksSvg`、`plan-art-flame`）、`src/components/base/**`、品牌标识（`settings-billing-parts.tsx`）及持久化头像色值（`PersonalSettingsModal.tsx`、`App.tsx` 的 `avatarColor`）。详见 `.trellis/spec/frontend/component-guidelines.md`。
+- D3 已确认并执行：Phase A（R1–R5）与 Phase B（R6–R7）均已完成；Phase C 另行立项。

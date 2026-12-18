@@ -679,31 +679,31 @@ export function PerformanceWorkbenchView({
               >
                 <defs>
                   <linearGradient id="perfMaxBandGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#2563eb" stopOpacity={0.14} />
-                    <stop offset="95%" stopColor="#2563eb" stopOpacity={0.01} />
+                    <stop offset="5%" stopColor="var(--color-accent-600)" stopOpacity={0.14} />
+                    <stop offset="95%" stopColor="var(--color-accent-600)" stopOpacity={0.01} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border-button-default)" vertical={false} />
                 <XAxis
                   dataKey="monthLabel"
-                  tick={{ fontSize: 11, fill: '#64748b' }}
-                  axisLine={{ stroke: '#cbd5e1' }}
+                  tick={{ fontSize: 11, fill: 'var(--color-text-secondary)' }}
+                  axisLine={{ stroke: 'var(--color-border-button-hover)' }}
                   tickLine={false}
                 />
                 <YAxis
                   domain={[60, 100]}
-                  tick={{ fontSize: 11, fill: '#64748b' }}
+                  tick={{ fontSize: 11, fill: 'var(--color-text-secondary)' }}
                   axisLine={false}
                   tickLine={false}
                 />
                 <ReferenceLine
                   y={85}
-                  stroke="#94a3b8"
+                  stroke="var(--color-chart-cursor)"
                   strokeDasharray="4 4"
                   label={{
                     value: 'A 档基准 85',
                     position: 'insideTopRight',
-                    fill: '#64748b',
+                    fill: 'var(--color-text-secondary)',
                     fontSize: 10,
                   }}
                 />
@@ -758,7 +758,7 @@ export function PerformanceWorkbenchView({
                   type="monotone"
                   dataKey="maxScore"
                   name="最高分"
-                  stroke="#93c5fd"
+                  stroke="var(--color-accent-300)"
                   strokeWidth={1.5}
                   strokeDasharray="3 3"
                   fill="url(#perfMaxBandGrad)"
@@ -767,7 +767,7 @@ export function PerformanceWorkbenchView({
                   type="monotone"
                   dataKey="minScore"
                   name="最低分"
-                  stroke="#cbd5e1"
+                  stroke="var(--color-border-button-hover)"
                   strokeWidth={1.5}
                   strokeDasharray="3 3"
                   dot={false}
@@ -778,7 +778,7 @@ export function PerformanceWorkbenchView({
                       type="monotone"
                       dataKey="bpAvg"
                       name="业务 BP 组均分"
-                      stroke="#d97706"
+                      stroke="var(--color-status-yellow-text)"
                       strokeWidth={2}
                       dot={{ r: 2.5 }}
                     />
@@ -786,7 +786,7 @@ export function PerformanceWorkbenchView({
                       type="monotone"
                       dataKey="aiAvg"
                       name="AI 项目组均分"
-                      stroke="#2563eb"
+                      stroke="var(--color-accent-600)"
                       strokeWidth={2}
                       dot={{ r: 2.5 }}
                     />
@@ -796,10 +796,10 @@ export function PerformanceWorkbenchView({
                   type="monotone"
                   dataKey="avgScore"
                   name="团队均分"
-                  stroke="#0f172a"
+                  stroke="var(--color-text-primary)"
                   strokeWidth={2.5}
-                  dot={{ r: 3.5, fill: '#0f172a', strokeWidth: 0 }}
-                  activeDot={{ r: 5, fill: '#2563eb', stroke: '#ffffff', strokeWidth: 2 }}
+                  dot={{ r: 3.5, fill: 'var(--color-text-primary)', strokeWidth: 0 }}
+                  activeDot={{ r: 5, fill: 'var(--color-accent-600)', stroke: 'var(--color-background-primary-default)', strokeWidth: 2 }}
                 />
               </ComposedChart>
             ) : (
@@ -816,16 +816,16 @@ export function PerformanceWorkbenchView({
                   }
                 }}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border-button-default)" vertical={false} />
                 <XAxis
                   dataKey="monthLabel"
-                  tick={{ fontSize: 11, fill: '#64748b' }}
-                  axisLine={{ stroke: '#cbd5e1' }}
+                  tick={{ fontSize: 11, fill: 'var(--color-text-secondary)' }}
+                  axisLine={{ stroke: 'var(--color-border-button-hover)' }}
                   tickLine={false}
                 />
                 <YAxis
                   allowDecimals={false}
-                  tick={{ fontSize: 11, fill: '#64748b' }}
+                  tick={{ fontSize: 11, fill: 'var(--color-text-secondary)' }}
                   axisLine={false}
                   tickLine={false}
                 />
@@ -859,21 +859,21 @@ export function PerformanceWorkbenchView({
                   dataKey="highCount"
                   stackId="dist"
                   name="S/A 档"
-                  fill="#047857"
+                  fill="var(--color-status-lime-text)"
                   radius={[0, 0, 0, 0]}
                 />
                 <Bar
                   dataKey="midCount"
                   stackId="dist"
                   name="B+/B 档"
-                  fill="#2563eb"
+                  fill="var(--color-accent-600)"
                   radius={[0, 0, 0, 0]}
                 />
                 <Bar
                   dataKey="lowCount"
                   stackId="dist"
                   name="C 档"
-                  fill="#d97706"
+                  fill="var(--color-status-yellow-text)"
                   radius={[4, 4, 0, 0]}
                 />
               </BarChart>

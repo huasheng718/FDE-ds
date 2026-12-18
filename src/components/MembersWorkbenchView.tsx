@@ -798,7 +798,7 @@ export function MembersWorkbenchView({
                           <div className="flex items-start justify-between gap-2 pb-3 border-b border-separator-border">
                             <div className="flex items-center gap-3 min-w-0">
                               <div
-                                className={`bg-stone-100 rounded-lg p-1 border border-stone-200 shrink-0 ${
+                                className={`bg-background-secondary-default rounded-lg p-1 border border-border-button-default shrink-0 ${
                                   isResigned ? 'grayscale opacity-70' : ''
                                 }`}
                               >
@@ -1304,7 +1304,7 @@ export function MembersWorkbenchView({
                   <div className="flex items-start justify-between gap-3 pb-3 border-b border-separator-border">
                     <div className="flex items-center gap-3">
                       <div
-                        className={`bg-stone-100 rounded-lg p-1.5 border border-stone-200 shrink-0 ${
+                        className={`bg-background-secondary-default rounded-lg p-1.5 border border-border-button-default shrink-0 ${
                           isActiveResigned ? 'grayscale opacity-70' : ''
                         }`}
                       >

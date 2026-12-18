@@ -24,6 +24,18 @@ Keep `MeetingsView` aligned with this skeleton when changing it again. Its Markd
 - Buttons: primary `px-3.5 py-1.5 text-xs font-medium text-text-white bg-accent-600 hover:bg-accent-700 rounded-lg`; secondary `px-3 py-1.5 text-xs font-medium text-text-secondary bg-background-primary-default border border-border-button-hover hover:bg-background-secondary-default rounded-lg`.
 - Icons in JSX use `lucide-react`; BoardUI components accept icon component references (e.g. `leadingIcon={Search}`), not rendered elements.
 
+## Color Token Exceptions
+
+- Default rule: UI chrome uses BoardUI semantic tokens and `cx()`. Do not add raw palette classes or hex/oklch literals to workbench views, modals, settings or shared UI.
+- Documented exceptions (verified 2026-12-18) where literal colors are part of the artifact/data, not theme chrome:
+  - 3D/isometric scene and HUD rendering: `src/components/IsometricCockpitStage.tsx`, `src/components/stage/**`.
+  - Illustration SVG/canvas artwork: `src/components/MoleCharacterSvg.tsx`, `src/components/AgentBeeSvg.tsx`, `src/components/GroundTracksSvg.tsx`, `src/components/application/settings/plan-art-flame.tsx`.
+  - Brand marks and payment logos in `src/components/application/settings/settings-billing-parts.tsx` keep their brand colors.
+  - Persisted avatar color presets/default in `src/components/PersonalSettingsModal.tsx` and `src/App.tsx` (`avatarColor` values).
+  - BoardUI built-in source components under `src/components/base/**` (upstream source; edit only when updating that component).
+- Do not copy literal colors from these files into business UI. If a new exception is unavoidable, document the reason here before adding it.
+- Chart primitives use `var(--color-chart-*)`, `var(--color-accent-*)`, `var(--color-text-*)` and `var(--color-border-*)` tokens so they follow light/dark themes (migrated and verified 2026-12-18).
+
 ## Forms, Accounts & Member Onboarding
 
 - New member onboarding is a **single flow**: `MembersWorkbenchView` → “登记新成员” modal (`data-testid="register-member-modal"`) collects member profile fields plus login phone/email and calls `onRegisterMember(payload)`.

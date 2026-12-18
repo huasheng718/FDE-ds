@@ -1,38 +1,29 @@
 # Backend Development Guidelines
 
-> Best practices for backend development in this project.
-
----
-
-## Overview
-
-This directory contains guidelines for backend development. Fill in each file with your project's specific conventions.
-
----
+> Project-specific conventions, verified against the codebase on 2026-12-18.
 
 ## Guidelines Index
 
-| Guide | Description | Status |
-|-------|-------------|--------|
-| [Directory Structure](./directory-structure.md) | Module organization and file layout | To fill |
-| [Database Guidelines](./database-guidelines.md) | ORM patterns, queries, migrations | To fill |
-| [Error Handling](./error-handling.md) | Error types, handling strategies | To fill |
-| [Quality Guidelines](./quality-guidelines.md) | Code standards, forbidden patterns | To fill |
-| [Logging Guidelines](./logging-guidelines.md) | Structured logging, log levels | To fill |
+| Guide | Description |
+|-------|-------------|
+| [Directory Structure](./directory-structure.md) | Route handlers, server modules and scripts |
+| [Database Guidelines](./database-guidelines.md) | node:sqlite connection, schema, migrations, transactions and tests |
+| [Error Handling](./error-handling.md) | HTTP status mapping, auth/CSRF order, validation and AI errors |
+| [Quality Guidelines](./quality-guidelines.md) | Required checks, testing rules, quality ratchet and deployment baseline |
+| [Logging Guidelines](./logging-guidelines.md) | Current observability tables, client/script logs and redaction rules |
 
----
+## Pre-Development Checklist
 
-## How to Fill These Guidelines
+- Read `docs/constitution.md`. Complex work needs a trellis plan and execution plan before code changes.
+- For routes: authenticate + CSRF check first, validate request bodies, and return `NextResponse.json` errors with the established status mapping.
+- For database work: add schema/migrations in `src/server/database/schema.ts` and `getDb()`; tests use a temporary `SQLITE_DB_PATH` and reset the DB singleton.
+- Read the database, error-handling and logging guides relevant to the change.
 
-For each guideline file:
+## Quality Check
 
-1. Document your project's **actual conventions** (not ideals)
-2. Include **code examples** from your codebase
-3. List **forbidden patterns** and why
-4. Add **common mistakes** your team has made
-
-The goal is to help AI assistants and new team members understand how YOUR project works.
-
----
-
-**Language**: All documentation should be written in **English**.
+- `npm run check:runtime`
+- `npm run lint`
+- `npm test`
+- `npm run build`
+- `npm run quality:check`
+- `npm run test:e2e` after build

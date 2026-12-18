@@ -360,20 +360,20 @@ export const RealtimeChartsPanel = React.memo(function RealtimeChartsPanel({
               >
                 <defs>
                   <linearGradient id="cockpitVelocityFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#2563EB" stopOpacity={0.22} />
-                    <stop offset="95%" stopColor="#2563EB" stopOpacity={0.01} />
+                    <stop offset="5%" stopColor="var(--color-accent-600)" stopOpacity={0.22} />
+                    <stop offset="95%" stopColor="var(--color-accent-600)" stopOpacity={0.01} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border-button-default)" vertical={false} />
                 <XAxis
                   dataKey="tick"
-                  tick={{ fontSize: 10, fill: '#94a3b8' }}
+                  tick={{ fontSize: 10, fill: 'var(--color-text-tertiary)' }}
                   axisLine={false}
                   tickLine={false}
                 />
                 <YAxis
                   domain={[0, 'auto']}
-                  tick={{ fontSize: 10, fill: '#94a3b8' }}
+                  tick={{ fontSize: 10, fill: 'var(--color-text-tertiary)' }}
                   axisLine={false}
                   tickLine={false}
                 />
@@ -391,11 +391,11 @@ export const RealtimeChartsPanel = React.memo(function RealtimeChartsPanel({
                 <Area
                   type="monotone"
                   dataKey="val"
-                  stroke="#2563EB"
+                  stroke="var(--color-accent-600)"
                   strokeWidth={2}
                   fill="url(#cockpitVelocityFill)"
                   dot={false}
-                  activeDot={{ r: 3.5, fill: '#2563EB' }}
+                  activeDot={{ r: 3.5, fill: 'var(--color-accent-600)' }}
                 />
               </AreaChart>
             </ResponsiveContainer>

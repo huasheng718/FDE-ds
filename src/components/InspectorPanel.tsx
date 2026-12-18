@@ -344,7 +344,7 @@ export const InspectorPanel = React.memo(function InspectorPanel({
                   <span className="font-semibold text-text-primary">{slot.department}</span>
                   <span
                     className={`text-[11px] font-medium ${
-                      slot.coveredByMemberId ? 'text-state-success-text' : 'text-stone-500'
+                      slot.coveredByMemberId ? 'text-state-success-text' : 'text-text-secondary'
                     }`}
                   >
                     {slot.coveredByMemberId ? '兼管中' : '停工中'}
@@ -634,7 +634,7 @@ export const InspectorPanel = React.memo(function InspectorPanel({
       <aside className="bg-background-primary-default border border-border-button-default rounded-xl p-4 flex flex-col h-full">
         <div className="flex items-start justify-between gap-2 pb-3 border-b border-separator-border">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="shrink-0 bg-stone-100 rounded-lg p-1 border border-stone-200">
+            <div className="shrink-0 bg-background-secondary-default rounded-lg p-1 border border-border-button-default">
               <MoleCharacterSvg variant={member.moleVariant} status={status} size={44} />
             </div>
             <div className="min-w-0">
