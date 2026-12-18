@@ -8,8 +8,8 @@
 
 <!-- @@@auto:current-status -->
 - **Active File**: `journal-1.md`
-- **Total Sessions**: 29
-- **Last Active**: 2026-12-17
+- **Total Sessions**: 30
+- **Last Active**: 2026-12-18
 <!-- @@@/auto:current-status -->
 
 ---
@@ -19,7 +19,7 @@
 <!-- @@@auto:active-documents -->
 | File | Lines | Status |
 |------|-------|--------|
-| `journal-1.md` | ~1025 | Active |
+| `journal-1.md` | ~1058 | Active |
 <!-- @@@/auto:active-documents -->
 
 ---
@@ -29,6 +29,7 @@
 <!-- @@@auto:session-history -->
 | # | Date | Title | Commits | Branch |
 |---|------|-------|---------|--------|
+| 30 | 2026-12-18 | 需求登记原话 Markdown 优先与 AI 标题 | `c197c9f` | `main` |
 | 29 | 2026-12-17 | 接入 Motion 工作台动效 | `80d8161` | `main` |
 | 28 | 2026-12-17 | 修复会议直接录音权限提示 | `d330190` | `main` |
 | 27 | 2026-12-17 | 手机号展示脱敏处理 | `77a0e91` | `main` |

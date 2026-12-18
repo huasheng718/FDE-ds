@@ -1023,3 +1023,36 @@ M2-M7 核心交付完成：认证持久化、测试、GitHub同步与审计、Ge
 ### Status
 
 [OK] **Completed**
+
+
+## Session 30: 需求登记原话 Markdown 优先与 AI 标题
+
+**Date**: 2026-12-18
+**Task**: 需求登记原话 Markdown 优先与 AI 标题
+**Branch**: `main`
+
+### Summary
+
+原始需求登记改为 Markdown 主体编辑器与辅助信息侧栏，移除手工标题；提交时调用 AI 总结标题，失败回退完整第一句话。
+
+### Main Changes
+
+- 新增 AI 需求标题接口与客户端方法、第一句回退工具和测试
+- 需求登记弹窗改为会议同款 Markdown 编辑器结构与共享 fde-md-editor 样式
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `c197c9f` | (see git log) |
+
+### Testing
+
+- [OK] npm run lint 通过
+- [OK] npm test：34 文件 / 102 用例通过
+- [OK] npm run build 通过
+- [OK] 浏览器冒烟：AI 成功使用总结标题；AI 503 回退首句标题；无标题输入框
+
+### Status
+
+[OK] **Completed**
