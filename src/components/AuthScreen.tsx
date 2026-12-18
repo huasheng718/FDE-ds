@@ -1,22 +1,21 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowRight,
   CheckCircle2,
   Clock,
   Lock,
   Mail,
+  RefreshCw,
   ShieldCheck,
-  Smartphone,
   UserPlus,
 } from 'lucide-react';
 import { AuthUser, UserSettings } from '../types/fde';
-import { apiClient, DirectoryAccountItem } from '../utils/apiClient';
+import { apiClient } from '../utils/apiClient';
 import { Button } from '@/components/base/buttons/button';
 import { InputBase } from '@/components/base/input/input';
 import {
-  CHINA_MOBILE_HINT,
   isValidChinaMobile,
   maskChinaMobile,
   normalizeChinaMobile,
@@ -24,7 +23,6 @@ import {
 
 interface AuthScreenProps {
   needsBootstrap: boolean;
-  directory: DirectoryAccountItem[];
   onAuthenticated: (payload: {
     user: AuthUser;
     settings: UserSettings;
@@ -33,11 +31,45 @@ interface AuthScreenProps {
 
 type AuthTab = 'login' | 'register' | 'bootstrap';
 
-const INVALID_PHONE_MESSAGE = `请输入有效的手机号（${CHINA_MOBILE_HINT}）`;
+const INVALID_PHONE_MESSAGE = '请输入有效的 11 位手机号';
+
+function PhoneInput({
+  id,
+  value,
+  onChange,
+  testId,
+}: {
+  id: string;
+  value: string;
+  onChange: (value: string) => void;
+  testId: string;
+}) {
+  return (
+    <InputBase
+      id={id}
+      type="tel"
+      inputMode="numeric"
+      autoComplete="tel"
+      required
+      data-testid={testId}
+      value={value}
+      onChange={(e) => onChange(normalizeChinaMobile(e.target.value).slice(0, 11))}
+      leadingAddon={
+        <span
+          aria-hidden="true"
+          className="flex items-center self-stretch border-e border-separator-border pe-2 text-body-regular font-medium text-text-secondary select-none"
+        >
+          +86
+        </span>
+      }
+      placeholder="请输入手机号"
+      className="font-mono-tabular"
+    />
+  );
+}
 
 export function AuthScreen({
   needsBootstrap,
-  directory,
   onAuthenticated,
 }: AuthScreenProps) {
   const [activeTab, setActiveTab] = useState<AuthTab>(
@@ -47,10 +79,14 @@ export function AuthScreen({
   const [password, setPassword] = useState('');
   const [authError, setAuthError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [captcha, setCaptcha] = useState<{ id: string; image: string } | null>(null);
+  const [captchaCode, setCaptchaCode] = useState('');
+  const [captchaLoading, setCaptchaLoading] = useState(false);
+  const [captchaLoadFailed, setCaptchaLoadFailed] = useState(false);
 
-  const [bootName, setBootName] = useState(directory[0]?.name ?? '楚客');
+  const [bootName, setBootName] = useState('');
   const [bootPhone, setBootPhone] = useState('');
-  const [bootEmail, setBootEmail] = useState(directory[0]?.email ?? '');
+  const [bootEmail, setBootEmail] = useState('');
   const [bootPassword, setBootPassword] = useState('');
   const [bootConfirm, setBootConfirm] = useState('');
 
@@ -65,6 +101,26 @@ export function AuthScreen({
     phone: string;
     message?: string;
   } | null>(null);
+
+  const loadCaptcha = async () => {
+    setCaptchaLoading(true);
+    setCaptchaLoadFailed(false);
+    try {
+      const next = await apiClient.getLoginCaptcha();
+      setCaptcha({ id: next.id, image: next.image });
+      setCaptchaCode('');
+    } catch {
+      setCaptcha(null);
+      setCaptchaLoadFailed(true);
+    } finally {
+      setCaptchaLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab !== 'login') return;
+    void loadCaptcha();
+  }, [activeTab]);
 
   const handleBootstrapSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -110,15 +166,32 @@ export function AuthScreen({
       setAuthError(INVALID_PHONE_MESSAGE);
       return;
     }
+    if (!captcha) {
+      setAuthError(
+        captchaLoadFailed
+          ? '图形验证码加载失败，请点击图片刷新后重试'
+          : '图形验证码加载中，请稍候',
+      );
+      return;
+    }
+    const code = captchaCode.trim();
+    if (!code) {
+      setAuthError('请输入图形验证码');
+      return;
+    }
     setSubmitting(true);
     try {
       const res = await apiClient.login({
         phone: normalizedPhone,
         password,
+        captchaId: captcha.id,
+        captchaCode: code,
       });
       onAuthenticated({ user: res.user, settings: res.settings });
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : '登录失败');
+      setCaptchaCode('');
+      void loadCaptcha();
     } finally {
       setSubmitting(false);
     }
@@ -177,44 +250,20 @@ export function AuthScreen({
       data-testid="auth-screen"
       data-auth-tab={activeTab}
     >
-      <div className="w-full max-w-4xl bg-background-primary-default border border-border-button-default rounded-3xl overflow-hidden grid grid-cols-1 lg:grid-cols-12">
-        {/* Left: Workspace Directory */}
-        <div className="lg:col-span-5 bg-accent-950 text-text-white p-7 flex flex-col justify-between gap-6">
-          <div>
-            <h1 className="text-xl font-bold tracking-tight">FDE 工作台</h1>
-            <p className="mt-1.5 text-[11px] text-text-tertiary">
+      <div className="w-full max-w-lg bg-background-primary-default border border-border-button-default rounded-3xl overflow-hidden shadow-xl">
+        <div className="p-6 sm:p-8 space-y-6">
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-accent-600 text-text-white">
+                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <h1 className="text-xl font-bold tracking-tight text-text-primary">FDE 工作台</h1>
+            </div>
+            <p className="text-[11px] text-text-tertiary">
               使用手机号登录，手机号即账号主标识
             </p>
           </div>
 
-          <div className="space-y-2.5" role="group" aria-label="团队成员目录">
-            <div className="text-xs font-medium text-text-tertiary">团队账号目录</div>
-            {directory.map((acc, index) => (
-              <div
-                key={`${acc.name}-${acc.role}-${index}`}
-                data-testid={`directory-${acc.role}`}
-                title={acc.phone ? '手机号已脱敏，请手动输入登录手机号' : '该账号尚未登记手机号'}
-                className="w-full text-left p-3 bg-accent-900/70 border border-accent-800/80 rounded-xl space-y-1"
-              >
-                <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="font-semibold text-text-white">{acc.name}</span>
-                  <span className="text-[11px] font-mono-tabular text-accent-300">
-                    {acc.roleLabel.split('/')[0].trim()}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between gap-2 text-[11px] text-text-tertiary">
-                  <span className="truncate font-mono-tabular">
-                    {acc.phone ? maskChinaMobile(acc.phone) : '未登记手机号'}
-                  </span>
-                  <span className="shrink-0">{acc.department}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Right: Authentication Form */}
-        <div className="lg:col-span-7 p-6 sm:p-10 flex flex-col justify-center space-y-6">
           <div
             className="flex items-center gap-1 p-1 bg-background-tertiary-default rounded-xl w-fit"
             role="tablist"
@@ -285,25 +334,19 @@ export function AuthScreen({
                     aria-label="管理员姓名"
                     value={bootName}
                     onChange={(e) => setBootName(e.target.value)}
+                    placeholder="请输入管理员姓名"
                   />
                 </div>
                 <div>
                   <label htmlFor="boot-phone" className="block font-medium text-text-secondary mb-1">
                     管理员手机号 <span className="text-text-error-primary">*</span>
                   </label>
-                  <InputBase
+                  <PhoneInput
                     id="boot-phone"
-                    type="tel"
-                    inputMode="tel"
-                    autoComplete="tel"
-                    required
-                    leadingIcon={Smartphone}
-                    data-testid="auth-bootstrap-phone"
+                    testId="auth-bootstrap-phone"
                     value={bootPhone}
-                    onChange={(e) => setBootPhone(e.target.value)}
-                    placeholder="13800138000 或 +86 13800138000"
+                    onChange={setBootPhone}
                   />
-                  <p className="mt-1 text-[11px] text-text-tertiary">{CHINA_MOBILE_HINT}</p>
                 </div>
               </div>
 
@@ -379,19 +422,12 @@ export function AuthScreen({
                 <label htmlFor="auth-phone" className="block font-medium text-text-secondary mb-1">
                   手机号
                 </label>
-                <InputBase
+                <PhoneInput
                   id="auth-phone"
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="tel"
-                  required
-                  leadingIcon={Smartphone}
-                  data-testid="auth-login-phone"
+                  testId="auth-login-phone"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="13800138000 或 +86 13800138000"
+                  onChange={setPhone}
                 />
-                <p className="mt-1 text-[11px] text-text-tertiary">{CHINA_MOBILE_HINT}</p>
               </div>
 
               <div>
@@ -409,6 +445,59 @@ export function AuthScreen({
                 />
               </div>
 
+              <div>
+                <label htmlFor="auth-captcha" className="block font-medium text-text-secondary mb-1">
+                  图形验证码
+                </label>
+                <div className="flex items-center gap-2">
+                  <InputBase
+                    id="auth-captcha"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    required
+                    data-testid="auth-captcha-input"
+                    value={captchaCode}
+                    onChange={(e) =>
+                      setCaptchaCode(e.target.value.replace(/\D/g, '').slice(0, 4))
+                    }
+                    placeholder="请输入验证码"
+                    className="font-mono-tabular tracking-[0.3em]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => void loadCaptcha()}
+                    disabled={captchaLoading}
+                    aria-label="刷新图形验证码"
+                    title="点击刷新验证码"
+                    data-testid="auth-captcha-refresh"
+                    className="relative flex h-9 w-[120px] shrink-0 items-center justify-center overflow-hidden rounded-2lg border border-border-button-default bg-background-secondary-default hover:border-border-button-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring cursor-pointer disabled:cursor-not-allowed disabled:opacity-70"
+                  >
+                    {captcha?.image ? (
+                      <img
+                        src={captcha.image}
+                        alt=""
+                        draggable={false}
+                        data-testid="auth-captcha-image"
+                        className="h-9 w-[120px] object-cover select-none"
+                      />
+                    ) : (
+                      <span className="flex items-center gap-1 text-[11px] text-text-tertiary">
+                        {captchaLoading ? (
+                          <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                        ) : null}
+                        {captchaLoading ? '加载中' : '点击重试'}
+                      </span>
+                    )}
+                    {captchaLoading && captcha?.image ? (
+                      <span className="absolute inset-0 flex items-center justify-center bg-background-primary-default/70">
+                        <RefreshCw className="w-3.5 h-3.5 animate-spin text-text-secondary" />
+                      </span>
+                    ) : null}
+                  </button>
+                </div>
+              </div>
+
               {authError && (
                 <div role="alert" className="text-text-error-primary text-[11px]">
                   {authError}
@@ -417,7 +506,7 @@ export function AuthScreen({
 
               <Button
                 type="submit"
-                disabled={submitting}
+                disabled={submitting || captchaLoading}
                 data-testid="auth-login-submit"
                 trailingIcon={ArrowRight}
                 className="w-full justify-center"
@@ -500,19 +589,12 @@ export function AuthScreen({
                   <label htmlFor="reg-phone" className="block font-medium text-text-secondary mb-1">
                     手机号 <span className="text-text-error-primary">*</span>
                   </label>
-                  <InputBase
+                  <PhoneInput
                     id="reg-phone"
-                    type="tel"
-                    inputMode="tel"
-                    autoComplete="tel"
-                    required
-                    leadingIcon={Smartphone}
-                    data-testid="auth-register-phone"
+                    testId="auth-register-phone"
                     value={regPhone}
-                    onChange={(e) => setRegPhone(e.target.value)}
-                    placeholder="13800138000 或 +86 13800138000"
+                    onChange={setRegPhone}
                   />
-                  <p className="mt-1 text-[11px] text-text-tertiary">{CHINA_MOBILE_HINT}</p>
                 </div>
               </div>
 

@@ -12,6 +12,7 @@ import {
   recordLoginFailure,
 } from '@/server/loginRateLimit';
 import { normalizeChinaMobile } from '@/utils/phone';
+import { verifyCaptchaChallenge } from '@/server/captcha';
 
 export const dynamic = 'force-dynamic';
 
@@ -40,9 +41,16 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const body = (await req.json()) as { phone?: string; password?: string };
+    const body = (await req.json()) as {
+      phone?: string;
+      password?: string;
+      captchaId?: string;
+      captchaCode?: string;
+    };
     const phone = typeof body.phone === 'string' ? body.phone : '';
     const password = typeof body.password === 'string' ? body.password : '';
+    const captchaId = typeof body.captchaId === 'string' ? body.captchaId : '';
+    const captchaCode = typeof body.captchaCode === 'string' ? body.captchaCode : '';
     const ip = clientIp(req);
     const ratePhone = normalizeChinaMobile(phone) || phone.trim().slice(0, 32) || 'unknown';
 
@@ -54,6 +62,13 @@ export async function POST(req: NextRequest) {
       );
       res.headers.set('Retry-After', String(limited.retryAfterSeconds));
       return res;
+    }
+
+    if (!verifyCaptchaChallenge(captchaId, captchaCode)) {
+      return NextResponse.json(
+        { error: '图形验证码错误或已过期，请刷新重试', code: 'CAPTCHA_INVALID' },
+        { status: 400 },
+      );
     }
 
     const result = authenticateUser({

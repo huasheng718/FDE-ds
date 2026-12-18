@@ -84,7 +84,7 @@ import type {
 import type { NewIssuePayload } from './components/IssueWorkbenchView';
 import type { RegisterMemberPayload } from './components/MembersWorkbenchView';
 import type { SaveProfilePatch } from './components/PersonalSettingsModal';
-import { apiClient, DirectoryAccountItem } from './utils/apiClient';
+import { apiClient } from './utils/apiClient';
 import type { WorkspaceCollections } from './server/db';
 import { useWorkspacePersistence } from './app/hooks/useWorkspacePersistence';
 import { createIssueHandlers } from './app/handlers/issues';
@@ -187,7 +187,6 @@ const PerformanceWorkbenchView = lazy(() =>
 export default function App() {
   const [authLoading, setAuthLoading] = useState(true);
   const [needsBootstrap, setNeedsBootstrap] = useState(false);
-  const [authDirectory, setAuthDirectory] = useState<DirectoryAccountItem[]>([]);
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
   const [userSettings, setUserSettings] = useState<UserSettings>(DEFAULT_USER_SETTINGS);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
@@ -476,7 +475,6 @@ export default function App() {
         const sess = await apiClient.getSession();
         if (!active) return;
         setNeedsBootstrap(sess.needsBootstrap);
-        setAuthDirectory(sess.directory ?? []);
         if (sess.authenticated) {
           await hydrateAuthenticatedSession();
         }
@@ -2217,7 +2215,6 @@ export default function App() {
     try {
       const sess = await apiClient.getSession();
       setNeedsBootstrap(sess.needsBootstrap);
-      setAuthDirectory(sess.directory ?? []);
     } catch {
       // Ignore refresh failure on logout
     }
@@ -2455,7 +2452,6 @@ export default function App() {
       <Suspense fallback={<div className="min-h-screen bg-[#F4F6F9] p-8 text-xs text-text-tertiary">正在加载登录页...</div>}>
         <AuthScreen
           needsBootstrap={needsBootstrap}
-          directory={authDirectory}
           onAuthenticated={handleAuthenticated}
         />
       </Suspense>

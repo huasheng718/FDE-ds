@@ -1,0 +1,6 @@
+- `src/server/captcha.ts`: generate 4-digit code, render 5×7 bitmap digits with noise/slant into PNG via zlib+CRC32, store sha256(`${id}:${answer}`) in new `captcha_challenges` table, delete expired on issue, consume on verify with timingSafeEqual.
+- `GET /api/auth/captcha` returns `{id, image, expiresInSeconds}` with `Cache-Control: no-store`.
+- `POST /api/auth/login` validates rate limit → captcha → credentials; invalid captcha 400 `CAPTCHA_INVALID`.
+- `AuthScreen`: single centered `max-w-lg` card, no directory prop; `PhoneInput` uses InputBase `leadingAddon` +86 and strips/slices normalized digits; load captcha via `apiClient.getLoginCaptcha`; refresh on tab login and failed login.
+- Remove directory state/type/API/query code; add `captcha_challenges` schema.
+- Tests: captcha unit/route, login captcha enforcement + updated login test helper, session no-directory assertion; remove obsolete directory test.

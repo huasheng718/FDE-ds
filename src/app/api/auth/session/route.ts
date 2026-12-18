@@ -3,7 +3,6 @@ import {
   getAuthFromRequest,
   getUserSettings,
   isBootstrapNeeded,
-  listDirectoryEmails,
 } from '@/server/auth';
 
 export const dynamic = 'force-dynamic';
@@ -16,7 +15,6 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       authenticated: false,
       needsBootstrap,
-      directory: listDirectoryEmails(),
     });
   }
 

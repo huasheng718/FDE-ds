@@ -9,6 +9,7 @@
 - 领域表：`projects`、`members`、`ai_agents`、`tasks`、`daily_reports`、`requirements`、`issues`、`work_goals`、`okr_nodes`、`performance_records`、`member_dossiers`、`notifications` 等
 - `issue_sync_events`：Issue 与 GitHub 同步审计事件
 - `ai_usage`：AI 调用与耗时记录
+- `captcha_challenges`：一次性图形验证码哈希与过期时间（使用后立即删除）
 
 ## 迁移
 

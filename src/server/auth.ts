@@ -5,7 +5,7 @@ import type { NextRequest, NextResponse } from 'next/server';
 import { getDb } from './db';
 import { DEFAULT_USER_SETTINGS } from '../config/workspaceConfig';
 import { getUserSettings } from './userSettings';
-export { getUserSettings, saveUserSettings, rotateUserMcpToken, listDirectoryEmails } from './userSettings';
+export { getUserSettings, saveUserSettings, rotateUserMcpToken } from './userSettings';
 import type { AccountStatus, AdminAccountItem, AuthUser, UserRole, UserSettings } from '../types/fde';
 import { isValidChinaMobile, normalizeChinaMobile } from '../utils/phone';
 

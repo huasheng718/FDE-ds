@@ -17,21 +17,17 @@ export function getAuthToken(): string | null {
   return inMemoryAuthToken;
 }
 
-export interface DirectoryAccountItem {
-  name: string;
-  phone?: string;
-  email?: string;
-  role: UserRole;
-  roleLabel: string;
-  department: string;
-}
-
 export interface SessionResponse {
   authenticated: boolean;
   needsBootstrap: boolean;
-  directory?: DirectoryAccountItem[];
   user?: AuthUser;
   settings?: UserSettings;
+}
+
+export interface LoginCaptcha {
+  id: string;
+  image: string;
+  expiresInSeconds: number;
 }
 
 export interface ActiveSessionRecord {
@@ -105,9 +101,15 @@ export const apiClient = {
     return res;
   },
 
+  getLoginCaptcha(): Promise<LoginCaptcha> {
+    return apiFetch<LoginCaptcha>('/api/auth/captcha');
+  },
+
   async login(payload: {
     phone: string;
     password: string;
+    captchaId: string;
+    captchaCode: string;
   }): Promise<{ user: AuthUser; settings: UserSettings; token: string }> {
     const res = await apiFetch<{ user: AuthUser; settings: UserSettings; token: string }>(
       '/api/auth/login',

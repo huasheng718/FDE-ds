@@ -10,6 +10,7 @@ import { GET as accountsGet, POST as accountsPost } from '../src/app/api/auth/ac
 import { PATCH as accountPatch } from '../src/app/api/auth/accounts/[id]/route';
 import { GET as sessionGet } from '../src/app/api/auth/session/route';
 import { resetLoginRateLimits } from '../src/server/loginRateLimit';
+import { issueCaptchaChallenge } from '../src/server/captcha';
 
 const globalForSqlite = globalThis as typeof globalThis & { __fdeSqliteDb?: unknown };
 
@@ -42,6 +43,17 @@ function patchJson(url: string, body: unknown, headers: Record<string, string> =
     headers: { 'content-type': 'application/json', ...headers },
     body: JSON.stringify(body),
   });
+}
+
+function loginWithCaptcha(body: Record<string, unknown>, headers: Record<string, string> = {}) {
+  const challenge = issueCaptchaChallenge('2468');
+  return loginPost(
+    postJson(
+      'http://localhost/api/auth/login',
+      { ...body, captchaId: challenge.id, captchaCode: '2468' },
+      headers,
+    ),
+  );
 }
 
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
@@ -90,12 +102,10 @@ describe('phone auth API routes', () => {
     expect(pending.user.phone).toBe('13800138000');
 
     // 3. pending 账号不能登录
-    const pendingLogin = await loginPost(
-      postJson('http://localhost/api/auth/login', {
-        phone: '+86 13800138000',
-        password: 'secret1',
-      }),
-    );
+    const pendingLogin = await loginWithCaptcha({
+      phone: '+86 13800138000',
+      password: 'secret1',
+    });
     expect(pendingLogin.status).toBe(401);
     expect((await pendingLogin.json()) as { code: string }).toMatchObject({
       code: 'PENDING_APPROVAL',
@@ -158,20 +168,16 @@ describe('phone auth API routes', () => {
     // 7. 旧手机号失效，新手机号仍为 pending
     expect(
       (
-        await loginPost(
-          postJson('http://localhost/api/auth/login', {
-            phone: '13800138000',
-            password: 'secret1',
-          }),
-        )
+        await loginWithCaptcha({
+          phone: '13800138000',
+          password: 'secret1',
+        })
       ).status,
     ).toBe(401);
-    const stillPending = await loginPost(
-      postJson('http://localhost/api/auth/login', {
-        phone: '13700137000',
-        password: 'secret1',
-      }),
-    );
+    const stillPending = await loginWithCaptcha({
+      phone: '13700137000',
+      password: 'secret1',
+    });
     expect(stillPending.status).toBe(401);
     expect((await stillPending.json()) as { code: string }).toMatchObject({
       code: 'PENDING_APPROVAL',
@@ -183,12 +189,10 @@ describe('phone auth API routes', () => {
       ctx(pending.user.id) as never,
     );
     expect(approveRes.status).toBe(200);
-    const loginRes = await loginPost(
-      postJson('http://localhost/api/auth/login', {
-        phone: '13700137000',
-        password: 'secret1',
-      }),
-    );
+    const loginRes = await loginWithCaptcha({
+      phone: '13700137000',
+      password: 'secret1',
+    });
     expect(loginRes.status).toBe(200);
     const login = (await loginRes.json()) as { token: string };
     expect(login.token).toBeTruthy();
@@ -207,12 +211,10 @@ describe('phone auth API routes', () => {
     expect((await sessionRes.json()) as { authenticated: boolean }).toMatchObject({
       authenticated: false,
     });
-    const disabledLogin = await loginPost(
-      postJson('http://localhost/api/auth/login', {
-        phone: '13700137000',
-        password: 'secret1',
-      }),
-    );
+    const disabledLogin = await loginWithCaptcha({
+      phone: '13700137000',
+      password: 'secret1',
+    });
     expect(disabledLogin.status).toBe(401);
     expect((await disabledLogin.json()) as { code: string }).toMatchObject({
       code: 'ACCOUNT_DISABLED',
@@ -228,35 +230,82 @@ describe('phone auth API routes', () => {
     );
     const headers = { 'x-forwarded-for': '203.0.113.10' };
     for (let attempt = 0; attempt < 5; attempt += 1) {
-      const response = await loginPost(
-        postJson(
-          'http://localhost/api/auth/login',
-          { phone: '13000130000', password: 'wrong-password' },
-          headers,
-        ),
+      const response = await loginWithCaptcha(
+        { phone: '13000130000', password: 'wrong-password' },
+        headers,
       );
       expect(response.status).toBe(401);
     }
-    const blocked = await loginPost(
-      postJson(
-        'http://localhost/api/auth/login',
-        { phone: '13000130000', password: 'admin123' },
-        headers,
-      ),
+    const blocked = await loginWithCaptcha(
+      { phone: '13000130000', password: 'admin123' },
+      headers,
     );
     expect(blocked.status).toBe(429);
     expect(Number(blocked.headers.get('retry-after'))).toBeGreaterThan(0);
     expect(await blocked.json()).toMatchObject({
       error: '登录尝试过于频繁，请稍后再试',
     });
-    const otherIp = await loginPost(
-      postJson(
-        'http://localhost/api/auth/login',
-        { phone: '13000130000', password: 'admin123' },
-        { 'x-forwarded-for': '203.0.113.11' },
-      ),
+    const otherIp = await loginWithCaptcha(
+      { phone: '13000130000', password: 'admin123' },
+      { 'x-forwarded-for': '203.0.113.11' },
     );
     expect(otherIp.status).toBe(200);
+  });
+
+  it('requires a valid one-time image captcha for login', async () => {
+    await bootstrapPost(
+      postJson('http://localhost/api/auth/bootstrap', {
+        phone: '13000130000',
+        password: 'admin123',
+      }),
+    );
+    const missing = await loginPost(
+      postJson('http://localhost/api/auth/login', {
+        phone: '13000130000',
+        password: 'admin123',
+      }),
+    );
+    expect(missing.status).toBe(400);
+    expect(await missing.json()).toMatchObject({ code: 'CAPTCHA_INVALID' });
+
+    const challenge = issueCaptchaChallenge('1357');
+    const wrong = await loginPost(
+      postJson('http://localhost/api/auth/login', {
+        phone: '13000130000',
+        password: 'admin123',
+        captchaId: challenge.id,
+        captchaCode: '0000',
+      }),
+    );
+    expect(wrong.status).toBe(400);
+    const replay = await loginPost(
+      postJson('http://localhost/api/auth/login', {
+        phone: '13000130000',
+        password: 'admin123',
+        captchaId: challenge.id,
+        captchaCode: '1357',
+      }),
+    );
+    expect(replay.status).toBe(400);
+
+    const fresh = issueCaptchaChallenge('1357');
+    const good = await loginPost(
+      postJson('http://localhost/api/auth/login', {
+        phone: '13000130000',
+        password: 'admin123',
+        captchaId: fresh.id,
+        captchaCode: '1357',
+      }),
+    );
+    expect(good.status).toBe(200);
+  });
+
+  it('does not expose a team directory before login', async () => {
+    const response = await sessionGet(new NextRequest('http://localhost/api/auth/session'));
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as Record<string, unknown>;
+    expect(body).toMatchObject({ authenticated: false });
+    expect(body).not.toHaveProperty('directory');
   });
 
   it('returns clear validation errors for phone-only credentials', async () => {

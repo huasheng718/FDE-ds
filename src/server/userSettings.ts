@@ -1,8 +1,7 @@
 import crypto from 'node:crypto';
 import { getDb } from './db';
 import { DEFAULT_USER_SETTINGS } from '../config/workspaceConfig';
-import type { UserRole, UserSettings } from '../types/fde';
-import { maskChinaMobile } from '../utils/phone';
+import type { UserSettings } from '../types/fde';
 
 export function getUserSettings(userId: string): UserSettings {
   const db = getDb();
@@ -53,40 +52,3 @@ export function rotateUserMcpToken(userId: string): UserSettings {
   };
   return saveUserSettings(userId, next);
 }
-
-
-export interface DirectoryAccount {
-  name: string;
-  phone?: string;
-  email?: string;
-  role: UserRole;
-  roleLabel: string;
-  department: string;
-}
-
-export function listDirectoryAccounts(): DirectoryAccount[] {
-  const db = getDb();
-  const rows = db
-    .prepare(
-      "SELECT name, phone, email, role, role_label, department FROM users WHERE COALESCE(status, 'active') = 'active' ORDER BY created_at ASC",
-    )
-    .all() as Array<{
-    name: string;
-    phone: string | null;
-    email: string | null;
-    role: string;
-    role_label: string;
-    department: string;
-  }>;
-  return rows.map((r) => ({
-    name: r.name,
-    phone: r.phone ? maskChinaMobile(r.phone) : undefined,
-    email: r.email ?? undefined,
-    role: r.role as UserRole,
-    roleLabel: r.role_label,
-    department: r.department,
-  }));
-}
-
-/** 旧导出名保留为别名；目录现在以手机号为主标识 */
-export const listDirectoryEmails = listDirectoryAccounts;
