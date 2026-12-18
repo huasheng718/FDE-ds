@@ -300,7 +300,7 @@
 }
 
 /* Meeting markdown editor: align third-party editor chrome with semantic tokens */
-.meeting-md-editor {
+.fde-md-editor {
   --color-fg-default: var(--color-text-primary);
   --color-fg-muted: var(--color-text-tertiary);
   --color-canvas-default: var(--color-background-primary-default);
@@ -309,7 +309,7 @@
   --color-border-muted: var(--color-separator-border);
 }
 
-.meeting-md-editor .w-md-editor {
+.fde-md-editor .w-md-editor {
   --md-editor-box-shadow-color: var(--color-separator-border);
   --md-editor-background-color: var(--color-background-primary-default);
   --md-editor-font-family: var(--font-mono);
@@ -321,32 +321,32 @@
   overflow: hidden;
 }
 
-.meeting-md-editor .w-md-editor:focus-within {
+.fde-md-editor .w-md-editor:focus-within {
   border-color: var(--color-accent-600);
 }
 
-.meeting-md-editor .w-md-editor-toolbar {
+.fde-md-editor .w-md-editor-toolbar {
   background-color: var(--color-background-secondary-default);
   border-bottom: 1px solid var(--color-separator-border);
 }
 
-.meeting-md-editor .w-md-editor-toolbar li > button {
+.fde-md-editor .w-md-editor-toolbar li > button {
   color: var(--color-text-secondary);
   border-radius: 4px;
 }
 
-.meeting-md-editor .w-md-editor-toolbar li > button:hover {
+.fde-md-editor .w-md-editor-toolbar li > button:hover {
   background-color: var(--color-background-tertiary-default);
   color: var(--color-text-primary);
 }
 
-.meeting-md-editor .w-md-editor-toolbar-divider {
+.fde-md-editor .w-md-editor-toolbar-divider {
   background-color: var(--color-separator-border);
 }
 
-.meeting-md-editor .w-md-editor-text,
-.meeting-md-editor .w-md-editor-text-pre,
-.meeting-md-editor .w-md-editor-text-input {
+.fde-md-editor .w-md-editor-text,
+.fde-md-editor .w-md-editor-text-pre,
+.fde-md-editor .w-md-editor-text-input {
   font-family: var(--font-mono) !important;
   font-size: 12px !important;
   line-height: 1.6 !important;

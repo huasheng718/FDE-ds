@@ -12,6 +12,7 @@ import {
   Target,
   Trash2,
   X,
+  Loader2,
 } from 'lucide-react';
 import { InputBase } from '@/components/base/input/input';
 import {
@@ -46,6 +47,11 @@ import {
   TASK_STATUS_META,
   TASK_TYPE_META,
 } from '../config/enums';
+import MDEditor from '@uiw/react-md-editor';
+import '@uiw/react-md-editor/markdown-editor.css';
+import '@uiw/react-markdown-preview/markdown.css';
+import { apiClient } from '../utils/apiClient';
+import { deriveRequirementFallbackTitle } from '../utils/requirementTitle';
 import { ConvertRequirementToTasksModal } from './ConvertRequirementToTasksModal';
 import { addLocalDays, formatLocalDate, formatLocalMonthDay } from '../utils/date';
 import { MoleCharacterSvg } from './MoleCharacterSvg';
@@ -141,8 +147,9 @@ export function RequirementsWorkbenchView({
 
   // Add Requirement Modal State
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [formTitle, setFormTitle] = useState('');
   const [formRawDesc, setFormRawDesc] = useState('');
+  const [reqSubmitting, setReqSubmitting] = useState(false);
+  const [reqError, setReqError] = useState<string | null>(null);
   const [formReqDept, setFormReqDept] = useState('');
   const [formReqName, setFormReqName] = useState('');
   const [formChannel, setFormChannel] = useState<RequirementSourceChannel>('业务 BP 访谈');
@@ -284,8 +291,8 @@ export function RequirementsWorkbenchView({
   }, [goals, existingGoalSearch]);
 
   const resetAddForm = () => {
-    setFormTitle('');
     setFormRawDesc('');
+    setReqError(null);
     setFormReqDept('');
     setFormReqName('');
     setFormChannel('业务 BP 访谈');
@@ -329,28 +336,49 @@ export function RequirementsWorkbenchView({
     setAppendKrTitle(`[${req.code}] ${req.title}`);
   };
 
-  const handleSubmitAddRequirement = (e: React.FormEvent) => {
+  const handleSubmitAddRequirement = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formTitle.trim()) return;
-    const created = onAddRequirement({
-      title: formTitle.trim(),
-      rawDescription: formRawDesc.trim() || formTitle.trim(),
-      requesterDept: formReqDept.trim() || '业务部门',
-      requesterName: formReqName.trim() || '业务方',
-      sourceChannel: formChannel,
-      ownerMemberId: formOwnerId,
-      projectId: formProjectId || undefined,
-      priority: formPriority,
-      receivedDate: formReceivedDate || formatLocalDate(),
-      expectedDueDate: formExpectedDue.trim() || undefined,
-      notes: formNotes.trim() || undefined,
-    });
-    setIsAddModalOpen(false);
-    resetAddForm();
-    if (planImmediately) {
-      openPlanModalForReq(created);
-    } else {
-      setDetailReqId(created.id);
+    if (reqSubmitting) return;
+    const rawDescription = formRawDesc.trim();
+    if (!rawDescription) {
+      setReqError('请填写原始需求原话或业务上下文。');
+      return;
+    }
+    setReqSubmitting(true);
+    setReqError(null);
+    const shouldPlanImmediately = planImmediately;
+    try {
+      let title = '';
+      try {
+        const result = await apiClient.summarizeRequirementTitle(rawDescription);
+        title = result.title?.trim() ?? '';
+      } catch {
+        title = '';
+      }
+      const created = onAddRequirement({
+        title: title || deriveRequirementFallbackTitle(rawDescription),
+        rawDescription,
+        requesterDept: formReqDept.trim() || '业务部门',
+        requesterName: formReqName.trim() || '业务方',
+        sourceChannel: formChannel,
+        ownerMemberId: formOwnerId,
+        projectId: formProjectId || undefined,
+        priority: formPriority,
+        receivedDate: formReceivedDate || formatLocalDate(),
+        expectedDueDate: formExpectedDue.trim() || undefined,
+        notes: formNotes.trim() || undefined,
+      });
+      setIsAddModalOpen(false);
+      resetAddForm();
+      if (shouldPlanImmediately) {
+        openPlanModalForReq(created);
+      } else {
+        setDetailReqId(created.id);
+      }
+    } catch (error) {
+      setReqError(error instanceof Error ? error.message : '登记需求失败，请稍后重试');
+    } finally {
+      setReqSubmitting(false);
     }
   };
 
@@ -1134,16 +1162,25 @@ export function RequirementsWorkbenchView({
           aria-modal="true"
           aria-labelledby="add-req-modal-title"
         >
-          <div className="bg-background-primary-default border border-border-button-default rounded-xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-xl">
-            <div className="px-5 py-4 border-b border-border-button-default flex items-center justify-between gap-3">
-              <h3 id="add-req-modal-title" className="text-base font-semibold text-text-primary">
-                登记原始需求
-              </h3>
+          <div className="bg-background-primary-default border border-border-button-default rounded-xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden shadow-xl">
+            <div className="px-5 py-4 border-b border-border-button-default flex items-center justify-between gap-3 shrink-0">
+              <div className="min-w-0">
+                <h3 id="add-req-modal-title" className="text-base font-semibold text-text-primary">
+                  登记原始需求
+                </h3>
+                <p className="mt-0.5 text-xs text-text-tertiary">
+                  以原始需求原话 / 业务上下文为主体；标题由 AI 在提交时总结，AI 不可用时取完整的第一句话
+                </p>
+              </div>
               <button
                 type="button"
-                onClick={() => setIsAddModalOpen(false)}
+                onClick={() => {
+                  setReqError(null);
+                  setIsAddModalOpen(false);
+                }}
+                disabled={reqSubmitting}
                 aria-label="关闭登记弹窗"
-                className="p-1.5 text-text-tertiary hover:text-text-secondary rounded cursor-pointer"
+                className="p-1.5 text-text-tertiary hover:text-text-secondary rounded cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1151,189 +1188,211 @@ export function RequirementsWorkbenchView({
 
             <form
               onSubmit={handleSubmitAddRequirement}
-              className="p-5 space-y-4 overflow-y-auto flex-1 text-xs"
+              aria-busy={reqSubmitting}
+              className="flex-1 min-h-0 flex flex-col overflow-hidden"
             >
-              <div>
-                <label className="block font-medium text-text-secondary mb-1">
-                  需求标题 <span className="text-text-error-primary">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={formTitle}
-                  onChange={(e) => setFormTitle(e.target.value)}
-                  placeholder="例如：财务支持部申请“峰哥”开通权限隔离空间"
-                  className="w-full px-3 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
-                />
-              </div>
-
-              <div>
-                <label className="block font-medium text-text-secondary mb-1">
-                  原始需求原话 / 业务上下文
-                </label>
-                <textarea
-                  rows={3}
-                  value={formRawDesc}
-                  onChange={(e) => setFormRawDesc(e.target.value)}
-                  placeholder="直接粘贴群聊截图原话、访谈纪要或痛点场景描述..."
-                  className="w-full px-3 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="block font-medium text-text-secondary mb-1">提出部门</label>
-                  <input
-                    type="text"
-                    value={formReqDept}
-                    onChange={(e) => setFormReqDept(e.target.value)}
-                    placeholder="如：海外拓展部"
-                    className="w-full px-3 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
-                  />
-                </div>
-                <div>
-                  <label className="block font-medium text-text-secondary mb-1">提出人</label>
-                  <input
-                    type="text"
-                    value={formReqName}
-                    onChange={(e) => setFormReqName(e.target.value)}
-                    placeholder="如：陈总 / 王经理"
-                    className="w-full px-3 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
-                  />
-                </div>
-                <div>
-                  <label className="block font-medium text-text-secondary mb-1">来源渠道</label>
-                  <select
-                    value={formChannel}
-                    onChange={(e) =>
-                      setFormChannel(e.target.value as RequirementSourceChannel)
-                    }
-                    className="w-full px-3 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600 cursor-pointer"
-                  >
-                    {REQ_SOURCE_CHANNELS.map((ch) => (
-                      <option key={ch} value={ch}>
-                        {ch}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="block font-medium text-text-secondary mb-1">
-                    登记 / 承接成员
-                  </label>
-                  <select
-                    value={formOwnerId}
-                    onChange={(e) => setFormOwnerId(e.target.value)}
-                    className="w-full px-3 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600 cursor-pointer"
-                  >
-                    {members.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.name} · {m.role}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-medium text-text-secondary mb-1">
-                    关联矿区项目
-                  </label>
-                  <select
-                    value={formProjectId}
-                    onChange={(e) => setFormProjectId(e.target.value)}
-                    className="w-full px-3 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600 cursor-pointer"
-                  >
-                    <option value="">暂未归属项目</option>
-                    {projects.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.code} · {p.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-medium text-text-secondary mb-1">优先级</label>
-                  <select
-                    value={formPriority}
-                    onChange={(e) => setFormPriority(e.target.value as TaskPriority)}
-                    className="w-full px-3 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600 cursor-pointer"
-                  >
-                    <option value="高">高</option>
-                    <option value="中">中</option>
-                    <option value="常规">常规</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-medium text-text-secondary mb-1">
-                    收到 / 登记日期
-                  </label>
-                  <div className="relative">
-                    <Calendar className="w-3.5 h-3.5 text-text-tertiary absolute left-2.5 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="date"
-                      value={formReceivedDate}
-                      onChange={(e) => setFormReceivedDate(e.target.value)}
-                      className="w-full pl-8 pr-3 py-2 font-mono-tabular bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
-                    />
+              <div className="p-5 overflow-y-auto flex-1 min-h-0 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(18rem,1fr)] text-xs">
+                <div className="flex min-w-0 flex-col gap-3">
+                  <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                    <label
+                      htmlFor="requirement-markdown-editor"
+                      className="block text-xs font-medium text-text-secondary"
+                    >
+                      原始需求原话 / 业务上下文（Markdown，必填）
+                    </label>
+                    <div
+                      data-color-mode="light"
+                      className="fde-md-editor min-h-80 min-w-0 flex-1 overflow-hidden rounded-lg"
+                    >
+                      <MDEditor
+                        value={formRawDesc}
+                        onChange={(value) => setFormRawDesc(value ?? '')}
+                        textareaProps={{
+                          id: 'requirement-markdown-editor',
+                          name: 'rawDescription',
+                          required: true,
+                          'aria-label': '原始需求原话或业务上下文',
+                          placeholder: '直接粘贴客户原话、群聊截图转写、访谈纪要或痛点场景描述...',
+                        }}
+                        preview="edit"
+                        height={440}
+                        visibleDragbar={false}
+                      />
+                    </div>
+                    <p className="text-[11px] font-normal text-text-tertiary">
+                      这里的内容是需求主体；记录最小必要事实即可，其他字段可作为辅助信息后补。
+                    </p>
+                    {reqError && (
+                      <div
+                        role="alert"
+                        data-testid="add-requirement-error"
+                        className="rounded-md border border-border-error-default/50 bg-background-tertiary-error/40 px-2.5 py-2 text-[11px] leading-relaxed text-text-error-primary"
+                      >
+                        {reqError}
+                      </div>
+                    )}
                   </div>
                 </div>
-                <div>
-                  <label className="block font-medium text-text-secondary mb-1">
-                    期望交付日期
+
+                <aside className="min-w-0 rounded-xl border border-border-button-default bg-background-secondary-default p-4 space-y-3">
+                  <h3 className="text-xs font-semibold text-text-primary">辅助信息</h3>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
+                    <div>
+                      <label className="block font-medium text-text-secondary mb-1">提出部门</label>
+                      <input
+                        type="text"
+                        value={formReqDept}
+                        onChange={(e) => setFormReqDept(e.target.value)}
+                        placeholder="如：海外拓展部"
+                        className="w-full px-3 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-medium text-text-secondary mb-1">提出人</label>
+                      <input
+                        type="text"
+                        value={formReqName}
+                        onChange={(e) => setFormReqName(e.target.value)}
+                        placeholder="如：陈总 / 王经理"
+                        className="w-full px-3 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-medium text-text-secondary mb-1">来源渠道</label>
+                      <select
+                        value={formChannel}
+                        onChange={(e) =>
+                          setFormChannel(e.target.value as RequirementSourceChannel)
+                        }
+                        className="w-full px-3 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600 cursor-pointer"
+                      >
+                        {REQ_SOURCE_CHANNELS.map((ch) => (
+                          <option key={ch} value={ch}>
+                            {ch}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block font-medium text-text-secondary mb-1">
+                        登记 / 承接成员
+                      </label>
+                      <select
+                        value={formOwnerId}
+                        onChange={(e) => setFormOwnerId(e.target.value)}
+                        className="w-full px-3 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600 cursor-pointer"
+                      >
+                        {members.map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {m.name} · {m.role}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block font-medium text-text-secondary mb-1">
+                        关联矿区项目
+                      </label>
+                      <select
+                        value={formProjectId}
+                        onChange={(e) => setFormProjectId(e.target.value)}
+                        className="w-full px-3 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600 cursor-pointer"
+                      >
+                        <option value="">暂未归属项目</option>
+                        {projects.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.code} · {p.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block font-medium text-text-secondary mb-1">优先级</label>
+                      <select
+                        value={formPriority}
+                        onChange={(e) => setFormPriority(e.target.value as TaskPriority)}
+                        className="w-full px-3 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600 cursor-pointer"
+                      >
+                        <option value="高">高</option>
+                        <option value="中">中</option>
+                        <option value="常规">常规</option>
+                      </select>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block font-medium text-text-secondary mb-1">
+                          收到 / 登记日期
+                        </label>
+                        <div className="relative">
+                          <Calendar className="w-3.5 h-3.5 text-text-tertiary absolute left-2.5 top-1/2 -translate-y-1/2" />
+                          <input
+                            type="date"
+                            value={formReceivedDate}
+                            onChange={(e) => setFormReceivedDate(e.target.value)}
+                            className="w-full pl-8 pr-2 py-2 font-mono-tabular bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block font-medium text-text-secondary mb-1">
+                          期望交付日期
+                        </label>
+                        <input
+                          type="text"
+                          value={formExpectedDue}
+                          onChange={(e) => setFormExpectedDue(e.target.value)}
+                          placeholder="如：12-18"
+                          className="w-full px-2 py-2 font-mono-tabular bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block font-medium text-text-secondary mb-1">
+                        初步评估备注（可选）
+                      </label>
+                      <input
+                        type="text"
+                        value={formNotes}
+                        onChange={(e) => setFormNotes(e.target.value)}
+                        placeholder="预估工时、排期冲突或依赖说明..."
+                        className="w-full px-3 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
+                      />
+                    </div>
+                  </div>
+
+                  <label className="flex items-start gap-2 text-text-secondary cursor-pointer pt-1">
+                    <input
+                      type="checkbox"
+                      checked={planImmediately}
+                      onChange={(e) => setPlanImmediately(e.target.checked)}
+                      className="mt-0.5 rounded border-border-button-hover text-accent-600"
+                    />
+                    <span>保存后立即进入「规划到目标」流程</span>
                   </label>
-                  <input
-                    type="text"
-                    value={formExpectedDue}
-                    onChange={(e) => setFormExpectedDue(e.target.value)}
-                    placeholder="如：12-18"
-                    className="w-full px-3 py-2 font-mono-tabular bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
-                  />
-                </div>
+                </aside>
               </div>
 
-              <div>
-                <label className="block font-medium text-text-secondary mb-1">
-                  初步评估备注（可选）
-                </label>
-                <input
-                  type="text"
-                  value={formNotes}
-                  onChange={(e) => setFormNotes(e.target.value)}
-                  placeholder="预估工时、排期冲突或依赖说明..."
-                  className="w-full px-3 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
-                />
-              </div>
-
-              <label className="flex items-center gap-2 text-text-secondary cursor-pointer pt-1">
-                <input
-                  type="checkbox"
-                  checked={planImmediately}
-                  onChange={(e) => setPlanImmediately(e.target.checked)}
-                  className="rounded border-border-button-hover text-accent-600"
-                />
-                <span>保存后立即进入「规划到目标」流程</span>
-              </label>
-
-              <div className="pt-3 border-t border-border-button-default flex items-center justify-end gap-2">
+              <div className="px-5 py-3.5 border-t border-border-button-default flex items-center justify-end gap-2 shrink-0">
                 <button
                   type="button"
-                  onClick={() => setIsAddModalOpen(false)}
-                  className="px-4 py-2 text-xs font-medium text-text-secondary bg-background-primary-default border border-border-button-hover hover:bg-background-secondary-default rounded-lg cursor-pointer"
+                  onClick={() => {
+                    setReqError(null);
+                    setIsAddModalOpen(false);
+                  }}
+                  disabled={reqSubmitting}
+                  className="px-4 py-2 text-xs font-medium text-text-secondary bg-background-primary-default border border-border-button-hover hover:bg-background-secondary-default rounded-lg cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   取消
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 text-xs font-medium text-text-white bg-accent-600 hover:bg-accent-700 rounded-lg cursor-pointer"
+                  disabled={reqSubmitting}
+                  data-testid="submit-add-requirement-btn"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-text-white bg-accent-600 hover:bg-accent-700 rounded-lg cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  确认登记需求
+                  {reqSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span>{reqSubmitting ? 'AI 总结标题中...' : '确认登记需求'}</span>
                 </button>
               </div>
             </form>

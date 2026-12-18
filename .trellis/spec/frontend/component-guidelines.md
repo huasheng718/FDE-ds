@@ -65,3 +65,9 @@ Keep `MeetingsView` aligned with this skeleton when changing it again. Its Markd
 - Wrap the authenticated app in `MotionConfig reducedMotion="user"`.
 - Never apply transform/filter to workbench view wrappers when views can contain `fixed` modals (it creates a containing block and breaks viewport positioning); use opacity-only for view transitions.
 - Existing motion recipes: sidebar active pill (`layoutId="sidebar-active-pill"`), KPI stagger/lift variants, Meetings modal/list `AnimatePresence`, command palette, and Toast.
+
+## Requirement Intake & AI Title
+
+- Requirement registration is description-first: the raw requirement quote / business context is the main Markdown editor (`fde-md-editor`), with other fields in an auxiliary sidebar. There is no manual title input.
+- On submit, `RequirementsWorkbenchView` calls `apiClient.summarizeRequirementTitle` (`/api/ai/requirement-title`); when AI is unavailable/returns empty it falls back to `deriveRequirementFallbackTitle` (complete first sentence with Markdown markers stripped).
+- Keep title utilities in `src/utils/requirementTitle.ts` and cover sanitize/fallback/route failures in tests.

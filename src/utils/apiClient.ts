@@ -229,6 +229,20 @@ export const apiClient = {
     });
   },
 
+  async summarizeRequirementTitle(text: string): Promise<{ title: string }> {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 15000);
+    try {
+      return await apiFetch<{ title: string }>('/api/ai/requirement-title', {
+        method: 'POST',
+        body: JSON.stringify({ text }),
+        signal: controller.signal,
+      });
+    } finally {
+      window.clearTimeout(timer);
+    }
+  },
+
   saveSettings(settings: UserSettings): Promise<{ settings: UserSettings }> {
     return apiFetch<{ settings: UserSettings }>('/api/settings', {
       method: 'PUT',

@@ -739,7 +739,7 @@ export default function MeetingsView({
                     </label>
                     <div
                       data-color-mode="light"
-                      className="meeting-md-editor min-h-72 min-w-0 flex-1 overflow-hidden rounded-lg"
+                      className="fde-md-editor min-h-72 min-w-0 flex-1 overflow-hidden rounded-lg"
                     >
                       <MDEditor
                         value={draftNotes}

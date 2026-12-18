@@ -1,0 +1,6 @@
+- `src/utils/requirementTitle.ts`: markdown line cleanup + `deriveRequirementFallbackTitle` + `sanitizeAiRequirementTitle`.
+- `src/app/api/ai/requirement-title/route.ts`: auth + input validation (1–20000 chars), `generateText` prompt asks only for a ≤30-char Chinese title, sanitizes output, maps AI errors.
+- `src/utils/apiClient.ts`: `summarizeRequirementTitle` with 15s AbortController timeout.
+- `RequirementsWorkbenchView.tsx`: remove `formTitle`, add reqSubmitting/reqError; modal body grid `[minmax(0,1.7fr)_minmax(18rem,1fr)]` with MDEditor (`fde-md-editor` CSS renamed from meeting-md-editor) + aside fields; async submit calls API then fallback.
+- `src/index.css` + `MeetingsView.tsx`: rename shared markdown editor class to `fde-md-editor`.
+- Tests: `tests/requirement-title.test.ts` covers utility fallback/sanitize + API route auth/validation/success/failure.
