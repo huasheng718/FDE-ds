@@ -1092,3 +1092,38 @@ M2-M7 核心交付完成：认证持久化、测试、GitHub同步与审计、Ge
 ### Status
 
 [OK] **Completed**
+
+
+## Session 32: 优化登录页：图形验证码、移除团队目录、+86 前缀
+
+**Date**: 2026-12-18
+**Task**: 优化登录页：图形验证码、移除团队目录、+86 前缀
+**Branch**: `main`
+
+### Summary
+
+登录页改为居中单列卡片；新增一次性 PNG 图形验证码并在登录接口校验；移除团队账号目录展示及未认证目录数据；手机号输入固定 +86 前缀并删除示例提示；补齐 Dockerfile HEALTHCHECK。须避免与并发任务 12-18-constitution-optimization 的未跟踪文件冲突。
+
+### Main Changes
+
+- 新增 PNG 图形验证码服务/SQLite 表/GET 接口与登录校验、错误刷新
+- AuthScreen 单列布局、手机号 +86 PhoneInput、验证码 UI；移除目录 UI/接口/类型/状态
+- 补齐 Dockerfile HEALTHCHECK；更新 API/数据库/测试/排障文档
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `af9cc8d` | (see git log) |
+
+### Testing
+
+- [OK] npm run lint 通过
+- [OK] npm test：37 文件 / 114 用例通过
+- [OK] npm run build 通过
+- [OK] npm run test:e2e：2 用例通过
+- [OK] 浏览器：无目录、+86 前缀、验证码 PNG 加载/刷新、使用有效验证码登录成功
+
+### Status
+
+[OK] **Completed**
