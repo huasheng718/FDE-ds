@@ -1056,3 +1056,39 @@ M2-M7 核心交付完成：认证持久化、测试、GitHub同步与审计、Ge
 ### Status
 
 [OK] **Completed**
+
+
+## Session 31: 生产部署加固
+
+**Date**: 2026-12-18
+**Task**: 生产部署加固
+**Branch**: `main`
+
+### Summary
+
+按部署审查建议补齐上线阻断项：Docker 上下文隔离与健康检查、首次管理员初始化兼容备用口令、安全响应头、登录失败限流、在线备份校验与保留策略、OpenCode 可用性健康标志、CI E2E/Docker 验证，并更新文档。
+
+### Main Changes
+
+- 新增 .dockerignore、登录限流模块、SQLite 在线备份校验与保留策略、文档与环境变量更新
+- 修复 FDE_ADMIN_PASSCODE 阻止空库首次初始化；安全响应头与 health AI 探测
+- 扩展 E2E 请求用例并增加 CI Docker 构建/健康验证 job
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `d84623a` | (see git log) |
+
+### Testing
+
+- [OK] npm run lint 通过
+- [OK] npm test：36 文件 / 109 用例通过
+- [OK] npm run build 通过
+- [OK] npm run test:e2e：2 用例通过
+- [OK] 质量清单测试与 compose config 通过
+- [OK] 临时生产服务验证安全头/无 X-Powered-By/aiConfigured false/登录 429+Retry-After
+
+### Status
+
+[OK] **Completed**
