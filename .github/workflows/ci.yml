@@ -18,7 +18,7 @@ jobs:
         with:
           name: source-quality-report
           path: quality-report.json
-      - run: node --test tests/quality-inventory.test.mjs
+      - run: npm run quality:check
       - run: npm run lint
       - run: npm test
       - run: npm run build

@@ -1,6 +1,10 @@
 import { execFileSync } from 'node:child_process';
-import { collectQualityInventory } from './quality-inventory.mjs';
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { collectQualityInventory, findQualityRegressions } from './quality-inventory.mjs';
+
 const files = collectQualityInventory(process.cwd());
+const baseline = JSON.parse(fs.readFileSync(fileURLToPath(new URL('./quality-baseline.json', import.meta.url)), 'utf8'));
 const report = {
   generatedAt: new Date().toISOString(),
   commit: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
@@ -9,7 +13,11 @@ const report = {
   maintainedLines: files.reduce((sum, row) => sum + row.lines, 0),
   sourceLines: files.filter(row => row.file.startsWith('src/')).reduce((sum, row) => sum + row.lines, 0),
   oversized: files.filter(row => row.lines > 500),
+  regressions: findQualityRegressions(files, baseline),
   files,
 };
 console.log(JSON.stringify(report, null, 2));
-if (process.argv.includes('--check') && report.oversized.length) process.exitCode = 1;
+if (process.argv.includes('--check') && report.regressions.length) {
+  console.error(`Quality gate failed: ${report.regressions.map(({ file, lines }) => `${file} (${lines})`).join(', ')}`);
+  process.exitCode = 1;
+}

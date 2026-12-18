@@ -14,6 +14,10 @@ export function physicalLineCount(text) {
   return text.split(String.fromCharCode(10)).length - Number(text.endsWith(String.fromCharCode(10)));
 }
 
+export function findQualityRegressions(files, baseline, limit = 500) {
+  return files.filter((row) => row.lines > limit && row.lines > (baseline[row.file] ?? limit));
+}
+
 export function collectQualityInventory(root) {
   const rows = [];
   function walk(directory) {

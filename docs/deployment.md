@@ -33,7 +33,7 @@ npm run start
 ```
 
 - 服务默认监听 `0.0.0.0:3000`。
-- 健康检查：`GET /api/health` 返回 200；`HEALTHCHECK_URL=http://127.0.0.1:3000/api/health npm run healthcheck`。
+- 健康检查：`GET /api/health` 返回 200；`HEALTHCHECK_URL=http://127.0.0.1:3000/api/health npm run healthcheck`（脚本校验 JSON `ok === true` 且 `engine === 'sqlite'`，超时 5 秒）。
 - 安全响应头：`X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY`、`Referrer-Policy: strict-origin-when-cross-origin`、`Permissions-Policy: camera=(), microphone=(self), geolocation=()`，并关闭 `X-Powered-By`。HSTS 由 HTTPS 反向代理设置。
 - 生产反向代理需转发 `Host` 与 `X-Forwarded-Proto`，并仅暴露 HTTPS。
 
