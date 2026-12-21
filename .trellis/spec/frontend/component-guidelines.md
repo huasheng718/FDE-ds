@@ -45,6 +45,13 @@ Keep `MeetingsView` aligned with this skeleton when changing it again. Its Markd
 - Resigned member profiles skip login-account creation; active members require a valid `normalizeChinaMobile` phone.
 - `preRegisterPhone` defaults to upsert for legacy API callers; `rejectExistingInvite: true` makes duplicate unclaimed invites throw `PHONE_EXISTS`/`EMAIL_EXISTS` (used by member onboarding).
 
+## Task Editor Modal
+
+- New/edit task modal (`TasksWorkbenchView.tsx`) follows the shared requirement/meeting modal shell: `max-w-5xl`, `max-h-[92vh]`, header `px-5 py-4`, footer `px-5 py-3.5`, body `grid lg:grid-cols-[minmax(0,1.7fr)_minmax(18rem,1fr)]`, auxiliary card `rounded-xl border border-border-button-default bg-background-secondary-default p-4`.
+- Keep task title, description, assignee, project and due date visible. Task type, status and priority are visible button groups (`aria-pressed`), not `<select>` dropdowns.
+- Put estimated hours, progress, linked goal and source requirement under the `更多设置` disclosure. New tasks start collapsed; editing starts expanded so existing values are not hidden. Blocker note appears inline only while status is `blocked`.
+- Preserve payload/default semantics and test hooks (`task-editor-modal`, `submit-task-editor-btn`) when adjusting this layout.
+
 ## Accessibility & Test Hooks
 
 - Preserve/use `role="tablist"`/`role="tab"`/`aria-selected` for segmented filters, `role="dialog"`/`aria-modal`/`aria-labelledby` for modals, and `aria-label` for icon-only buttons and search fields.

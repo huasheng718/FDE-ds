@@ -32,6 +32,7 @@ import {
   inferTaskType,
 } from '../utils/taskHelpers';
 import {
+  TASK_PRIORITY_OPTIONS,
   TASK_PRIORITY_TEXT_COLOR,
   TASK_STATUS_META,
   TASK_TYPES,
@@ -40,6 +41,18 @@ import {
 import { ConvertRequirementToTasksModal } from './ConvertRequirementToTasksModal';
 import { MoleCharacterSvg } from './MoleCharacterSvg';
 import { EnrichedTask, TaskKanbanBoard } from './TaskKanbanBoard';
+
+const taskFieldClass =
+  'w-full px-3 py-2 text-xs bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600';
+const taskSelectClass = `${taskFieldClass} cursor-pointer`;
+const taskMonoClass = `${taskFieldClass} font-mono-tabular`;
+const taskLabelClass = 'block text-xs font-medium text-text-secondary mb-1';
+const taskChoiceClass = (active: boolean) =>
+  `px-2 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring ${
+    active
+      ? 'bg-background-primary-default text-text-primary shadow-xs'
+      : 'text-text-secondary hover:text-text-primary'
+  }`;
 
 interface TasksWorkbenchViewProps {
   tasks: FdeTask[];
@@ -112,6 +125,7 @@ export function TasksWorkbenchView({
   const [formDueDate, setFormDueDate] = useState('12-18');
   const [formDesc, setFormDesc] = useState('');
   const [formBlockerNote, setFormBlockerNote] = useState('');
+  const [showMoreSettings, setShowMoreSettings] = useState(false);
 
   const activeMembers = useMemo(
     () => members.filter((m) => m.employmentStatus !== 'resigned'),
@@ -238,6 +252,7 @@ export function TasksWorkbenchView({
     setFormDueDate('12-18');
     setFormDesc('');
     setFormBlockerNote('');
+    setShowMoreSettings(false);
     setEditorModalOpen(true);
   };
 
@@ -286,6 +301,7 @@ export function TasksWorkbenchView({
     setFormDueDate(task.dueDate ?? '');
     setFormDesc(task.description ?? '');
     setFormBlockerNote(task.blockerNote ?? '');
+    setShowMoreSettings(true);
     setEditorModalOpen(true);
   };
 
@@ -1211,269 +1227,138 @@ export function TasksWorkbenchView({
 
       {/* Create / Edit Task Modal */}
       {editorModalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="task-editor-modal-title"
-        >
-          <div
-            data-testid="task-editor-modal"
-            className="w-full max-w-2xl bg-background-primary-default border border-border-button-default rounded-xl shadow-xl overflow-hidden max-h-[90vh] flex flex-col"
-          >
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          role="dialog" aria-modal="true" aria-labelledby="task-editor-modal-title">
+          <div data-testid="task-editor-modal"
+            className="bg-background-primary-default border border-border-button-default rounded-xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden shadow-xl">
             <div className="px-5 py-4 border-b border-border-button-default flex items-center justify-between gap-3 shrink-0">
-              <div>
-                <h3
-                  id="task-editor-modal-title"
-                  className="text-base font-semibold text-text-primary"
-                >
-                  {editingTaskId ? '编辑任务信息' : '新建 FDE 任务'}
-                </h3>
-                <p className="text-xs text-text-tertiary mt-0.5">
-                  支持调研、产品、coding、汇报、开会、学习 6 类任务维护，并关联项目、目标与来源需求
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setEditorModalOpen(false)}
-                aria-label="关闭任务弹窗"
-                className="p-1.5 text-text-tertiary hover:text-text-secondary rounded cursor-pointer"
-              >
+              <h3 id="task-editor-modal-title" className="text-base font-semibold text-text-primary">
+                {editingTaskId ? '编辑任务' : '新建任务'}
+              </h3>
+              <button type="button" onClick={() => setEditorModalOpen(false)} aria-label="关闭任务弹窗"
+                className="p-1.5 text-text-tertiary hover:text-text-secondary hover:bg-background-tertiary-default rounded-md cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form
-              onSubmit={handleSaveTaskModal}
-              className="p-5 space-y-4 overflow-y-auto flex-1 text-xs"
-            >
-              <div>
-                <label className="block font-semibold text-text-secondary mb-1">
-                  任务标题 <span className="text-text-error-primary">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={formTitle}
-                  onChange={(e) => setFormTitle(e.target.value)}
-                  placeholder="例如：完成海外门店税率校验方案设计与评审"
-                  className="w-full px-3 py-2 text-sm bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="block font-semibold text-text-secondary mb-1">
-                    任务类型
+            <form onSubmit={handleSaveTaskModal} className="flex-1 min-h-0 flex flex-col overflow-hidden">
+              <div className="p-5 overflow-y-auto flex-1 min-h-0 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(18rem,1fr)] text-xs">
+                <div className="flex min-w-0 flex-col gap-3">
+                  <label className="block">
+                    <span className={taskLabelClass}>任务标题 <span className="text-text-error-primary">*</span></span>
+                    <input type="text" required value={formTitle} onChange={(e) => setFormTitle(e.target.value)}
+                      placeholder="例如：完成海外门店税率校验方案设计与评审" className={taskFieldClass} />
                   </label>
-                  <select
-                    value={formTaskType}
-                    onChange={(e) => setFormTaskType(e.target.value as TaskType)}
-                    className="w-full px-3 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
-                  >
-                    {TASK_TYPES.map((tp) => (
-                      <option key={tp} value={tp}>
-                        {tp}
-                      </option>
-                    ))}
-                  </select>
+                  <label className="block">
+                    <span className={taskLabelClass}>任务说明 / 交付要点</span>
+                    <textarea rows={8} value={formDesc} onChange={(e) => setFormDesc(e.target.value)}
+                      placeholder="补充任务交付物、参会人员、学习参考资料链接等..." className={taskFieldClass} />
+                  </label>
+                  {formStatus === 'blocked' && (
+                    <label className="block">
+                      <span className="block text-xs font-medium text-text-destructive mb-1">阻塞说明</span>
+                      <input type="text" value={formBlockerNote} onChange={(e) => setFormBlockerNote(e.target.value)}
+                        placeholder="填写阻塞原因或所需跨组支持..."
+                        className="w-full px-3 py-2 text-xs bg-background-tertiary-error/24 border border-border-error-default/50 rounded-lg focus:outline-none focus:border-border-error-default" />
+                    </label>
+                  )}
+                  <details open={showMoreSettings} onToggle={(e) => setShowMoreSettings(e.currentTarget.open)}
+                    className="border-t border-separator-border pt-3" data-testid="task-more-settings">
+                    <summary className="cursor-pointer select-none text-xs font-medium text-text-secondary">更多设置</summary>
+                    <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <label className="block">
+                        <span className={taskLabelClass}>预估工时 (h)</span>
+                        <input type="number" min={1} max={80} value={formHours}
+                          onChange={(e) => setFormHours(Number(e.target.value))} className={taskMonoClass} />
+                      </label>
+                      <label className="block">
+                        <span className={taskLabelClass}>当前进度 (%)</span>
+                        <input type="number" min={0} max={100}
+                          value={formStatus === 'done' ? 100 : formStatus === 'todo' ? 0 : formProgress}
+                          onChange={(e) => setFormProgress(Number(e.target.value))} className={taskMonoClass} />
+                      </label>
+                      <label className="block">
+                        <span className={taskLabelClass}>关联目标</span>
+                        <select value={formGoalId} onChange={(e) => setFormGoalId(e.target.value)} className={taskSelectClass}>
+                          <option value="">暂不关联目标</option>
+                          {goals.map((g) => <option key={g.id} value={g.id}>[{g.periodLabel}] {g.title}</option>)}
+                        </select>
+                      </label>
+                      <label className="block">
+                        <span className={taskLabelClass}>来源需求（可选）</span>
+                        <select value={formReqId} onChange={(e) => setFormReqId(e.target.value)} className={taskSelectClass}>
+                          <option value="">直接维护（无来源需求）</option>
+                          {requirements.map((r) => <option key={r.id} value={r.id}>{r.code} · {r.title}</option>)}
+                        </select>
+                      </label>
+                    </div>
+                  </details>
                 </div>
 
-                <div>
-                  <label className="block font-semibold text-text-secondary mb-1">
-                    执行状态
-                  </label>
-                  <select
-                    value={formStatus}
-                    onChange={(e) => setFormStatus(e.target.value as TaskWorkStatus)}
-                    className="w-full px-3 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
-                  >
-                    <option value="todo">待处理</option>
-                    <option value="in_progress">处理中</option>
-                    <option value="blocked">已阻塞</option>
-                    <option value="done">已完成</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-text-secondary mb-1">
-                    负责人
-                  </label>
-                  <select
-                    value={formAssigneeId}
-                    onChange={(e) => setFormAssigneeId(e.target.value)}
-                    className="w-full px-3 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
-                  >
-                    {members
-                      .filter(
-                        (m) =>
-                          m.employmentStatus !== 'resigned' ||
-                          m.id === formAssigneeId,
-                      )
-                      .map((m) => (
-                        <option key={m.id} value={m.id}>
-                          {m.name} · {m.role}
-                        </option>
+                <aside className="min-w-0 rounded-xl border border-border-button-default bg-background-secondary-default p-4 space-y-3">
+                  <fieldset className="min-w-0">
+                    <legend className={taskLabelClass}>任务类型</legend>
+                    <div className="grid grid-cols-3 gap-1 p-1 bg-background-tertiary-default rounded-lg" data-testid="task-type-group">
+                      {TASK_TYPES.map((tp) => (
+                        <button key={tp} type="button" aria-pressed={formTaskType === tp}
+                          onClick={() => setFormTaskType(tp)} className={taskChoiceClass(formTaskType === tp)}>
+                          {tp}
+                        </button>
                       ))}
-                  </select>
-                </div>
+                    </div>
+                  </fieldset>
+                  <fieldset className="min-w-0">
+                    <legend className={taskLabelClass}>执行状态</legend>
+                    <div className="grid grid-cols-2 gap-1 p-1 bg-background-tertiary-default rounded-lg" data-testid="task-status-group">
+                      {(['todo', 'in_progress', 'blocked', 'done'] as const).map((st) => (
+                        <button key={st} type="button" aria-pressed={formStatus === st}
+                          onClick={() => setFormStatus(st)} className={taskChoiceClass(formStatus === st)}>
+                          {TASK_STATUS_META[st].label}
+                        </button>
+                      ))}
+                    </div>
+                  </fieldset>
+                  <fieldset className="min-w-0">
+                    <legend className={taskLabelClass}>优先级</legend>
+                    <div className="grid grid-cols-3 gap-1 p-1 bg-background-tertiary-default rounded-lg" data-testid="task-priority-group">
+                      {TASK_PRIORITY_OPTIONS.map((p) => (
+                        <button key={p} type="button" aria-pressed={formPriority === p}
+                          onClick={() => setFormPriority(p)} className={taskChoiceClass(formPriority === p)}>
+                          {p}
+                        </button>
+                      ))}
+                    </div>
+                  </fieldset>
+                  <label className="block">
+                    <span className={taskLabelClass}>负责人</span>
+                    <select value={formAssigneeId} onChange={(e) => setFormAssigneeId(e.target.value)} className={taskSelectClass}>
+                      {members.filter((m) => m.employmentStatus !== 'resigned' || m.id === formAssigneeId).map((m) => (
+                        <option key={m.id} value={m.id}>{m.name} · {m.role}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="block">
+                    <span className={taskLabelClass}>关联项目</span>
+                    <select value={formProjectId} onChange={(e) => setFormProjectId(e.target.value)} className={taskSelectClass}>
+                      <option value="">暂不关联项目</option>
+                      {projects.map((p) => <option key={p.id} value={p.id}>{p.code} · {p.name}</option>)}
+                    </select>
+                  </label>
+                  <label className="block">
+                    <span className={taskLabelClass}>截止日期</span>
+                    <input type="text" value={formDueDate} onChange={(e) => setFormDueDate(e.target.value)}
+                      placeholder="如：12-18" className={taskMonoClass} />
+                  </label>
+                </aside>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div>
-                  <label className="block font-semibold text-text-secondary mb-1">
-                    预估工时 (h)
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={80}
-                    value={formHours}
-                    onChange={(e) => setFormHours(Number(e.target.value))}
-                    className="w-full px-3 py-2 font-mono-tabular bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-text-secondary mb-1">
-                    优先级
-                  </label>
-                  <select
-                    value={formPriority}
-                    onChange={(e) => setFormPriority(e.target.value as TaskPriority)}
-                    className="w-full px-3 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
-                  >
-                    <option value="高">高</option>
-                    <option value="中">中</option>
-                    <option value="常规">常规</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-text-secondary mb-1">
-                    当前进度 (%)
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    max={100}
-                    value={formStatus === 'done' ? 100 : formStatus === 'todo' ? 0 : formProgress}
-                    onChange={(e) => setFormProgress(Number(e.target.value))}
-                    className="w-full px-3 py-2 font-mono-tabular bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-text-secondary mb-1">
-                    截止日期
-                  </label>
-                  <input
-                    type="text"
-                    value={formDueDate}
-                    onChange={(e) => setFormDueDate(e.target.value)}
-                    placeholder="如：12-18"
-                    className="w-full px-3 py-2 font-mono-tabular bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-text-secondary mb-1">
-                    关联项目
-                  </label>
-                  <select
-                    value={formProjectId}
-                    onChange={(e) => setFormProjectId(e.target.value)}
-                    className="w-full px-3 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
-                  >
-                    <option value="">暂不关联项目</option>
-                    {projects.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.code} · {p.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-text-secondary mb-1">
-                    关联目标
-                  </label>
-                  <select
-                    value={formGoalId}
-                    onChange={(e) => setFormGoalId(e.target.value)}
-                    className="w-full px-3 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
-                  >
-                    <option value="">暂不关联目标</option>
-                    {goals.map((g) => (
-                      <option key={g.id} value={g.id}>
-                        [{g.periodLabel}] {g.title}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-semibold text-text-secondary mb-1">
-                  来源需求（可选）
-                </label>
-                <select
-                  value={formReqId}
-                  onChange={(e) => setFormReqId(e.target.value)}
-                  className="w-full px-3 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
-                >
-                  <option value="">直接维护（无来源需求）</option>
-                  {requirements.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.code} · {r.title}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {formStatus === 'blocked' && (
-                <div>
-                  <label className="block font-semibold text-text-destructive mb-1">
-                    阻塞说明
-                  </label>
-                  <input
-                    type="text"
-                    value={formBlockerNote}
-                    onChange={(e) => setFormBlockerNote(e.target.value)}
-                    placeholder="填写阻塞原因或所需跨组支持..."
-                    className="w-full px-3 py-2 bg-background-tertiary-error/24 border border-border-error-default/50 rounded-lg focus:outline-none focus:border-border-error-default"
-                  />
-                </div>
-              )}
-
-              <div>
-                <label className="block font-semibold text-text-secondary mb-1">
-                  任务备注 / 交付要点
-                </label>
-                <textarea
-                  rows={2}
-                  value={formDesc}
-                  onChange={(e) => setFormDesc(e.target.value)}
-                  placeholder="补充任务交付物、参会人员、学习参考资料链接等..."
-                  className="w-full px-3 py-2 bg-background-primary-default border border-border-button-hover rounded-lg focus:outline-none focus:border-accent-600"
-                />
-              </div>
-
-              <div className="pt-3 border-t border-border-button-default flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setEditorModalOpen(false)}
-                  className="px-4 py-2 text-xs font-medium text-text-secondary bg-background-primary-default border border-border-button-hover hover:bg-background-secondary-default rounded-lg cursor-pointer"
-                >
+              <div className="px-5 py-3.5 border-t border-border-button-default flex justify-end gap-2 shrink-0">
+                <button type="button" onClick={() => setEditorModalOpen(false)}
+                  className="px-4 py-2 text-xs font-medium text-text-secondary bg-background-primary-default border border-border-button-hover hover:bg-background-secondary-default rounded-lg cursor-pointer">
                   取消
                 </button>
-                <button
-                  type="submit"
-                  data-testid="submit-task-editor-btn"
-                  className="px-4 py-2 text-xs font-medium text-text-white bg-accent-600 hover:bg-accent-700 rounded-lg cursor-pointer"
-                >
+                <button type="submit" data-testid="submit-task-editor-btn"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-text-white bg-accent-600 hover:bg-accent-700 rounded-lg cursor-pointer">
                   {editingTaskId ? '保存修改' : '确认创建任务'}
                 </button>
               </div>
