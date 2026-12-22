@@ -324,6 +324,7 @@ export function initSchema(db: DatabaseSync): void {
       monthly_goal_target INTEGER NOT NULL,
       knowledge_docs_count INTEGER NOT NULL,
       status TEXT NOT NULL,
+      lifecycle_status TEXT NOT NULL DEFAULT 'active',
       sla_days_left INTEGER NOT NULL,
       blocker_summary TEXT,
       milestones_json TEXT NOT NULL,
@@ -635,4 +636,3 @@ export function initSchema(db: DatabaseSync): void {
 
   migrateAccountIdentitySchema(db);
 }
-

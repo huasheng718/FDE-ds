@@ -9,7 +9,7 @@
 Run from the project root (`03_工程项目/FDE-ds`) with Node 24 (`source "$NVM_DIR/nvm.sh" && nvm use 24`):
 
 - `npm run lint` (`next typegen && tsc --noEmit`)
-- `npm test` (Vitest, 37 files / 118 tests at the time of writing, 2026-12-18)
+- `npm test` (Vitest, 38 files / 127 tests at the time of writing, 2026-12-22)
 - `npm run build`
 - `npm run quality:check` (line-count ratchet against `scripts/quality-baseline.json`)
 

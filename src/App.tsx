@@ -3380,8 +3380,7 @@ export default function App() {
 
               {activeView === 'projects' && (
                 <ProjectsMatrixView
-                  projects={projects}
-                  tasks={tasks}
+                  projects={projects} tasks={tasks} requirements={requirements} workGoals={workGoals} dailyReports={dailyReports} meetings={meetings} memberDossiers={memberDossiers} setProjects={setProjects} notify={(text) => setToastMessage({ text })}
                   memberMetrics={memberMetrics}
                   vacantBpSlots={vacantBpSlots}
                   onLocateInCockpit={handleLocateInCockpit}

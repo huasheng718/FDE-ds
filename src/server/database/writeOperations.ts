@@ -7,9 +7,9 @@ export function writeProjects(db: DatabaseSync, items: FdeProject[]): void {
     INSERT INTO projects (
       id, code, name, client, team_group, zone_name, mineral_type, stage,
       progress, target_progress, monthly_goal_pct, monthly_goal_target,
-      knowledge_docs_count, status, sla_days_left, blocker_summary,
+      knowledge_docs_count, status, lifecycle_status, sla_days_left, blocker_summary,
       milestones_json, grid_pos_json, velocity_history_json, sort_order
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
   items.forEach((p, idx) => {
     stmt.run(
@@ -27,6 +27,7 @@ export function writeProjects(db: DatabaseSync, items: FdeProject[]): void {
       p.monthlyGoalTarget,
       p.knowledgeDocsCount,
       p.status,
+      p.lifecycleStatus ?? 'active',
       p.slaDaysLeft,
       p.blockerSummary ?? null,
       JSON.stringify(p.milestones ?? []),
@@ -241,4 +242,3 @@ export function writeDispatchLogs(db: DatabaseSync, items: DispatchRecord[]): vo
     );
   });
 }
-

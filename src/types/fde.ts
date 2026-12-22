@@ -19,6 +19,7 @@ export type HealthStatus = 'nominal' | 'warning' | 'critical';
 export type WorkMode = '现场驻场' | '远程联调' | '机动支持';
 
 export type ProjectStage = '方案验证' | '架构实施' | '集成联调' | '上线验收';
+export type ProjectLifecycleStatus = 'active' | 'disabled' | 'archived';
 
 export type TaskPriority = '高' | '中' | '常规';
 
@@ -56,6 +57,7 @@ export interface FdeProject {
   monthlyGoalTarget: number;
   knowledgeDocsCount: number;
   status: HealthStatus;
+  lifecycleStatus?: ProjectLifecycleStatus;
   slaDaysLeft: number;
   blockerSummary?: string;
   milestones: ProjectMilestone[];

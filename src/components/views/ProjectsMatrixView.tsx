@@ -1,12 +1,41 @@
 import React, { useState } from 'react';
-import { Compass, Search } from 'lucide-react';
-import type { FdeProject, FdeTask, HealthStatus, OpenGlobalContextMenuFn, PerspectiveMode, SelectedEntity, VacantBpSlot } from '../../types/fde';
+import { Compass, Plus, Search } from 'lucide-react';
+import type { DailyReportEntry, FdeProject, FdeTask, HealthStatus, MeetingRecord, MemberDossier, OpenGlobalContextMenuFn, PerspectiveMode, RawRequirement, SelectedEntity, VacantBpSlot, WorkGoal } from '../../types/fde';
 import { STATUS_META, type MemberMetrics } from '../../utils/fdeMetrics';
 import { MoleCharacterSvg } from '../MoleCharacterSvg';
+import { ProjectEditorModal } from '../ProjectEditorModal';
+import {
+  applyProjectDraft,
+  buildNewProject,
+  canArchiveProject,
+  canDeleteProject,
+  canDisableProject,
+  canEnableProject,
+  countProjectReferences,
+  describeProjectReferences,
+  getProjectLifecycle,
+  isProjectEmpty,
+  type ProjectDraft,
+  type ProjectReferenceCounts,
+  type ProjectReferenceSources,
+} from '../../app/handlers/projects';
+
+const LIFECYCLE_BADGE = {
+  disabled: { label: '已停用', className: 'bg-status-yellow-background text-status-yellow-text' },
+  archived: { label: '已归档', className: 'bg-background-tertiary-default text-text-secondary' },
+} as const;
+const rowActionClass = 'inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed';
 
 interface ProjectsMatrixViewProps {
   projects: FdeProject[];
   tasks: FdeTask[];
+  requirements: RawRequirement[];
+  workGoals: WorkGoal[];
+  dailyReports: DailyReportEntry[];
+  meetings: MeetingRecord[];
+  memberDossiers: MemberDossier[];
+  setProjects: React.Dispatch<React.SetStateAction<FdeProject[]>>;
+  notify: (text: string) => void;
   memberMetrics: MemberMetrics[];
   vacantBpSlots: VacantBpSlot[];
   onLocateInCockpit: (entity: SelectedEntity, perspective: PerspectiveMode) => void;
@@ -16,6 +45,13 @@ interface ProjectsMatrixViewProps {
 export function ProjectsMatrixView({
   projects,
   tasks,
+  requirements,
+  workGoals,
+  dailyReports,
+  meetings,
+  memberDossiers,
+  setProjects,
+  notify,
   memberMetrics,
   vacantBpSlots,
   onLocateInCockpit,
@@ -23,6 +59,60 @@ export function ProjectsMatrixView({
 }: ProjectsMatrixViewProps) {
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | HealthStatus>('all');
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [editingProject, setEditingProject] = useState<FdeProject | null>(null);
+  const referenceSources: ProjectReferenceSources = { tasks, requirements, workGoals, dailyReports, meetings, memberDossiers };
+
+  const openCreateProject = () => {
+    setEditingProject(null);
+    setEditorOpen(true);
+  };
+  const openEditProject = (project: FdeProject) => {
+    setEditingProject(project);
+    setEditorOpen(true);
+  };
+  const closeProjectEditor = () => {
+    setEditorOpen(false);
+    setEditingProject(null);
+  };
+  const saveProject = (draft: ProjectDraft) => {
+    if (editingProject) {
+      const id = editingProject.id;
+      setProjects((prev) => prev.map((p) => (p.id === id ? applyProjectDraft(p, draft) : p)));
+      notify(`已更新项目：${draft.name.trim()}`);
+    } else {
+      setProjects((prev) => [...prev, buildNewProject(draft, prev)]);
+      notify(`已新增项目：${draft.name.trim()}`);
+    }
+    closeProjectEditor();
+  };
+  const removeProject = (project: FdeProject) => {
+    const counts = countProjectReferences(project.id, referenceSources);
+    if (!canDeleteProject(counts)) {
+      notify(`项目存在关联数据（${describeProjectReferences(counts)}），只能停用`);
+      return;
+    }
+    if (!window.confirm(`确认删除项目「${project.name}」？此操作不可撤销。`)) return;
+    setProjects((prev) => prev.filter((p) => p.id !== project.id));
+    notify(`已删除项目：${project.name}`);
+  };
+  const disableProject = (project: FdeProject, counts: ProjectReferenceCounts) => {
+    if (!canDisableProject(project, counts)) return;
+    if (!window.confirm(`项目「${project.name}」存在关联数据（${describeProjectReferences(counts)}），不能删除。确认标记为已停用？`)) return;
+    setProjects((prev) => prev.map((p) => (p.id === project.id ? { ...p, lifecycleStatus: 'disabled' } : p)));
+    notify(`已停用项目：${project.name}`);
+  };
+  const enableProject = (project: FdeProject) => {
+    if (!canEnableProject(project)) return;
+    setProjects((prev) => prev.map((p) => (p.id === project.id ? { ...p, lifecycleStatus: 'active' } : p)));
+    notify(`已启用项目：${project.name}`);
+  };
+  const archiveProject = (project: FdeProject) => {
+    if (!canArchiveProject(project)) return;
+    if (!window.confirm(`项目「${project.name}」已达成 100% 进度，确认归档？归档后不可编辑或停用。`)) return;
+    setProjects((prev) => prev.map((p) => (p.id === project.id ? { ...p, lifecycleStatus: 'archived' } : p)));
+    notify(`已归档项目：${project.name}`);
+  };
 
   const filtered = projects.filter((p) => {
     const matchesQuery =
@@ -41,6 +131,15 @@ export function ProjectsMatrixView({
         <h2 className="text-base font-semibold text-text-primary">项目矩阵</h2>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            data-testid="open-add-project-btn"
+            onClick={openCreateProject}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium text-text-white bg-accent-600 hover:bg-accent-700 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>新增项目</span>
+          </button>
           <div className="relative">
             <Search className="w-3.5 h-3.5 text-text-tertiary absolute left-3 top-1/2 -translate-y-1/2" />
             <input
@@ -113,6 +212,9 @@ export function ProjectsMatrixView({
                   .map((id) => memberMetrics.find((m) => m.member.id === id)?.member.name)
                   .filter(Boolean)
                   .join('、');
+                const lifecycle = getProjectLifecycle(proj);
+                const counts = countProjectReferences(proj.id, referenceSources);
+                const badge = lifecycle === 'active' ? null : LIFECYCLE_BADGE[lifecycle];
 
                 return (
                   <tr
@@ -148,7 +250,14 @@ export function ProjectsMatrixView({
                     className="hover:bg-background-secondary-default/80 transition-colors"
                   >
                     <td className="py-3 px-4">
-                      <div className="font-semibold text-text-primary">{proj.name}</div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-semibold text-text-primary">{proj.name}</span>
+                        {badge && (
+                          <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium ${badge.className}`}>
+                            {badge.label}
+                          </span>
+                        )}
+                      </div>
                       <div className="text-[11px] text-text-tertiary">
                         {proj.zoneName} · {proj.client}
                       </div>
@@ -177,16 +286,64 @@ export function ProjectsMatrixView({
                       {proj.blockerSummary ?? '按基线平稳推进'}
                     </td>
                     <td className="py-3 px-4 text-right">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onLocateInCockpit({ type: 'project', id: proj.id }, 'projects')
-                        }
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-accent-600 hover:bg-accent-50 rounded-md transition-colors cursor-pointer whitespace-nowrap"
-                      >
-                        <Compass className="w-3.5 h-3.5" />
-                        <span>驾驶舱定位</span>
-                      </button>
+                      <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                        {lifecycle === 'active' && (
+                          <button
+                            type="button"
+                            onClick={() => openEditProject(proj)}
+                            className={`${rowActionClass} text-accent-600 hover:bg-accent-50`}
+                          >
+                            编辑
+                          </button>
+                        )}
+                        {isProjectEmpty(counts) ? (
+                          <button
+                            type="button"
+                            onClick={() => removeProject(proj)}
+                            className={`${rowActionClass} text-text-error-primary hover:bg-background-tertiary-error/60`}
+                          >
+                            删除
+                          </button>
+                        ) : lifecycle === 'active' ? (
+                          <button
+                            type="button"
+                            onClick={() => disableProject(proj, counts)}
+                            className={`${rowActionClass} text-status-yellow-text hover:bg-status-yellow-background/60`}
+                          >
+                            停用
+                          </button>
+                        ) : null}
+                        {lifecycle === 'active' && (
+                          <button
+                            type="button"
+                            disabled={!canArchiveProject(proj)}
+                            title={canArchiveProject(proj) ? undefined : '项目进度达到 100% 后可归档'}
+                            onClick={() => archiveProject(proj)}
+                            className={`${rowActionClass} text-accent-600 hover:bg-accent-50`}
+                          >
+                            归档
+                          </button>
+                        )}
+                        {canEnableProject(proj) && (
+                          <button
+                            type="button"
+                            onClick={() => enableProject(proj)}
+                            className={`${rowActionClass} text-status-cyan-text hover:bg-status-cyan-background/60`}
+                          >
+                            启用
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onLocateInCockpit({ type: 'project', id: proj.id }, 'projects')
+                          }
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-accent-600 hover:bg-accent-50 rounded-md transition-colors cursor-pointer whitespace-nowrap"
+                        >
+                          <Compass className="w-3.5 h-3.5" />
+                          <span>驾驶舱定位</span>
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 );
@@ -194,6 +351,15 @@ export function ProjectsMatrixView({
             </tbody>
           </table>
         </div>
+      )}
+
+      {editorOpen && (
+        <ProjectEditorModal
+          project={editingProject}
+          projects={projects}
+          onClose={closeProjectEditor}
+          onSave={saveProject}
+        />
       )}
 
       {/* Vacant BP Positions Roster */}

@@ -63,6 +63,8 @@ export function getDb(): DatabaseSync {
   if (!issueColumns.some((column) => column.name === 'pr_number')) db.exec('ALTER TABLE issues ADD COLUMN pr_number INTEGER');
   const userColumns = db.prepare('PRAGMA table_info(users)').all() as Array<{ name: string }>;
   if (!userColumns.some((column) => column.name === 'status')) db.exec("ALTER TABLE users ADD COLUMN status TEXT NOT NULL DEFAULT 'active'");
+  const projectColumns = db.prepare('PRAGMA table_info(projects)').all() as Array<{ name: string }>;
+  if (!projectColumns.some((column) => column.name === 'lifecycle_status')) db.exec("ALTER TABLE projects ADD COLUMN lifecycle_status TEXT NOT NULL DEFAULT 'active'");
 
   db.prepare(
     "UPDATE issues SET repo_url = 'https://github.com/huasheng718/FDE-ds.git' WHERE repo_url = 'git@code.fde-workbench.internal:fde/fde-ops-cockpit.git'",
@@ -94,6 +96,7 @@ export function getWorkspaceSnapshot(): WorkspaceCollections {
     monthlyGoalTarget: Number(r.monthly_goal_target),
     knowledgeDocsCount: Number(r.knowledge_docs_count),
     status: r.status as FdeProject['status'],
+    lifecycleStatus: (r.lifecycle_status as FdeProject['lifecycleStatus']) ?? 'active',
     slaDaysLeft: Number(r.sla_days_left),
     blockerSummary: r.blocker_summary ? String(r.blocker_summary) : undefined,
     milestones: JSON.parse(String(r.milestones_json)),

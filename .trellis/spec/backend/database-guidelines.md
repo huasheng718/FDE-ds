@@ -14,7 +14,7 @@
 ## Schema and Migrations
 
 - Define new tables in `src/server/database/schema.ts` with `CREATE TABLE IF NOT EXISTS`.
-- `getDb()` applies additive compatibility migrations with `PRAGMA table_info(...)` + `ALTER TABLE` (for example `meetings.source*`, `issues.commit_sha/pr_number`, `users.status`).
+- `getDb()` applies additive compatibility migrations with `PRAGMA table_info(...)` + `ALTER TABLE` (for example `meetings.source*`, `issues.commit_sha/pr_number`, `users.status`, `projects.lifecycle_status DEFAULT 'active'`).
 - Multi-step identity migrations in `schema.ts` run inside `BEGIN IMMEDIATE` / `COMMIT` / `ROLLBACK`. Preserve existing rows; never drop or rewrite user data without an explicit migration and backup.
 
 ## Reads and Writes

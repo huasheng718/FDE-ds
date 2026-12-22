@@ -52,6 +52,12 @@ Keep `MeetingsView` aligned with this skeleton when changing it again. Its Markd
 - Put estimated hours, progress, linked goal and source requirement under the `更多设置` disclosure. New tasks start collapsed; editing starts expanded so existing values are not hidden. Blocker note appears inline only while status is `blocked`.
 - Preserve payload/default semantics and test hooks (`task-editor-modal`, `submit-task-editor-btn`) when adjusting this layout.
 
+## Project Matrix & Lifecycle
+
+- Project create/edit uses `ProjectEditorModal.tsx` with the same shared modal shell. Team group, stage and health are visible button groups; monthly goal fields, knowledge count and SLA days live under `更多设置`.
+- Lifecycle is `lifecycleStatus?: 'active' | 'disabled' | 'archived'` (missing means `active`) persisted in `projects.lifecycle_status`. Only `active` projects can be edited, disabled or archived; archiving requires `progress >= 100`; `disabled` may be re-enabled; `archived` is terminal.
+- An empty project has no references in tasks, requirements, work goals, daily reports, meetings or member dossier practical/achievement/crystal records. Empty projects can be deleted; non-empty projects cannot be deleted and can only be disabled. Rules live in `src/app/handlers/projects.ts`; keep UI actions aligned with those predicates.
+
 ## Accessibility & Test Hooks
 
 - Preserve/use `role="tablist"`/`role="tab"`/`aria-selected` for segmented filters, `role="dialog"`/`aria-modal`/`aria-labelledby` for modals, and `aria-label` for icon-only buttons and search fields.

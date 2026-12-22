@@ -13,7 +13,7 @@
 
 ## 迁移
 
-`getDb()` 启动时执行 `CREATE TABLE IF NOT EXISTS`，并对 `issues` 表做列级兼容迁移（`commit_sha`、`pr_number`）。
+`getDb()` 启动时执行 `CREATE TABLE IF NOT EXISTS`，并对旧库做列级兼容迁移（`issues.commit_sha` / `pr_number`、`projects.lifecycle_status DEFAULT 'active'` 等）。
 
 ## 备份与恢复
 
