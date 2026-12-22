@@ -1065,7 +1065,7 @@ export function OkrCanvasView({
       className={
         isFullscreen
           ? 'fixed inset-0 z-50 bg-background-secondary-default p-4 flex flex-col gap-3'
-          : 'flex-1 min-h-0 flex flex-col gap-3'
+          : 'min-h-0 flex flex-col gap-3'
       }
       data-testid="okr-infinite-canvas-view"
       data-month={activeMonth}
