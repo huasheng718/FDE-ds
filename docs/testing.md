@@ -21,4 +21,4 @@
 
 生产构建验证：`npm run lint && npm run build`。
 
-E2E 使用 `npm run test:e2e`（Playwright 请求级用例）：先 `npm run build`，自动在 `3101` 端口启动生产包并验证健康接口与未认证 API 保护。CI 已纳入质量棘轮、lint、单测、构建、E2E，以及 Docker 镜像构建与容器健康检查。
+E2E 使用 `npm run test:e2e`（Playwright 请求级用例）：先 `npm run build`，自动在 `3101` 端口启动生产包并验证健康接口、制度文档静态资源与未认证 API 保护。CI 已纳入质量棘轮、lint、单测、构建、E2E，以及 Docker 镜像构建与容器健康检查。

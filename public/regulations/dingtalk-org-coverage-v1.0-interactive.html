@@ -1,0 +1,2959 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="钉钉组织覆盖快照：查看部门覆盖，以及部门FDE、流程FDE和交互FDE的负责范围。">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%230d3442'/%3E%3Ccircle cx='32' cy='32' r='21' fill='none' stroke='%235bd1b7' stroke-width='7' stroke-dasharray='125 12'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23f8fdfb'/%3E%3C/svg%3E">
+  <title>钉钉组织覆盖快照</title>
+  <style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Instrument+Sans:wght@400;500;600;700&display=swap');
+
+:root {
+  --deep: #0d3442;
+  --deep-2: #124757;
+  --ink: #17323b;
+  --muted: #5a7077;
+  --muted-2: #789096;
+  --canvas: #eaf1ef;
+  --paper: #fbfdfc;
+  --surface: #ffffff;
+  --surface-soft: #f2f8f6;
+  --line: #cbdcd8;
+  --line-soft: #dfebe8;
+  --sea: #157d76;
+  --sea-dark: #0d625e;
+  --mint: #d8eee7;
+  --mint-2: #edf7f3;
+  --coral: #c86343;
+  --coral-soft: #faeae4;
+  --pending: #b77733;
+  --pending-soft: #f8eddb;
+  --white: #f8fdfb;
+  --shadow: 0 24px 68px rgba(18, 53, 62, 0.13);
+  --sans: 'Instrument Sans', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  --mono: 'IBM Plex Mono', 'SFMono-Regular', Consolas, monospace;
+  --radius-xl: 28px;
+  --radius-lg: 20px;
+  --radius-md: 14px;
+  --radius-sm: 9px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  color-scheme: light;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  color: var(--ink);
+  background:
+    radial-gradient(circle at 12% 2%, rgba(21, 125, 118, 0.08), transparent 30rem),
+    var(--canvas);
+  font: 15px/1.65 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+input {
+  outline: none;
+}
+
+button:focus-visible,
+input:focus-visible {
+  box-shadow: 0 0 0 3px rgba(21, 125, 118, 0.22);
+  border-color: var(--sea) !important;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.skip-link {
+  position: fixed;
+  z-index: 1000;
+  top: -80px;
+  left: 18px;
+  padding: 10px 14px;
+  color: var(--white);
+  background: var(--deep);
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+  transition: top 160ms ease;
+}
+
+.skip-link:focus {
+  top: 12px;
+}
+
+.page {
+  width: min(1500px, calc(100% - 40px));
+  margin: 0 auto;
+  padding: 20px 0 34px;
+}
+
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 410px;
+  padding: 32px 40px 30px;
+  color: var(--white);
+  background: var(--deep);
+  border-radius: var(--radius-xl) var(--radius-xl) var(--radius-md) var(--radius-md);
+  box-shadow: var(--shadow);
+}
+
+.hero-art {
+  position: absolute;
+  z-index: -1;
+  right: -7%;
+  bottom: -58%;
+  width: min(820px, 70vw);
+  opacity: 0.42;
+  pointer-events: none;
+}
+
+.hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 34px;
+}
+
+.hero-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  color: rgba(248, 253, 251, 0.72);
+  font-size: 13px;
+  letter-spacing: 0.01em;
+}
+
+.meta-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  color: #eaf9f4;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+}
+
+.meta-mark {
+  width: 7px;
+  height: 7px;
+  background: #63d4bb;
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px rgba(99, 212, 187, 0.12);
+}
+
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 230px;
+  align-items: center;
+  gap: 42px;
+}
+
+.hero-copy {
+  max-width: 880px;
+}
+
+.hero h1 {
+  max-width: 900px;
+  margin: 0;
+  font-size: clamp(42px, 5.2vw, 74px);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.048em;
+}
+
+.hero-desc {
+  max-width: 690px;
+  margin: 18px 0 0;
+  color: rgba(248, 253, 251, 0.76);
+  font-size: clamp(16px, 1.6vw, 19px);
+  line-height: 1.6;
+}
+
+.coverage-dial {
+  position: relative;
+  display: grid;
+  width: 218px;
+  aspect-ratio: 1;
+  place-items: center;
+}
+
+.coverage-dial svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.dial-track {
+  fill: rgba(255, 255, 255, 0.045);
+  stroke: rgba(255, 255, 255, 0.12);
+  stroke-width: 9;
+}
+
+.dial-value {
+  fill: none;
+  stroke: #5bd1b7;
+  stroke-width: 9;
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-origin: center;
+}
+
+.dial-copy {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+}
+
+.dial-copy strong {
+  display: block;
+  color: #ffffff;
+  font: 600 45px/1 var(--mono);
+  letter-spacing: -0.055em;
+}
+
+.dial-copy strong span {
+  margin-left: 2px;
+  font: 500 20px/1 var(--sans);
+  letter-spacing: 0;
+}
+
+.dial-copy small {
+  display: block;
+  margin-top: 9px;
+  color: rgba(248, 253, 251, 0.72);
+  font-size: 12px;
+}
+
+.dial-copy em {
+  display: block;
+  margin-top: 3px;
+  color: rgba(248, 253, 251, 0.5);
+  font: 500 10px/1.3 var(--mono);
+  font-style: normal;
+}
+
+.hero-spectrum {
+  margin-top: 34px;
+  padding-top: 22px;
+  border-top: 1px solid rgba(255, 255, 255, 0.13);
+}
+
+.spectrum-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 12px;
+}
+
+.spectrum-heading strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.spectrum-heading span {
+  color: rgba(248, 253, 251, 0.6);
+  font-size: 12px;
+}
+
+.spectrum-bar {
+  display: flex;
+  width: 100%;
+  height: 10px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.09);
+  border-radius: 999px;
+}
+
+.spectrum-segment {
+  min-width: 3px;
+  height: 100%;
+  padding: 0;
+  background: var(--segment-color);
+  border: 0;
+  border-right: 1px solid rgba(13, 52, 66, 0.5);
+  cursor: pointer;
+  transition: filter 140ms ease, opacity 140ms ease;
+}
+
+.spectrum-segment:hover,
+.spectrum-segment:focus-visible {
+  z-index: 2;
+  filter: brightness(1.14);
+  box-shadow: none;
+}
+
+.spectrum-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-top: 14px;
+}
+
+.legend-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 0;
+  color: rgba(248, 253, 251, 0.72);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  cursor: pointer;
+  font-size: 12px;
+  transition: color 140ms ease, border-color 140ms ease;
+}
+
+.legend-button:hover,
+.legend-button[data-active='true'] {
+  color: #ffffff;
+  border-bottom-color: #65d4bd;
+}
+
+.legend-dot {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 auto;
+  background: var(--legend-color);
+  border-radius: 50%;
+}
+
+.legend-button b {
+  font-weight: 500;
+  color: rgba(248, 253, 251, 0.92);
+}
+
+.facts-band {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(220px, 1.35fr);
+  gap: 0;
+  margin: -2px 18px 0;
+  overflow: hidden;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-top: 0;
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  box-shadow: 0 14px 36px rgba(21, 56, 65, 0.07);
+}
+
+.fact {
+  min-width: 0;
+  padding: 18px 20px;
+  border-right: 1px solid var(--line-soft);
+}
+
+.fact strong {
+  display: block;
+  color: var(--deep);
+  font: 600 25px/1.15 var(--mono);
+  letter-spacing: -0.045em;
+}
+
+.fact span {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.unmapped-shortcut {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 15px 18px;
+  text-align: left;
+  background: var(--coral-soft);
+  border: 0;
+  cursor: pointer;
+  transition: background 150ms ease;
+}
+
+.unmapped-shortcut:hover {
+  background: #f7e0d7;
+}
+
+.unmapped-shortcut strong {
+  color: #95462e;
+  font: 600 25px/1.15 var(--mono);
+}
+
+.unmapped-shortcut span {
+  display: block;
+  margin-top: 3px;
+  color: #8a503e;
+  font-size: 12px;
+}
+
+.shortcut-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  color: #8d442e;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.explorer {
+  margin-top: 24px;
+  scroll-margin-top: 18px;
+}
+
+.control-shell {
+  position: sticky;
+  z-index: 30;
+  top: 10px;
+  padding: 10px;
+  background: rgba(251, 253, 252, 0.93);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 10px 28px rgba(23, 50, 59, 0.07);
+  backdrop-filter: blur(16px);
+}
+
+.control-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.view-tabs {
+  display: inline-flex;
+  flex: 0 0 auto;
+  padding: 4px;
+  background: #e5efec;
+  border-radius: 12px;
+}
+
+.view-tab {
+  min-width: 92px;
+  padding: 9px 12px;
+  color: #536a71;
+  background: transparent;
+  border: 0;
+  border-radius: 9px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  transition: color 140ms ease, background 140ms ease, box-shadow 140ms ease;
+}
+
+.view-tab[aria-selected='true'] {
+  color: #ffffff;
+  background: var(--sea);
+  box-shadow: 0 5px 12px rgba(21, 125, 118, 0.22);
+}
+
+.search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 280px;
+  min-width: 230px;
+  max-width: 420px;
+  height: 42px;
+}
+
+.search-box svg {
+  position: absolute;
+  left: 13px;
+  width: 17px;
+  height: 17px;
+  color: #6f858b;
+  pointer-events: none;
+}
+
+.search-box input {
+  width: 100%;
+  height: 100%;
+  padding: 0 54px 0 39px;
+  color: var(--ink);
+  background: #f4f8f7;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+}
+
+.search-box input::placeholder {
+  color: #84969b;
+}
+
+.search-box kbd {
+  position: absolute;
+  right: 10px;
+  display: grid;
+  width: 26px;
+  height: 24px;
+  place-items: center;
+  color: #71858a;
+  background: #ffffff;
+  border: 1px solid #d7e3e0;
+  border-radius: 6px;
+  font: 500 11px/1 var(--mono);
+  box-shadow: 0 1px 0 #d7e3e0;
+}
+
+.filter-group {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  background: #eef4f2;
+  border-radius: 11px;
+}
+
+.filter-chip {
+  padding: 7px 10px;
+  color: #657a80;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.filter-chip[aria-pressed='true'] {
+  color: var(--sea-dark);
+  background: #ffffff;
+  box-shadow: 0 2px 7px rgba(27, 60, 68, 0.09);
+  font-weight: 600;
+}
+
+.toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+}
+
+.tool-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 42px;
+  padding: 0 12px;
+  color: #425d64;
+  background: #f5f9f8;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: color 140ms ease, border-color 140ms ease, background 140ms ease;
+}
+
+.tool-button:hover {
+  color: var(--sea-dark);
+  background: #ffffff;
+  border-color: #a9c6c0;
+}
+
+.tool-button svg {
+  width: 16px;
+  height: 16px;
+}
+
+.result-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 28px;
+  padding: 10px 6px 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.result-line strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.keyboard-hint {
+  color: var(--muted-2);
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: 305px minmax(0, 1fr);
+  align-items: start;
+  gap: 18px;
+  margin-top: 12px;
+}
+
+.nav-panel {
+  position: sticky;
+  top: 92px;
+  max-height: calc(100vh - 108px);
+  overflow: auto;
+  padding: 15px 10px 12px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  scrollbar-width: thin;
+  scrollbar-color: #bed1cc transparent;
+}
+
+.nav-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 10px 10px;
+}
+
+.nav-heading h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.nav-heading span {
+  color: var(--muted-2);
+  font-size: 11px;
+}
+
+.nav-list {
+  display: grid;
+  gap: 3px;
+}
+
+.nav-button {
+  position: relative;
+  width: 100%;
+  padding: 11px 11px 12px;
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background 130ms ease, border-color 130ms ease;
+}
+
+.nav-button:hover {
+  background: var(--surface-soft);
+}
+
+.nav-button[aria-current='true'] {
+  background: var(--mint-2);
+  border-color: #bdddd5;
+}
+
+.nav-button[aria-current='true']::before {
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  left: 0;
+  width: 3px;
+  content: '';
+  background: var(--sea);
+  border-radius: 0 4px 4px 0;
+}
+
+.nav-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.nav-name {
+  display: block;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.42;
+}
+
+.nav-count {
+  flex: 0 0 auto;
+  color: var(--deep);
+  font: 600 14px/1.35 var(--mono);
+}
+
+.nav-count small {
+  margin-left: 2px;
+  color: var(--muted);
+  font: 400 10px/1 var(--sans);
+}
+
+.nav-sub {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.nav-sub .unmapped-text {
+  color: var(--coral);
+}
+
+.nav-bar {
+  display: block;
+  height: 4px;
+  margin-top: 9px;
+  overflow: hidden;
+  background: #dde9e6;
+  border-radius: 999px;
+}
+
+.nav-bar i {
+  display: block;
+  width: var(--bar-width);
+  height: 100%;
+  background: var(--bar-color, var(--sea));
+  border-radius: inherit;
+}
+
+.nav-button.fde-item {
+  padding-left: 13px;
+}
+
+.fde-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 7px;
+  background: var(--fde-color);
+  border-radius: 50%;
+}
+
+.content-panel {
+  min-width: 0;
+  min-height: 620px;
+  padding: 28px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 16px 40px rgba(22, 54, 62, 0.06);
+}
+
+.panel-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 26px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.context-label {
+  margin: 0 0 7px;
+  color: var(--sea);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.panel-heading h2,
+.fde-title {
+  margin: 0;
+  color: var(--deep);
+  font-size: clamp(28px, 3.2vw, 42px);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+
+.panel-description {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.heading-number {
+  text-align: right;
+}
+
+.heading-number strong {
+  display: block;
+  color: var(--deep);
+  font: 600 clamp(36px, 4.2vw, 55px)/1 var(--mono);
+  letter-spacing: -0.06em;
+}
+
+.heading-number span {
+  display: block;
+  margin-top: 7px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.center-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  padding: 18px 0 4px;
+}
+
+.fde-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  padding: 18px 0 4px;
+}
+
+.metric {
+  min-width: 0;
+  padding: 0 18px;
+  border-right: 1px solid var(--line-soft);
+}
+
+.metric:first-child {
+  padding-left: 0;
+}
+
+.metric:last-child {
+  padding-right: 0;
+  border-right: 0;
+}
+
+.metric dt {
+  margin-bottom: 3px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.metric dd {
+  margin: 0;
+  color: var(--deep);
+  font: 600 18px/1.4 var(--mono);
+}
+
+.section-title-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 18px;
+  margin: 24px 0 12px;
+}
+
+.section-title-row h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.section-title-row p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.dept-list {
+  display: grid;
+  gap: 11px;
+}
+
+.dept-card {
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.dept-card.is-open {
+  border-color: #a9cbc4;
+  box-shadow: 0 10px 26px rgba(24, 68, 75, 0.07);
+}
+
+.card-toggle {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 30px;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  padding: 16px 17px;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.card-toggle:hover {
+  background: #f8fbfa;
+}
+
+.card-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px 11px;
+}
+
+.card-title-row h4 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  color: var(--sea-dark);
+  background: var(--mint-2);
+  border: 1px solid #cfe7e0;
+  border-radius: 6px;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.status-badge.is-unmapped {
+  color: #9f4930;
+  background: var(--coral-soft);
+  border-color: #f0d2c7;
+}
+
+.status-badge.is-pending {
+  color: #99601f;
+  background: var(--pending-soft);
+  border-color: #ecd8b8;
+}
+
+.card-fde {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.card-fde b {
+  margin-right: 6px;
+  color: var(--sea-dark);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.card-fde.is-unmapped b {
+  color: var(--coral);
+}
+
+.card-count {
+  color: var(--deep);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.card-count strong {
+  font: 600 22px/1 var(--mono);
+  letter-spacing: -0.04em;
+}
+
+.card-count span {
+  margin-left: 3px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.card-chevron {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  color: #60777e;
+  place-items: center;
+  background: #f1f6f5;
+  border-radius: 8px;
+  transition: transform 160ms ease, background 160ms ease;
+}
+
+.card-toggle[aria-expanded='true'] .card-chevron {
+  color: var(--sea-dark);
+  background: var(--mint);
+  transform: rotate(180deg);
+}
+
+.card-chevron svg {
+  width: 14px;
+  height: 14px;
+}
+
+.card-body {
+  padding: 0 17px 17px;
+  background: var(--surface);
+}
+
+.scope-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 12px 0 13px;
+  color: var(--muted);
+  border-top: 1px solid var(--line-soft);
+  font-size: 11px;
+}
+
+.scope-summary strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.group-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.group-card {
+  min-width: 0;
+  padding: 13px 14px;
+  background: #f8fbfa;
+  border: 1px solid #dce9e6;
+  border-radius: 11px;
+}
+
+.group-card.is-wide {
+  grid-column: 1 / -1;
+}
+
+.group-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 9px;
+}
+
+.group-head strong {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.group-head span {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font: 500 11px/1 var(--mono);
+}
+
+.role-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.role-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 8px;
+  color: #385359;
+  background: #ffffff;
+  border: 1px solid #d7e5e2;
+  border-radius: 6px;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.role-chip b {
+  color: var(--sea-dark);
+  font: 600 10px/1.25 var(--mono);
+}
+
+.role-chip mark,
+.card-heading-mark {
+  padding: 0 2px;
+  color: inherit;
+  background: #ffe6a9;
+  border-radius: 2px;
+}
+
+.fde-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 24px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.fde-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 13px;
+}
+
+.fde-color-mark {
+  width: 13px;
+  height: 13px;
+  flex: 0 0 auto;
+  background: var(--fde-color);
+  border-radius: 4px;
+  transform: rotate(45deg);
+}
+
+.fde-status-note {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.fde-status-note.is-unmapped {
+  color: #995039;
+}
+
+.scope-list {
+  display: grid;
+  gap: 11px;
+}
+
+.scope-card {
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.scope-card.is-open {
+  border-color: #a9cbc4;
+  box-shadow: 0 10px 26px rgba(24, 68, 75, 0.07);
+}
+
+.scope-toggle {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 30px;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  padding: 16px 17px;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.scope-toggle:hover {
+  background: #f8fbfa;
+}
+
+.scope-path {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.scope-path svg {
+  width: 12px;
+  height: 12px;
+  color: #8ca19f;
+}
+
+.scope-path strong {
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.scope-subline {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.scope-count {
+  color: var(--deep);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.scope-count strong {
+  font: 600 22px/1 var(--mono);
+  letter-spacing: -0.04em;
+}
+
+.scope-count span {
+  margin-left: 3px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.scope-body {
+  padding: 0 17px 17px;
+}
+
+.responsibility-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.responsibility-grid.is-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.responsibility-card {
+  position: relative;
+  display: flex;
+  min-height: 142px;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 22px;
+  overflow: hidden;
+  padding: 18px 20px 20px;
+  background: #f8fbfa;
+  border: 1px solid #d8e7e3;
+  border-radius: 13px;
+}
+
+.responsibility-card::after {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 4px;
+  height: 100%;
+  content: '';
+  background: var(--responsibility-color, var(--sea));
+}
+
+.responsibility-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.responsibility-type {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  color: var(--sea-dark);
+  background: var(--mint-2);
+  border: 1px solid #cfe7e0;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.responsibility-owner {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.responsibility-card h3 {
+  margin: 0;
+  color: var(--deep);
+  font-size: clamp(20px, 2.1vw, 27px);
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.025em;
+}
+
+.responsibility-card mark {
+  padding: 0 2px;
+  color: inherit;
+  background: #ffe6a9;
+  border-radius: 2px;
+}
+
+.empty-state {
+  display: grid;
+  min-height: 410px;
+  padding: 54px 24px;
+  text-align: center;
+  place-items: center;
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      rgba(21, 125, 118, 0.028),
+      rgba(21, 125, 118, 0.028) 10px,
+      transparent 10px,
+      transparent 20px
+    ),
+    #f7fbfa;
+  border: 1px dashed #b9d0cb;
+  border-radius: var(--radius-md);
+}
+
+.empty-copy {
+  max-width: 430px;
+}
+
+.empty-symbol {
+  display: grid;
+  width: 58px;
+  height: 58px;
+  margin: 0 auto 17px;
+  color: var(--sea);
+  place-items: center;
+  background: var(--mint);
+  border-radius: 50%;
+  font: 600 24px/1 var(--mono);
+}
+
+.empty-copy h3 {
+  margin: 0;
+  color: var(--deep);
+  font-size: 21px;
+  font-weight: 600;
+}
+
+.empty-copy p {
+  margin: 8px 0 18px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.empty-copy button {
+  padding: 9px 15px;
+  color: #ffffff;
+  background: var(--sea);
+  border: 0;
+  border-radius: 9px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.page-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 20px 4px 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.page-footer strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 1180px) {
+  .facts-band {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .unmapped-shortcut {
+    grid-column: 1 / -1;
+    min-height: 70px;
+    border-top: 1px solid #efd4c9;
+  }
+
+  .workspace {
+    grid-template-columns: 280px minmax(0, 1fr);
+  }
+
+  .toolbar-actions {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 930px) {
+  .page {
+    width: min(100% - 24px, 760px);
+    padding-top: 12px;
+  }
+
+  .hero {
+    min-height: 0;
+    padding: 26px 26px 24px;
+    border-radius: 22px 22px 12px 12px;
+  }
+
+  .hero-grid {
+    grid-template-columns: 1fr;
+    gap: 26px;
+  }
+
+  .coverage-dial {
+    grid-row: 1;
+    width: 150px;
+    justify-self: end;
+    margin-top: -10px;
+  }
+
+  .dial-copy strong {
+    font-size: 34px;
+  }
+
+  .dial-copy strong span {
+    font-size: 16px;
+  }
+
+  .dial-copy small {
+    margin-top: 6px;
+    font-size: 10px;
+  }
+
+  .hero-copy {
+    grid-row: 2;
+  }
+
+  .hero-top {
+    display: contents;
+  }
+
+  .hero-meta {
+    z-index: 1;
+    order: 1;
+  }
+
+  .coverage-dial {
+    position: absolute;
+    top: 28px;
+    right: 24px;
+  }
+
+  .hero-spectrum {
+    margin-top: 26px;
+  }
+
+  .facts-band {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 0 10px;
+  }
+
+  .fact {
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .fact:nth-child(3) {
+    border-right: 0;
+  }
+
+  .fact:nth-child(4),
+  .fact:nth-child(5) {
+    border-bottom: 0;
+  }
+
+  .unmapped-shortcut {
+    border-top: 1px solid #efd4c9;
+  }
+
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .nav-panel {
+    position: static;
+    width: 100%;
+    min-width: 0;
+    max-height: none;
+    padding: 12px;
+    overflow: visible;
+  }
+
+  .nav-heading {
+    padding-bottom: 8px;
+  }
+
+  .nav-list {
+    display: flex;
+    gap: 8px;
+    min-width: 0;
+    overflow-x: auto;
+    padding: 2px 2px 7px;
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+  }
+
+  .nav-button {
+    width: 210px;
+    min-width: 210px;
+    scroll-snap-align: start;
+    border-color: var(--line-soft);
+  }
+
+  .nav-button[aria-current='true']::before {
+    top: auto;
+    right: 12px;
+    bottom: 0;
+    left: 12px;
+    width: auto;
+    height: 3px;
+    border-radius: 4px 4px 0 0;
+  }
+
+  .content-panel {
+    padding: 22px;
+  }
+}
+
+@media (max-width: 700px) {
+  .page {
+    width: min(100% - 16px, 620px);
+    padding-top: 8px;
+  }
+
+  .hero {
+    padding: 22px 20px 20px;
+    border-radius: 18px 18px 10px 10px;
+  }
+
+  .hero-top {
+    display: flex;
+    margin-bottom: 102px;
+  }
+
+  .hero-meta {
+    gap: 8px;
+  }
+
+  .meta-tag {
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+
+  .coverage-dial {
+    top: 68px;
+    right: 18px;
+    width: 132px;
+  }
+
+  .dial-copy em {
+    margin-top: 2px;
+    font-size: 8px;
+    letter-spacing: -0.035em;
+    white-space: nowrap;
+  }
+
+  .hero h1 {
+    font-size: clamp(36px, 11vw, 54px);
+  }
+
+  .hero-desc {
+    margin-top: 13px;
+    font-size: 15px;
+  }
+
+  .spectrum-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .spectrum-legend {
+    gap: 7px 13px;
+  }
+
+  .facts-band {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 0 6px;
+  }
+
+  .fact {
+    padding: 15px 16px;
+  }
+
+  .fact:nth-child(2n) {
+    border-right: 0;
+  }
+
+  .fact:nth-child(3) {
+    border-right: 1px solid var(--line-soft);
+  }
+
+  .fact:nth-child(4) {
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .fact:nth-child(5) {
+    grid-column: 1 / -1;
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .control-shell {
+    position: static;
+    padding: 8px;
+  }
+
+  .control-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .view-tabs,
+  .search-box,
+  .filter-group {
+    width: 100%;
+    max-width: none;
+  }
+
+  .view-tabs,
+  .search-box {
+    grid-column: 1 / -1;
+  }
+
+  .view-tab {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 5px;
+    font-size: 12px;
+  }
+
+  .filter-group {
+    justify-content: space-between;
+  }
+
+  .filter-chip {
+    flex: 1;
+  }
+
+  .toolbar-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+
+  .tool-button {
+    padding: 0 10px;
+  }
+
+  .tool-button .button-label {
+    display: none;
+  }
+
+  .result-line {
+    align-items: flex-start;
+  }
+
+  .keyboard-hint {
+    display: none;
+  }
+
+  .content-panel {
+    padding: 18px 15px;
+  }
+
+  .panel-heading,
+  .fde-heading {
+    grid-template-columns: 1fr;
+    align-items: start;
+    gap: 14px;
+  }
+
+  .heading-number {
+    text-align: left;
+  }
+
+  .heading-number strong {
+    font-size: 40px;
+  }
+
+  .center-metrics,
+  .fde-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 0;
+  }
+
+  .metric {
+    padding: 0 12px;
+  }
+
+  .metric:nth-child(2n) {
+    padding-right: 0;
+    border-right: 0;
+  }
+
+  .metric:nth-child(2n + 1) {
+    padding-left: 0;
+  }
+
+  .section-title-row {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .card-toggle,
+  .scope-toggle {
+    grid-template-columns: minmax(0, 1fr) auto 28px;
+    gap: 9px;
+    padding: 14px;
+  }
+
+  .card-body,
+  .scope-body {
+    padding-right: 14px;
+    padding-left: 14px;
+  }
+
+  .group-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .group-card.is-wide {
+    grid-column: auto;
+  }
+
+  .responsibility-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .responsibility-grid.is-single {
+    grid-template-columns: 1fr;
+  }
+
+  .page-footer {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 5px;
+  }
+}
+
+@media (max-width: 430px) {
+  .hero-top {
+    margin-bottom: 110px;
+  }
+
+  .coverage-dial {
+    top: 74px;
+    right: 13px;
+  }
+
+  .toolbar-actions {
+    grid-column: 1 / -1;
+    justify-content: stretch;
+  }
+
+  .tool-button {
+    flex: 1;
+  }
+
+  .card-toggle,
+  .scope-toggle {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .card-chevron {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 13mm;
+  }
+
+  body {
+    background: #ffffff;
+    font-size: 11px;
+  }
+
+  .page {
+    width: 100%;
+    padding: 0;
+  }
+
+  .hero {
+    min-height: 0;
+    padding: 22px 24px;
+    color: var(--deep);
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .hero-art,
+  .hero-spectrum,
+  .control-shell,
+  .nav-panel,
+  .result-line,
+  .card-chevron,
+  .page-footer {
+    display: none !important;
+  }
+
+  .hero-grid {
+    display: block;
+  }
+
+  .hero-top {
+    margin-bottom: 12px;
+  }
+
+  .hero-meta,
+  .hero-desc {
+    color: var(--muted);
+  }
+
+  .meta-tag {
+    color: var(--ink);
+    background: transparent;
+    border-color: var(--line);
+  }
+
+  .coverage-dial {
+    position: absolute;
+    top: 18px;
+    right: 24px;
+    width: 110px;
+  }
+
+  .dial-copy strong {
+    color: var(--deep);
+    font-size: 27px;
+  }
+
+  .dial-copy small {
+    color: var(--muted);
+  }
+
+  .dial-copy em {
+    display: none;
+  }
+
+  .facts-band {
+    margin: 0;
+    border-top: 1px solid var(--line);
+    box-shadow: none;
+  }
+
+  .workspace {
+    display: block;
+    margin-top: 12px;
+  }
+
+  .content-panel {
+    min-height: 0;
+    padding: 18px 0 0;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .dept-card,
+  .scope-card,
+  .responsibility-card,
+  .group-card {
+    break-inside: avoid;
+  }
+
+  .card-body[hidden],
+  .scope-body[hidden] {
+    display: block !important;
+  }
+
+  .card-toggle,
+  .scope-toggle {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .card-chevron {
+    display: none !important;
+  }
+}
+
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#explorer">跳到覆盖明细</a>
+
+  <div class="page">
+    <header class="hero" aria-labelledby="page-title">
+      <svg class="hero-art" viewBox="0 0 960 620" aria-hidden="true">
+        <g fill="none" stroke="#79d7c2" stroke-width="1.2">
+          <path d="M-40 470C110 350 205 352 305 403s190 17 291-75 231-139 414-92"/>
+          <path d="M-36 510C125 384 217 394 312 441s192 11 287-80 225-122 401-82"/>
+          <path d="M-28 550C144 422 238 438 328 476s192 1 278-88 221-104 386-69"/>
+          <path d="M22 587C176 467 265 479 349 507s188-9 271-94 207-86 362-58"/>
+          <path d="M95 612C231 513 311 524 392 542s173-33 247-104 171-65 311-43"/>
+          <path d="M385 20C470 98 562 147 675 122s231-14 340 75"/>
+          <path d="M430 14C512 78 595 112 699 89s210-9 315 68"/>
+        </g>
+      </svg>
+
+      <div class="hero-top">
+        <div class="hero-meta">
+          <span class="meta-tag"><i class="meta-mark" aria-hidden="true"></i>版本 V1.0</span>
+          <span>统计日期 2026-12-14</span>
+        </div>
+      </div>
+
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <h1 id="page-title">钉钉组织覆盖快照</h1>
+          <p class="hero-desc">查看部门覆盖，以及部门FDE、流程FDE和交互FDE的负责范围。</p>
+        </div>
+
+        <div class="coverage-dial" role="img" aria-label="具名部门FDE覆盖率 99.5%，2,663 人，共 2,676 人">
+          <svg viewBox="0 0 180 180" aria-hidden="true">
+            <circle class="dial-track" cx="90" cy="90" r="70"></circle>
+            <circle class="dial-value" cx="90" cy="90" r="70" pathLength="100" stroke-dasharray="99.5 0.5"></circle>
+          </svg>
+          <div class="dial-copy">
+            <strong>99.5<span>%</span></strong>
+            <small>具名部门FDE覆盖率</small>
+            <em>2,663 / 2,676 人</em>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-spectrum">
+        <div class="spectrum-heading">
+          <strong>部门FDE覆盖分布</strong>
+          <span>色块宽度代表覆盖人数，点击查看负责范围</span>
+        </div>
+        <div class="spectrum-bar" id="spectrumBar" aria-label="部门FDE覆盖人数分布"></div>
+        <div class="spectrum-legend" id="spectrumLegend"></div>
+      </div>
+    </header>
+
+    <section class="facts-band" aria-label="组织覆盖摘要">
+      <div class="fact"><strong>4</strong><span>中心</span></div>
+      <div class="fact"><strong>19</strong><span>二级部门</span></div>
+      <div class="fact"><strong>71</strong><span>三级小组或直属单元</span></div>
+      <div class="fact"><strong>176</strong><span>岗位记录</span></div>
+      <div class="fact"><strong>2,676</strong><span>覆盖范围人数</span></div>
+      <button class="unmapped-shortcut" id="showUnmapped" type="button">
+        <span>
+          <strong>13</strong>
+          <span>人未明确部门FDE，均为待定</span>
+        </span>
+        <span class="shortcut-action">查看范围
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+        </span>
+      </button>
+    </section>
+
+    <main class="explorer" id="explorer">
+      <div class="control-shell">
+        <div class="control-bar">
+          <div class="view-tabs" role="tablist" aria-label="查看维度">
+            <button class="view-tab" id="tabDepartment" type="button" role="tab" aria-selected="true" aria-controls="workspace" data-view="department">部门维度</button>
+            <button class="view-tab" id="tabDepartmentFde" type="button" role="tab" aria-selected="false" aria-controls="workspace" data-view="fde">部门FDE</button>
+            <button class="view-tab" id="tabProcessFde" type="button" role="tab" aria-selected="false" aria-controls="workspace" data-view="processFde">流程FDE</button>
+            <button class="view-tab" id="tabInteractionFde" type="button" role="tab" aria-selected="false" aria-controls="workspace" data-view="interactionFde">交互FDE</button>
+          </div>
+
+          <label class="search-box" for="searchInput">
+            <span class="sr-only">搜索中心、部门、小组或岗位</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.6-3.6"></path></svg>
+            <input id="searchInput" type="search" autocomplete="off" placeholder="搜索中心、部门、小组或岗位" aria-label="搜索中心、部门、小组或岗位">
+            <kbd aria-hidden="true">/</kbd>
+          </label>
+
+          <div class="filter-group" role="group" aria-label="覆盖状态筛选">
+            <button class="filter-chip" type="button" data-coverage="all" aria-pressed="true">全部</button>
+            <button class="filter-chip" type="button" data-coverage="mapped" aria-pressed="false">已明确</button>
+            <button class="filter-chip" type="button" data-coverage="unmapped" aria-pressed="false">未明确</button>
+          </div>
+
+          <div class="toolbar-actions">
+            <button class="tool-button" id="toggleAll" type="button" aria-label="展开全部" aria-expanded="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 13 5 5 5-5M7 6l5 5 5-5"></path></svg>
+              <span class="button-label">展开全部</span>
+            </button>
+            <button class="tool-button" id="printButton" type="button" aria-label="打印">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 9V3h10v6M7 18H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><path d="M7 14h10v7H7z"></path></svg>
+              <span class="button-label">打印</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="result-line">
+        <div id="resultMeta" role="status" aria-live="polite"></div>
+        <div class="keyboard-hint">按 / 搜索，按 Esc 清除</div>
+      </div>
+
+      <div class="workspace" id="workspace" role="tabpanel" aria-labelledby="tabDepartment">
+        <aside class="nav-panel" aria-label="覆盖范围导航">
+          <div class="nav-heading">
+            <h2 id="navTitle">中心</h2>
+            <span id="navMeta"></span>
+          </div>
+          <div class="nav-list" id="navList"></div>
+        </aside>
+        <section class="content-panel" id="contentPanel"></section>
+      </div>
+    </main>
+
+    <footer class="page-footer">
+      <span><strong>钉钉组织覆盖快照</strong> V1.0</span>
+      <span>共 4 个中心，2,676 人</span>
+    </footer>
+  </div>
+
+  <noscript>
+    <div style="max-width:720px;margin:24px auto;padding:24px;background:#fff;border:1px solid #cbdcd8;border-radius:16px">
+      此页面需要启用 JavaScript 才能查看部门、部门FDE、流程FDE和交互FDE的覆盖明细。
+    </div>
+  </noscript>
+
+  <script>
+const DATA = {"meta":{"version":"V1.0","date":"2026-12-14","people":2676,"covered":2663,"unmapped":13,"coverageRate":99.5,"fdeCount":9,"centerCount":4,"deptCount":19,"groupCount":71,"roleCount":176,"pendingUnmapped":13},"centers":[{"name":"业务支持中心","departments":[{"name":"大客户部","fde":"汪淼（朱均泽）","people":12,"groups":[{"name":"创新业务组","people":2,"roles":[{"name":"大客户业务经理","people":2}]},{"name":"建筑业务组","people":4,"roles":[{"name":"大客户业务经理","people":3},{"name":"大客户组长","people":1}]},{"name":"运营与支持组","people":6,"roles":[{"name":"大客户支持伙伴","people":5},{"name":"大客户支持组长","people":1}]}],"center":"业务支持中心","covered":true,"groupCount":3,"roleCount":5},{"name":"市场开发部","fde":"汪淼（朱均泽）","people":5,"groups":[{"name":"多品类开发组","people":2,"roles":[{"name":"市场开发伙伴","people":2}]},{"name":"市场信息组","people":2,"roles":[{"name":"市场开发伙伴","people":2}]},{"name":"（部门直属）","people":1,"roles":[{"name":"市场开发组长","people":1}]}],"center":"业务支持中心","covered":true,"groupCount":3,"roleCount":3},{"name":"应收支持组","fde":"汪淼（朱均泽）","people":16,"groups":[{"name":"外访组","people":14,"roles":[{"name":"应收支持伙伴","people":12},{"name":"应收支持组长","people":2}]},{"name":"承诺协商组","people":1,"roles":[{"name":"应收支持伙伴","people":1}]},{"name":"（部门直属）","people":1,"roles":[{"name":"应收支持伙伴","people":1}]}],"center":"业务支持中心","covered":true,"groupCount":3,"roleCount":4},{"name":"技术支持组","fde":"汪淼（朱均泽）","people":8,"groups":[{"name":"（部门直属）","people":8,"roles":[{"name":"技术支持伙伴","people":4},{"name":"技术支持实习生","people":2},{"name":"技术支持组长","people":2}]}],"center":"业务支持中心","covered":true,"groupCount":1,"roleCount":3},{"name":"海外拓展部","fde":"存中（耿璐朋）","people":97,"groups":[{"name":"国际物流组","people":1,"roles":[{"name":"海外拓展伙伴","people":1}]},{"name":"海外区域","people":95,"roles":[{"name":"售后服务工程师","people":25},{"name":"业务经理","people":24},{"name":"业务助理","people":9},{"name":"城市合伙人","people":9},{"name":"资产管理员","people":9},{"name":"门店服务组长","people":6},{"name":"区域综管","people":4},{"name":"区域合伙人","people":3},{"name":"区域服务组长","people":2},{"name":"法务风控伙伴","people":1},{"name":"海外拓展组长","people":1},{"name":"班组长","people":1},{"name":"财务核算伙伴","people":1}]},{"name":"海外运营组","people":1,"roles":[{"name":"海外拓展伙伴","people":1}]}],"center":"业务支持中心","covered":true,"groupCount":3,"roleCount":15},{"name":"资产管理部","fde":"立夫（黄立夫）","people":15,"groups":[{"name":"基建标准化组","people":1,"roles":[{"name":"资产管理组长","people":1}]},{"name":"多品类资产管理组","people":2,"roles":[{"name":"资产管理伙伴","people":2}]},{"name":"物流管理组","people":4,"roles":[{"name":"资产管理伙伴","people":3},{"name":"资产管理组长","people":1}]},{"name":"资产运营组","people":7,"roles":[{"name":"资产管理伙伴","people":6},{"name":"资产管理组长","people":1}]},{"name":"（部门直属）","people":1,"roles":[{"name":"资产管理组长","people":1}]}],"center":"业务支持中心","covered":true,"groupCount":5,"roleCount":7},{"name":"采购支持部","fde":"立夫（黄立夫）","people":12,"groups":[{"name":"开发组","people":1,"roles":[{"name":"采购支持伙伴","people":1}]},{"name":"整机交付组","people":5,"roles":[{"name":"采购支持伙伴","people":4},{"name":"采购支持组长","people":1}]},{"name":"配件交付组","people":4,"roles":[{"name":"采购支持伙伴","people":3},{"name":"采购支持组长","people":1}]},{"name":"（部门直属）","people":2,"roles":[{"name":"采购支持组长","people":2}]}],"center":"业务支持中心","covered":true,"groupCount":4,"roleCount":6},{"name":"销售支持部","fde":"昌硕（洪昌硕）","people":2047,"groups":[{"name":"北区","people":951,"roles":[{"name":"业务经理","people":720},{"name":"资产管理员","people":80},{"name":"城市合伙人","people":73},{"name":"业务助理","people":57},{"name":"区域合伙人","people":6},{"name":"区域综管","people":6},{"name":"门店业务助理","people":3},{"name":"区域资产","people":2},{"name":"门店资产管理员","people":2},{"name":"未设职位","people":1},{"name":"物流司机","people":1}]},{"name":"南区","people":1034,"roles":[{"name":"业务经理","people":756},{"name":"资产管理员","people":100},{"name":"城市合伙人","people":90},{"name":"业务助理","people":63},{"name":"区域合伙人","people":8},{"name":"区域综管","people":8},{"name":"区域资产","people":5},{"name":"未设职位","people":2},{"name":"门店资产管理员","people":2}]},{"name":"叉车运营组","people":6,"roles":[{"name":"叉车合伙人","people":2},{"name":"叉车运营伙伴","people":2},{"name":"大客户业务经理","people":2}]},{"name":"多品类运营组","people":4,"roles":[{"name":"多品类合伙人","people":2},{"name":"多品类运营伙伴","people":2}]},{"name":"无人机运营组","people":13,"roles":[{"name":"售后服务工程师","people":5},{"name":"大客户业务经理","people":3},{"name":"业务经理","people":2},{"name":"无人机合伙人","people":1},{"name":"无人机技术组长","people":1},{"name":"无人机运营伙伴","people":1}]},{"name":"电销组","people":34,"roles":[{"name":"电销专员","people":29},{"name":"电销组长","people":3},{"name":"电销伙伴","people":1},{"name":"电销合伙人","people":1}]},{"name":"目标管理组","people":2,"roles":[{"name":"销售支持伙伴","people":1},{"name":"销售支持组长","people":1}]},{"name":"综合运营组","people":3,"roles":[{"name":"销售支持伙伴","people":2},{"name":"销售支持组长","people":1}]}],"center":"业务支持中心","covered":true,"groupCount":8,"roleCount":39}],"people":2212,"deptCount":8,"groupCount":30,"roleCount":82,"covered":2212,"unmapped":0,"coverageRate":100.0},{"name":"数智运营中心","departments":[{"name":"产品设计部","fde":"明安（郝欣豪）","people":23,"groups":[{"name":"AI平台组","people":10,"roles":[{"name":"ai产品工程师","people":7},{"name":"UI设计师","people":2},{"name":"产品组长","people":1}]},{"name":"IT运营组","people":3,"roles":[{"name":"产品运营","people":2},{"name":"产品经理","people":1}]},{"name":"业务组","people":2,"roles":[{"name":"产品经理","people":2}]},{"name":"交付组","people":2,"roles":[{"name":"产品经理","people":2}]},{"name":"财务组","people":3,"roles":[{"name":"产品经理","people":2},{"name":"产品组长","people":1}]},{"name":"资产组","people":3,"roles":[{"name":"产品经理","people":3}]}],"center":"数智运营中心","covered":true,"groupCount":6,"roleCount":10},{"name":"技术研发部","fde":"明安（郝欣豪）","people":44,"groups":[{"name":"AI平台域","people":11,"roles":[{"name":"开发工程师","people":6},{"name":"技术组长","people":2},{"name":"技术实习生","people":1},{"name":"测试工程师","people":1},{"name":"测试组长","people":1}]},{"name":"业务域","people":7,"roles":[{"name":"开发工程师","people":6},{"name":"测试工程师","people":1}]},{"name":"交付域","people":5,"roles":[{"name":"开发工程师","people":4},{"name":"测试工程师","people":1}]},{"name":"房车域","people":4,"roles":[{"name":"开发工程师","people":3},{"name":"测试工程师","people":1}]},{"name":"财务域","people":7,"roles":[{"name":"开发工程师","people":5},{"name":"测试工程师","people":2}]},{"name":"资产域","people":9,"roles":[{"name":"开发工程师","people":7},{"name":"技术组长","people":1},{"name":"测试工程师","people":1}]},{"name":"（部门直属）","people":1,"roles":[{"name":"技术组长","people":1}]}],"center":"数智运营中心","covered":true,"groupCount":7,"roleCount":17},{"name":"数据管理部","fde":"明安（郝欣豪）","people":5,"groups":[{"name":"（部门直属）","people":5,"roles":[{"name":"数据管理师","people":4},{"name":"数据管理组长","people":1}]}],"center":"数智运营中心","covered":true,"groupCount":1,"roleCount":2},{"name":"服务效能部","fde":"墨轲（王子华）","people":221,"groups":[{"name":"服务质控组","people":4,"roles":[{"name":"服务效能伙伴","people":3},{"name":"服务效能组长","people":1}]},{"name":"服务赋能组","people":210,"roles":[{"name":"门店服务组长","people":163},{"name":"售后服务工程师","people":22},{"name":"区域服务组长","people":14},{"name":"班组长","people":3},{"name":"服务效能伙伴","people":2},{"name":"业务经理","people":1},{"name":"代理服务主任","people":1},{"name":"分仓班组长","people":1},{"name":"区域技术支持","people":1},{"name":"服务效能组长","people":1},{"name":"门店班组长","people":1}]},{"name":"赋能运营组","people":7,"roles":[{"name":"服务效能伙伴","people":6},{"name":"服务效能组长","people":1}]}],"center":"数智运营中心","covered":true,"groupCount":3,"roleCount":15},{"name":"流程运营部","fde":"明安（郝欣豪）","people":18,"groups":[{"name":"客户服务组","people":8,"roles":[{"name":"客户服务伙伴","people":7},{"name":"客户服务组长","people":1}]},{"name":"流程架构组","people":2,"roles":[{"name":"流程运营伙伴","people":2}]},{"name":"运营BP组","people":7,"roles":[{"name":"流程运营伙伴","people":6},{"name":"流程运营组长","people":1}]},{"name":"（部门直属）","people":1,"roles":[{"name":"未设职位","people":1}]}],"center":"数智运营中心","covered":true,"groupCount":4,"roleCount":6}],"people":311,"deptCount":5,"groupCount":21,"roleCount":50,"covered":311,"unmapped":0,"coverageRate":100.0},{"name":"财法保障中心","departments":[{"name":"合规部","fde":"伯安（李小雅）","people":4,"groups":[{"name":"（部门直属）","people":4,"roles":[{"name":"合规伙伴","people":2},{"name":"合规组长","people":2}]}],"center":"财法保障中心","covered":true,"groupCount":1,"roleCount":2},{"name":"法务风控部","fde":"伯安（李小雅）","people":38,"groups":[{"name":"合同流程组","people":12,"roles":[{"name":"法务风控伙伴","people":11},{"name":"法务风控组长","people":1}]},{"name":"律师事务组","people":14,"roles":[{"name":"法务风控伙伴","people":13},{"name":"法务风控组长","people":1}]},{"name":"文档支持组","people":8,"roles":[{"name":"法务风控伙伴","people":5},{"name":"法务风控实习生","people":2},{"name":"法务风控组长","people":1}]},{"name":"风险内控组","people":4,"roles":[{"name":"法务风控伙伴","people":4}]}],"center":"财法保障中心","covered":true,"groupCount":4,"roleCount":8},{"name":"综合办公室","fde":"伯安（李小雅）","people":6,"groups":[{"name":"（部门直属）","people":6,"roles":[{"name":"伙伴","people":3},{"name":"未设职位","people":2},{"name":"组长","people":1}]}],"center":"财法保障中心","covered":true,"groupCount":1,"roleCount":3},{"name":"财务支持部","fde":"明威（周宇科）","people":65,"groups":[{"name":"业财组","people":4,"roles":[{"name":"业财伙伴","people":3},{"name":"业财组长","people":1}]},{"name":"核算组","people":44,"roles":[{"name":"财务核算伙伴","people":38},{"name":"财务核算组长","people":5},{"name":"业财伙伴","people":1}]},{"name":"结算组","people":16,"roles":[{"name":"结算伙伴","people":12},{"name":"结算组长","people":4}]},{"name":"（部门直属）","people":1,"roles":[{"name":"财务支持组长","people":1}]}],"center":"财法保障中心","covered":true,"groupCount":4,"roleCount":8}],"people":113,"deptCount":4,"groupCount":10,"roleCount":21,"covered":113,"unmapped":0,"coverageRate":100.0},{"name":"人力行政服务中心","departments":[{"name":"人力资源部","fde":"光启（朱龙辉）","people":27,"groups":[{"name":"人事薪酬组","people":8,"roles":[{"name":"人力资源伙伴","people":5},{"name":"人力资源组长","people":2},{"name":"未设职位","people":1}]},{"name":"人才管理组","people":8,"roles":[{"name":"人力资源伙伴","people":5},{"name":"人力资源组长","people":2},{"name":"未设职位","people":1}]},{"name":"招聘支持组","people":7,"roles":[{"name":"人力资源伙伴","people":6},{"name":"人力资源组长","people":1}]},{"name":"绩效管控组","people":3,"roles":[{"name":"ai产品工程师","people":1},{"name":"人力资源伙伴","people":1},{"name":"人力资源组长","people":1}]},{"name":"（部门直属）","people":1,"roles":[{"name":"组长","people":1}]}],"center":"人力行政服务中心","covered":true,"groupCount":5,"roleCount":12},{"name":"行政服务部","fde":"待定","people":13,"groups":[{"name":"企业文化组","people":4,"roles":[{"name":"企业文化实习生","people":2},{"name":"企业文化伙伴","people":1},{"name":"企业文化组长","people":1}]},{"name":"网络运维组","people":1,"roles":[{"name":"行政服务伙伴","people":1}]},{"name":"行政采购组","people":2,"roles":[{"name":"行政服务实习生","people":1},{"name":"行政服务组长","people":1}]},{"name":"运营服务组","people":4,"roles":[{"name":"行政服务伙伴","people":2},{"name":"行政服务实习生","people":1},{"name":"行政服务组长","people":1}]},{"name":"（部门直属）","people":2,"roles":[{"name":"未设职位","people":1},{"name":"行政服务组长","people":1}]}],"center":"人力行政服务中心","covered":false,"groupCount":5,"roleCount":11}],"people":40,"deptCount":2,"groupCount":10,"roleCount":23,"covered":27,"unmapped":13,"coverageRate":67.5}],"fdes":[{"name":"昌硕（洪昌硕）","displayName":"昌硕（洪昌硕）","covered":true,"people":2047,"share":76.5,"centerCount":1,"deptCount":1,"groupCount":8,"roleCount":39,"centers":["业务支持中心"],"scopes":[{"center":"业务支持中心","department":"销售支持部","people":2047,"groups":[{"name":"北区","people":951,"roles":[{"name":"业务经理","people":720},{"name":"资产管理员","people":80},{"name":"城市合伙人","people":73},{"name":"业务助理","people":57},{"name":"区域合伙人","people":6},{"name":"区域综管","people":6},{"name":"门店业务助理","people":3},{"name":"区域资产","people":2},{"name":"门店资产管理员","people":2},{"name":"未设职位","people":1},{"name":"物流司机","people":1}]},{"name":"南区","people":1034,"roles":[{"name":"业务经理","people":756},{"name":"资产管理员","people":100},{"name":"城市合伙人","people":90},{"name":"业务助理","people":63},{"name":"区域合伙人","people":8},{"name":"区域综管","people":8},{"name":"区域资产","people":5},{"name":"未设职位","people":2},{"name":"门店资产管理员","people":2}]},{"name":"叉车运营组","people":6,"roles":[{"name":"叉车合伙人","people":2},{"name":"叉车运营伙伴","people":2},{"name":"大客户业务经理","people":2}]},{"name":"多品类运营组","people":4,"roles":[{"name":"多品类合伙人","people":2},{"name":"多品类运营伙伴","people":2}]},{"name":"无人机运营组","people":13,"roles":[{"name":"售后服务工程师","people":5},{"name":"大客户业务经理","people":3},{"name":"业务经理","people":2},{"name":"无人机合伙人","people":1},{"name":"无人机技术组长","people":1},{"name":"无人机运营伙伴","people":1}]},{"name":"电销组","people":34,"roles":[{"name":"电销专员","people":29},{"name":"电销组长","people":3},{"name":"电销伙伴","people":1},{"name":"电销合伙人","people":1}]},{"name":"目标管理组","people":2,"roles":[{"name":"销售支持伙伴","people":1},{"name":"销售支持组长","people":1}]},{"name":"综合运营组","people":3,"roles":[{"name":"销售支持伙伴","people":2},{"name":"销售支持组长","people":1}]}]}]},{"name":"墨轲（王子华）","displayName":"墨轲（王子华）","covered":true,"people":221,"share":8.3,"centerCount":1,"deptCount":1,"groupCount":3,"roleCount":15,"centers":["数智运营中心"],"scopes":[{"center":"数智运营中心","department":"服务效能部","people":221,"groups":[{"name":"服务质控组","people":4,"roles":[{"name":"服务效能伙伴","people":3},{"name":"服务效能组长","people":1}]},{"name":"服务赋能组","people":210,"roles":[{"name":"门店服务组长","people":163},{"name":"售后服务工程师","people":22},{"name":"区域服务组长","people":14},{"name":"班组长","people":3},{"name":"服务效能伙伴","people":2},{"name":"业务经理","people":1},{"name":"代理服务主任","people":1},{"name":"分仓班组长","people":1},{"name":"区域技术支持","people":1},{"name":"服务效能组长","people":1},{"name":"门店班组长","people":1}]},{"name":"赋能运营组","people":7,"roles":[{"name":"服务效能伙伴","people":6},{"name":"服务效能组长","people":1}]}]}]},{"name":"存中（耿璐朋）","displayName":"存中（耿璐朋）","covered":true,"people":97,"share":3.6,"centerCount":1,"deptCount":1,"groupCount":3,"roleCount":15,"centers":["业务支持中心"],"scopes":[{"center":"业务支持中心","department":"海外拓展部","people":97,"groups":[{"name":"国际物流组","people":1,"roles":[{"name":"海外拓展伙伴","people":1}]},{"name":"海外区域","people":95,"roles":[{"name":"售后服务工程师","people":25},{"name":"业务经理","people":24},{"name":"业务助理","people":9},{"name":"城市合伙人","people":9},{"name":"资产管理员","people":9},{"name":"门店服务组长","people":6},{"name":"区域综管","people":4},{"name":"区域合伙人","people":3},{"name":"区域服务组长","people":2},{"name":"法务风控伙伴","people":1},{"name":"海外拓展组长","people":1},{"name":"班组长","people":1},{"name":"财务核算伙伴","people":1}]},{"name":"海外运营组","people":1,"roles":[{"name":"海外拓展伙伴","people":1}]}]}]},{"name":"明安（郝欣豪）","displayName":"明安（郝欣豪）","covered":true,"people":90,"share":3.4,"centerCount":1,"deptCount":4,"groupCount":18,"roleCount":35,"centers":["数智运营中心"],"scopes":[{"center":"数智运营中心","department":"产品设计部","people":23,"groups":[{"name":"AI平台组","people":10,"roles":[{"name":"ai产品工程师","people":7},{"name":"UI设计师","people":2},{"name":"产品组长","people":1}]},{"name":"IT运营组","people":3,"roles":[{"name":"产品运营","people":2},{"name":"产品经理","people":1}]},{"name":"业务组","people":2,"roles":[{"name":"产品经理","people":2}]},{"name":"交付组","people":2,"roles":[{"name":"产品经理","people":2}]},{"name":"财务组","people":3,"roles":[{"name":"产品经理","people":2},{"name":"产品组长","people":1}]},{"name":"资产组","people":3,"roles":[{"name":"产品经理","people":3}]}]},{"center":"数智运营中心","department":"技术研发部","people":44,"groups":[{"name":"AI平台域","people":11,"roles":[{"name":"开发工程师","people":6},{"name":"技术组长","people":2},{"name":"技术实习生","people":1},{"name":"测试工程师","people":1},{"name":"测试组长","people":1}]},{"name":"业务域","people":7,"roles":[{"name":"开发工程师","people":6},{"name":"测试工程师","people":1}]},{"name":"交付域","people":5,"roles":[{"name":"开发工程师","people":4},{"name":"测试工程师","people":1}]},{"name":"房车域","people":4,"roles":[{"name":"开发工程师","people":3},{"name":"测试工程师","people":1}]},{"name":"财务域","people":7,"roles":[{"name":"开发工程师","people":5},{"name":"测试工程师","people":2}]},{"name":"资产域","people":9,"roles":[{"name":"开发工程师","people":7},{"name":"技术组长","people":1},{"name":"测试工程师","people":1}]},{"name":"（部门直属）","people":1,"roles":[{"name":"技术组长","people":1}]}]},{"center":"数智运营中心","department":"数据管理部","people":5,"groups":[{"name":"（部门直属）","people":5,"roles":[{"name":"数据管理师","people":4},{"name":"数据管理组长","people":1}]}]},{"center":"数智运营中心","department":"流程运营部","people":18,"groups":[{"name":"客户服务组","people":8,"roles":[{"name":"客户服务伙伴","people":7},{"name":"客户服务组长","people":1}]},{"name":"流程架构组","people":2,"roles":[{"name":"流程运营伙伴","people":2}]},{"name":"运营BP组","people":7,"roles":[{"name":"流程运营伙伴","people":6},{"name":"流程运营组长","people":1}]},{"name":"（部门直属）","people":1,"roles":[{"name":"未设职位","people":1}]}]}]},{"name":"明威（周宇科）","displayName":"明威（周宇科）","covered":true,"people":65,"share":2.4,"centerCount":1,"deptCount":1,"groupCount":4,"roleCount":8,"centers":["财法保障中心"],"scopes":[{"center":"财法保障中心","department":"财务支持部","people":65,"groups":[{"name":"业财组","people":4,"roles":[{"name":"业财伙伴","people":3},{"name":"业财组长","people":1}]},{"name":"核算组","people":44,"roles":[{"name":"财务核算伙伴","people":38},{"name":"财务核算组长","people":5},{"name":"业财伙伴","people":1}]},{"name":"结算组","people":16,"roles":[{"name":"结算伙伴","people":12},{"name":"结算组长","people":4}]},{"name":"（部门直属）","people":1,"roles":[{"name":"财务支持组长","people":1}]}]}]},{"name":"伯安（李小雅）","displayName":"伯安（李小雅）","covered":true,"people":48,"share":1.8,"centerCount":1,"deptCount":3,"groupCount":6,"roleCount":13,"centers":["财法保障中心"],"scopes":[{"center":"财法保障中心","department":"合规部","people":4,"groups":[{"name":"（部门直属）","people":4,"roles":[{"name":"合规伙伴","people":2},{"name":"合规组长","people":2}]}]},{"center":"财法保障中心","department":"法务风控部","people":38,"groups":[{"name":"合同流程组","people":12,"roles":[{"name":"法务风控伙伴","people":11},{"name":"法务风控组长","people":1}]},{"name":"律师事务组","people":14,"roles":[{"name":"法务风控伙伴","people":13},{"name":"法务风控组长","people":1}]},{"name":"文档支持组","people":8,"roles":[{"name":"法务风控伙伴","people":5},{"name":"法务风控实习生","people":2},{"name":"法务风控组长","people":1}]},{"name":"风险内控组","people":4,"roles":[{"name":"法务风控伙伴","people":4}]}]},{"center":"财法保障中心","department":"综合办公室","people":6,"groups":[{"name":"（部门直属）","people":6,"roles":[{"name":"伙伴","people":3},{"name":"未设职位","people":2},{"name":"组长","people":1}]}]}]},{"name":"汪淼（朱均泽）","displayName":"汪淼（朱均泽）","covered":true,"people":41,"share":1.5,"centerCount":1,"deptCount":4,"groupCount":10,"roleCount":15,"centers":["业务支持中心"],"scopes":[{"center":"业务支持中心","department":"大客户部","people":12,"groups":[{"name":"创新业务组","people":2,"roles":[{"name":"大客户业务经理","people":2}]},{"name":"建筑业务组","people":4,"roles":[{"name":"大客户业务经理","people":3},{"name":"大客户组长","people":1}]},{"name":"运营与支持组","people":6,"roles":[{"name":"大客户支持伙伴","people":5},{"name":"大客户支持组长","people":1}]}]},{"center":"业务支持中心","department":"市场开发部","people":5,"groups":[{"name":"多品类开发组","people":2,"roles":[{"name":"市场开发伙伴","people":2}]},{"name":"市场信息组","people":2,"roles":[{"name":"市场开发伙伴","people":2}]},{"name":"（部门直属）","people":1,"roles":[{"name":"市场开发组长","people":1}]}]},{"center":"业务支持中心","department":"应收支持组","people":16,"groups":[{"name":"外访组","people":14,"roles":[{"name":"应收支持伙伴","people":12},{"name":"应收支持组长","people":2}]},{"name":"承诺协商组","people":1,"roles":[{"name":"应收支持伙伴","people":1}]},{"name":"（部门直属）","people":1,"roles":[{"name":"应收支持伙伴","people":1}]}]},{"center":"业务支持中心","department":"技术支持组","people":8,"groups":[{"name":"（部门直属）","people":8,"roles":[{"name":"技术支持伙伴","people":4},{"name":"技术支持实习生","people":2},{"name":"技术支持组长","people":2}]}]}]},{"name":"光启（朱龙辉）","displayName":"光启（朱龙辉）","covered":true,"people":27,"share":1.0,"centerCount":1,"deptCount":1,"groupCount":5,"roleCount":12,"centers":["人力行政服务中心"],"scopes":[{"center":"人力行政服务中心","department":"人力资源部","people":27,"groups":[{"name":"人事薪酬组","people":8,"roles":[{"name":"人力资源伙伴","people":5},{"name":"人力资源组长","people":2},{"name":"未设职位","people":1}]},{"name":"人才管理组","people":8,"roles":[{"name":"人力资源伙伴","people":5},{"name":"人力资源组长","people":2},{"name":"未设职位","people":1}]},{"name":"招聘支持组","people":7,"roles":[{"name":"人力资源伙伴","people":6},{"name":"人力资源组长","people":1}]},{"name":"绩效管控组","people":3,"roles":[{"name":"ai产品工程师","people":1},{"name":"人力资源伙伴","people":1},{"name":"人力资源组长","people":1}]},{"name":"（部门直属）","people":1,"roles":[{"name":"组长","people":1}]}]}]},{"name":"立夫（黄立夫）","displayName":"立夫（黄立夫）","covered":true,"people":27,"share":1.0,"centerCount":1,"deptCount":2,"groupCount":9,"roleCount":13,"centers":["业务支持中心"],"scopes":[{"center":"业务支持中心","department":"资产管理部","people":15,"groups":[{"name":"基建标准化组","people":1,"roles":[{"name":"资产管理组长","people":1}]},{"name":"多品类资产管理组","people":2,"roles":[{"name":"资产管理伙伴","people":2}]},{"name":"物流管理组","people":4,"roles":[{"name":"资产管理伙伴","people":3},{"name":"资产管理组长","people":1}]},{"name":"资产运营组","people":7,"roles":[{"name":"资产管理伙伴","people":6},{"name":"资产管理组长","people":1}]},{"name":"（部门直属）","people":1,"roles":[{"name":"资产管理组长","people":1}]}]},{"center":"业务支持中心","department":"采购支持部","people":12,"groups":[{"name":"开发组","people":1,"roles":[{"name":"采购支持伙伴","people":1}]},{"name":"整机交付组","people":5,"roles":[{"name":"采购支持伙伴","people":4},{"name":"采购支持组长","people":1}]},{"name":"配件交付组","people":4,"roles":[{"name":"采购支持伙伴","people":3},{"name":"采购支持组长","people":1}]},{"name":"（部门直属）","people":2,"roles":[{"name":"采购支持组长","people":2}]}]}]},{"name":"待定","displayName":"待定","covered":false,"people":13,"share":0.5,"centerCount":1,"deptCount":1,"groupCount":5,"roleCount":11,"centers":["人力行政服务中心"],"scopes":[{"center":"人力行政服务中心","department":"行政服务部","people":13,"groups":[{"name":"企业文化组","people":4,"roles":[{"name":"企业文化实习生","people":2},{"name":"企业文化伙伴","people":1},{"name":"企业文化组长","people":1}]},{"name":"网络运维组","people":1,"roles":[{"name":"行政服务伙伴","people":1}]},{"name":"行政采购组","people":2,"roles":[{"name":"行政服务实习生","people":1},{"name":"行政服务组长","people":1}]},{"name":"运营服务组","people":4,"roles":[{"name":"行政服务伙伴","people":2},{"name":"行政服务实习生","people":1},{"name":"行政服务组长","people":1}]},{"name":"（部门直属）","people":2,"roles":[{"name":"未设职位","people":1},{"name":"行政服务组长","people":1}]}]}]}],"processFdes":[{"name":"田横（郭申淼）","displayName":"田横（郭申淼）","responsibilities":["售后 - 报修流程"]},{"name":"墨轲（王子华）","displayName":"墨轲（王子华）","responsibilities":["交付流程"]},{"name":"基定（吴雨健）","displayName":"基定（吴雨健）","responsibilities":["诉讼流程"]}],"interactionFdes":[{"name":"堂里（）","displayName":"堂里（）","responsibilities":["项目-峰哥","诉讼流程","报修流程","PC端设计技能"]},{"name":"吉岛","displayName":"吉岛","responsibilities":["项目-问数","交付流程","移动端程设计技能"]}]};
+const COLOR_MAP = {
+  '昌硕（洪昌硕）': '#e0ad55',
+  '墨轲（王子华）': '#55c8b4',
+  '存中（耿璐朋）': '#e27b59',
+  '明安（郝欣豪）': '#6ea1df',
+  '明威（周宇科）': '#a98bd4',
+  '伯安（李小雅）': '#7dc39a',
+  '汪淼（朱均泽）': '#d89db3',
+  '光启（朱龙辉）': '#74bed1',
+  '立夫（黄立夫）': '#c2c968',
+  '待定': '#c18a45'
+};
+
+const state = {
+  view: 'department',
+  center: DATA.centers[0].name,
+  fde: DATA.fdes[0].name,
+  processFde: DATA.processFdes[0].name,
+  interactionFde: DATA.interactionFdes[0].name,
+  coverage: 'all',
+  query: '',
+  expandedDepts: new Set(),
+  expandedScopes: new Set(
+    DATA.fdes.flatMap(fde =>
+      fde.scopes.map(scope => `${fde.name}||${scope.center}||${scope.department}`)
+    )
+  ),
+  visibleDepts: [],
+  visibleScopes: []
+};
+
+const els = {
+  spectrumBar: document.getElementById('spectrumBar'),
+  spectrumLegend: document.getElementById('spectrumLegend'),
+  showUnmapped: document.getElementById('showUnmapped'),
+  search: document.getElementById('searchInput'),
+  toggleAll: document.getElementById('toggleAll'),
+  printButton: document.getElementById('printButton'),
+  resultMeta: document.getElementById('resultMeta'),
+  navTitle: document.getElementById('navTitle'),
+  navMeta: document.getElementById('navMeta'),
+  navList: document.getElementById('navList'),
+  workspace: document.getElementById('workspace'),
+  content: document.getElementById('contentPanel'),
+  tabs: [...document.querySelectorAll('.view-tab')],
+  filters: [...document.querySelectorAll('.filter-chip')],
+  filterGroup: document.querySelector('.filter-group'),
+  searchLabel: document.querySelector('.search-box .sr-only')
+};
+
+function esc(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[char]);
+}
+
+function highlight(value, query) {
+  const raw = String(value);
+  const needle = String(query || '').trim();
+  if (!needle) return esc(raw);
+  const rawLower = raw.toLowerCase();
+  const needleLower = needle.toLowerCase();
+  let cursor = 0;
+  let hit = rawLower.indexOf(needleLower);
+  if (hit === -1) return esc(raw);
+  let output = '';
+  while (hit !== -1) {
+    output += esc(raw.slice(cursor, hit));
+    output += `<mark>${esc(raw.slice(hit, hit + needle.length))}</mark>`;
+    cursor = hit + needle.length;
+    hit = rawLower.indexOf(needleLower, cursor);
+  }
+  output += esc(raw.slice(cursor));
+  return output;
+}
+
+function formatPeople(value) {
+  return Number(value).toLocaleString('zh-CN');
+}
+
+function displayOrgName(name) {
+  if (name === '（部门直属）') return '部门直属';
+  return name;
+}
+
+function displayFdeName(name) {
+  return name;
+}
+
+function fdeText(name) {
+  return name;
+}
+
+function colorFor(name) {
+  return COLOR_MAP[name] || '#157d76';
+}
+
+function normalizedQuery() {
+  return state.query.trim().toLowerCase();
+}
+
+function textIncludes(value, needle) {
+  return String(value).toLowerCase().includes(needle);
+}
+
+function coveragePasses(covered) {
+  if (state.coverage === 'mapped') return covered;
+  if (state.coverage === 'unmapped') return !covered;
+  return true;
+}
+
+function deptKey(center, department) {
+  return `${center}||${department}`;
+}
+
+function scopeKey(fde, center, department) {
+  return `${fde}||${center}||${department}`;
+}
+
+function buildSpectrumEntries() {
+  return [
+    ...DATA.fdes.filter(item => item.covered).map(item => ({
+      name: item.name,
+      people: item.people,
+      share: item.share,
+      color: colorFor(item.name),
+      unmapped: false
+    })),
+    {
+      name: '未明确',
+      people: DATA.meta.unmapped,
+      share: Number((DATA.meta.unmapped / DATA.meta.people * 100).toFixed(1)),
+      color: 'linear-gradient(90deg, #c86343 38%, #c18a45 38%)',
+      unmapped: true
+    }
+  ];
+}
+
+function renderSpectrum() {
+  const entries = buildSpectrumEntries();
+  els.spectrumBar.innerHTML = entries.map(entry => {
+    const label = entry.unmapped
+      ? `未明确部门FDE，${entry.people} 人，占 ${entry.share}%`
+      : `${entry.name}，${formatPeople(entry.people)} 人，占 ${entry.share}%`;
+    return `<button class="spectrum-segment" type="button"
+      style="flex:${entry.people} 1 0;--segment-color:${entry.color}"
+      data-spectrum-kind="${entry.unmapped ? 'unmapped' : 'fde'}"
+      data-spectrum-name="${esc(entry.name)}"
+      title="${esc(label)}" aria-label="${esc(label)}"></button>`;
+  }).join('');
+
+  els.spectrumLegend.innerHTML = entries.map(entry => {
+    const label = entry.unmapped ? '未明确' : entry.name.split('（')[0];
+    return `<button class="legend-button" type="button"
+      style="--legend-color:${entry.color}"
+      data-legend-kind="${entry.unmapped ? 'unmapped' : 'fde'}"
+      data-legend-name="${esc(entry.name)}"
+      title="${esc(entry.unmapped ? '查看未明确部门FDE的覆盖范围' : `查看 ${entry.name} 的负责范围`)}">
+      <span class="legend-dot"></span>
+      <span>${esc(label)}</span>
+      <b>${formatPeople(entry.people)}</b>
+    </button>`;
+  }).join('');
+}
+
+function renderSpectrumState() {
+  document.querySelectorAll('.legend-button').forEach(button => {
+    const kind = button.dataset.legendKind;
+    const name = button.dataset.legendName;
+    const active = state.view === 'fde' && (
+      kind === 'unmapped'
+        ? state.fde === '待定'
+        : state.fde === name
+    );
+    button.dataset.active = String(active);
+  });
+}
+
+function matchDepartment(dept, q) {
+  if (!coveragePasses(dept.covered)) return null;
+  const statusWords = dept.fde === '待定'
+    ? '待定 未明确 无具名'
+    : '已明确 具名';
+  if (!q) return { groups: dept.groups, full: true };
+
+  const selfText = [
+    dept.name,
+    displayOrgName(dept.name),
+    dept.fde,
+    fdeText(dept.fde),
+    statusWords
+  ].join(' ');
+  if (textIncludes(selfText, q)) return { groups: dept.groups, full: true };
+
+  const groups = dept.groups.filter(group => (
+    textIncludes(group.name, q)
+    || textIncludes(displayOrgName(group.name), q)
+    || group.roles.some(role => textIncludes(role.name, q))
+  ));
+  if (!groups.length) return null;
+  return { groups, full: false };
+}
+
+function computeDepartmentResults(q = normalizedQuery()) {
+  const results = [];
+  DATA.centers.forEach(center => {
+    const departments = center.departments
+      .map(dept => ({ dept, match: matchDepartment(dept, q) }))
+      .filter(item => item.match);
+    if (!departments.length) return;
+    const people = departments.reduce((sum, item) => sum + item.dept.people, 0);
+    const covered = departments
+      .filter(item => item.dept.covered)
+      .reduce((sum, item) => sum + item.dept.people, 0);
+    results.push({
+      center,
+      departments,
+      people,
+      covered,
+      coverageRate: people ? covered / people * 100 : 0,
+      groupCount: departments.reduce((sum, item) => sum + item.match.groups.length, 0)
+    });
+  });
+  return results;
+}
+
+function matchFde(fde, q) {
+  if (!coveragePasses(fde.covered)) return null;
+  const nameWords = fde.name === '待定'
+    ? '待定 未明确 无具名'
+    : `${fde.name} ${fde.displayName} 已明确 具名`;
+  if (!q || textIncludes(nameWords, q)) return { scopes: fde.scopes, full: true };
+
+  const scopes = [];
+  fde.scopes.forEach(scope => {
+    const scopeText = `${scope.center} ${scope.department} ${displayOrgName(scope.department)}`;
+    if (textIncludes(scopeText, q)) {
+      scopes.push({ ...scope, groups: scope.groups });
+      return;
+    }
+    const groups = scope.groups.filter(group => (
+      textIncludes(group.name, q)
+      || textIncludes(displayOrgName(group.name), q)
+      || group.roles.some(role => textIncludes(role.name, q))
+    ));
+    if (groups.length) scopes.push({ ...scope, groups });
+  });
+  if (!scopes.length) return null;
+  return { scopes, full: false };
+}
+
+function computeFdeResults(q = normalizedQuery()) {
+  return DATA.fdes
+    .map(fde => ({ fde, match: matchFde(fde, q) }))
+    .filter(item => item.match);
+}
+
+function computeResponsibilityResults(items, q = normalizedQuery()) {
+  return items
+    .map(item => {
+      if (!q) {
+        return {
+          item,
+          match: { responsibilities: item.responsibilities, full: true }
+        };
+      }
+
+      const nameWords = `${item.name} ${item.displayName}`;
+      if (textIncludes(nameWords, q)) {
+        return {
+          item,
+          match: { responsibilities: item.responsibilities, full: true }
+        };
+      }
+
+      const responsibilities = item.responsibilities.filter(itemText =>
+        textIncludes(itemText, q)
+      );
+      if (!responsibilities.length) return null;
+      return {
+        item,
+        match: { responsibilities, full: false }
+      };
+    })
+    .filter(Boolean);
+}
+
+function groupMarkup(group, q) {
+  const wide = group.roles.length > 6 || group.people >= 95 ? ' is-wide' : '';
+  return `<section class="group-card${wide}">
+    <div class="group-head">
+      <strong>${highlight(displayOrgName(group.name), q)}</strong>
+      <span>${formatPeople(group.people)} 人</span>
+    </div>
+    <div class="role-list">
+      ${group.roles.map(role => `<span class="role-chip">${highlight(role.name, q)} <b>${formatPeople(role.people)}</b></span>`).join('')}
+    </div>
+  </section>`;
+}
+
+function renderDepartmentNav(results) {
+  els.navTitle.textContent = '中心';
+  els.navMeta.textContent = `${results.length} 个中心`;
+  els.navList.innerHTML = results.map(({ center, people, covered, coverageRate }) => {
+    const active = center.name === state.center;
+    const filtered = state.query.trim() || state.coverage !== 'all';
+    const subText = filtered
+      ? `当前筛选 ${formatPeople(people)} 人`
+      : `具名覆盖 ${formatPeople(covered)} 人`;
+    const bar = filtered ? '' : `<div class="nav-bar" aria-hidden="true"><i style="--bar-width:${Math.min(coverageRate, 100)}%"></i></div>`;
+    return `<button class="nav-button" type="button" data-center="${esc(center.name)}" aria-current="${active}">
+      <span class="nav-top">
+        <span class="nav-name">${esc(center.name)}</span>
+        <span class="nav-count">${formatPeople(people)}<small>人</small></span>
+      </span>
+      <span class="nav-sub">
+        <span>${subText}</span>
+        <span>${Number(coverageRate.toFixed(1))}%</span>
+      </span>
+      ${bar}
+    </button>`;
+  }).join('');
+}
+
+function centerActiveNav() {
+  if (els.navList.scrollWidth <= els.navList.clientWidth + 1) return;
+  const active = els.navList.querySelector('[aria-current="true"]');
+  if (!active) return;
+  const target = active.offsetLeft - (els.navList.clientWidth - active.offsetWidth) / 2;
+  els.navList.scrollLeft = Math.max(0, target);
+}
+
+function renderDepartmentContent(result, q) {
+  const { center, departments } = result;
+  const deptCount = departments.length;
+  const groupCount = departments.reduce((sum, item) => sum + item.match.groups.length, 0);
+  const roleCount = departments.reduce((sum, item) => (
+    sum + item.match.groups.reduce((groupSum, group) => groupSum + group.roles.length, 0)
+  ), 0);
+
+  const subtitle = state.query.trim() || state.coverage !== 'all'
+    ? `当前显示 ${deptCount} 个二级部门，涵盖 ${groupCount} 个小组或直属单元。`
+    : `共 ${center.deptCount} 个二级部门，覆盖 ${formatPeople(center.people)} 人。`;
+
+  const cards = departments.map(({ dept, match }) => {
+    const key = deptKey(center.name, dept.name);
+    const open = state.expandedDepts.has(key);
+    const groupedRoles = match.groups.reduce((sum, group) => sum + group.roles.length, 0);
+    const badge = dept.fde === '待定'
+      ? '<span class="status-badge is-pending">待定</span>'
+      : '';
+    return `<article class="dept-card${open ? ' is-open' : ''}">
+      <button class="card-toggle" type="button" data-toggle-dept="${esc(key)}" aria-expanded="${open}" aria-controls="dept-${esc(key)}">
+        <span>
+          <span class="card-title-row">
+            <h4>${highlight(displayOrgName(dept.name), q)}</h4>
+            ${badge}
+          </span>
+          <span class="card-fde${dept.covered ? '' : ' is-unmapped'}"><b>部门FDE</b>${highlight(fdeText(dept.fde), q)}</span>
+        </span>
+        <span class="card-count"><strong>${formatPeople(dept.people)}</strong><span>人</span></span>
+        <span class="card-chevron" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"></path></svg>
+        </span>
+      </button>
+      <div class="card-body" id="dept-${esc(key)}"${open ? '' : ' hidden'}>
+        <div class="scope-summary">
+          <span><strong>负责范围</strong>　${esc(fdeText(dept.fde))}</span>
+          <span>${match.groups.length} 个小组　${groupedRoles} 条岗位记录</span>
+        </div>
+        <div class="group-grid">
+          ${match.groups.map(group => groupMarkup(group, q)).join('')}
+        </div>
+      </div>
+    </article>`;
+  }).join('');
+
+  els.content.innerHTML = `<header class="panel-heading">
+    <div>
+      <p class="context-label">当前中心</p>
+      <h2>${highlight(center.name, q)}</h2>
+      <p class="panel-description">${esc(subtitle)}</p>
+    </div>
+    <div class="heading-number">
+      <strong>${formatPeople(result.people)}</strong>
+      <span>显示范围内人数</span>
+    </div>
+  </header>
+  <dl class="center-metrics">
+    <div class="metric"><dt>二级部门</dt><dd>${deptCount}</dd></div>
+    <div class="metric"><dt>小组或直属单元</dt><dd>${groupCount}</dd></div>
+    <div class="metric"><dt>岗位记录</dt><dd>${roleCount}</dd></div>
+    <div class="metric"><dt>具名部门FDE覆盖</dt><dd>${result.covered ? Number(result.coverageRate.toFixed(1)) + '%' : '0%'}</dd></div>
+  </dl>
+  <div class="section-title-row">
+    <h3>部门覆盖</h3>
+    <p>展开部门查看小组和岗位人数</p>
+  </div>
+  <div class="dept-list">${cards}</div>`;
+}
+
+function renderFdeNav(results) {
+  els.navTitle.textContent = '部门FDE覆盖';
+  els.navMeta.textContent = `${results.length} 项`;
+  els.navList.innerHTML = results.map(({ fde }) => {
+    const active = fde.name === state.fde;
+    const name = displayFdeName(fde.name);
+    const sub = fde.covered
+      ? fde.centers.join('、')
+      : '<span class="unmapped-text">部门FDE未明确</span>';
+    const barWidth = Math.max(fde.share, 2);
+    return `<button class="nav-button fde-item" type="button" data-fde="${esc(fde.name)}" aria-current="${active}" style="--fde-color:${colorFor(fde.name)};--bar-color:${colorFor(fde.name)}">
+      <span class="nav-top">
+        <span class="nav-name"><span class="fde-dot"></span>${esc(name)}</span>
+        <span class="nav-count">${formatPeople(fde.people)}<small>人</small></span>
+      </span>
+      <span class="nav-sub">
+        <span>${sub}</span>
+        <span>${Number(fde.share.toFixed(1))}%</span>
+      </span>
+      <span class="nav-bar" aria-hidden="true"><i style="--bar-width:${Math.min(barWidth, 100)}%"></i></span>
+    </button>`;
+  }).join('');
+}
+
+function renderFdeContent(item, q) {
+  const { fde, match } = item;
+  const visibleRoleCount = match.scopes.reduce((sum, scope) => (
+    sum + scope.groups.reduce((groupSum, group) => groupSum + group.roles.length, 0)
+  ), 0);
+  const description = fde.covered
+    ? `覆盖 ${fde.centerCount} 个中心，负责 ${fde.deptCount} 个二级部门。`
+    : `本快照有 ${formatPeople(fde.people)} 人尚未明确部门FDE。`;
+
+  const scopes = match.scopes.map(scope => {
+    const key = scopeKey(fde.name, scope.center, scope.department);
+    const open = state.expandedScopes.has(key);
+    const scopeRoles = scope.groups.reduce((sum, group) => sum + group.roles.length, 0);
+    return `<article class="scope-card${open ? ' is-open' : ''}">
+      <button class="scope-toggle" type="button" data-toggle-scope="${esc(key)}" aria-expanded="${open}" aria-controls="scope-${esc(key)}">
+        <span>
+          <span class="scope-path">
+            <span>${highlight(scope.center, q)}</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+            <strong>${highlight(displayOrgName(scope.department), q)}</strong>
+          </span>
+          <span class="scope-subline">本范围共 ${formatPeople(scope.people)} 人，包含 ${scope.groups.length} 个小组或直属单元</span>
+        </span>
+        <span class="scope-count"><strong>${formatPeople(scope.people)}</strong><span>人</span></span>
+        <span class="card-chevron" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"></path></svg>
+        </span>
+      </button>
+      <div class="scope-body" id="scope-${esc(key)}"${open ? '' : ' hidden'}>
+        <div class="scope-summary">
+          <span><strong>负责范围</strong>　${esc(displayFdeName(fde.name))}</span>
+          <span>${scope.groups.length} 个小组　${scopeRoles} 条岗位记录</span>
+        </div>
+        <div class="group-grid">
+          ${scope.groups.map(group => groupMarkup(group, q)).join('')}
+        </div>
+      </div>
+    </article>`;
+  }).join('');
+
+  els.content.innerHTML = `<header class="fde-heading">
+    <div>
+      <p class="context-label">${fde.covered ? '部门FDE' : '未明确部门FDE'}</p>
+      <div class="fde-title-row">
+        <span class="fde-color-mark" style="--fde-color:${colorFor(fde.name)}" aria-hidden="true"></span>
+        <h2 class="fde-title">${highlight(displayFdeName(fde.name), q)}</h2>
+      </div>
+      <p class="fde-status-note${fde.covered ? '' : ' is-unmapped'}">${esc(description)}</p>
+    </div>
+    <div class="heading-number">
+      <strong>${formatPeople(fde.people)}</strong>
+      <span>覆盖人数，占覆盖范围 ${Number(fde.share.toFixed(1))}%</span>
+    </div>
+  </header>
+  <dl class="fde-metrics">
+    <div class="metric"><dt>覆盖中心</dt><dd>${fde.centerCount}</dd></div>
+    <div class="metric"><dt>覆盖二级部门</dt><dd>${fde.deptCount}</dd></div>
+    <div class="metric"><dt>小组或直属单元</dt><dd>${fde.groupCount}</dd></div>
+    <div class="metric"><dt>岗位记录</dt><dd>${fde.roleCount}</dd></div>
+  </dl>
+  <div class="section-title-row">
+    <h3>负责范围</h3>
+    <p>当前显示 ${match.scopes.length} 个范围、${visibleRoleCount} 条岗位记录</p>
+  </div>
+  <div class="scope-list">${scopes}</div>`;
+}
+
+function renderResponsibilityNav(results, label, currentName) {
+  els.navTitle.textContent = label;
+  els.navMeta.textContent = `${results.length} 位`;
+  els.navList.innerHTML = results.map(({ item, match }) => {
+    const active = item.name === currentName;
+    const filtered = Boolean(state.query.trim()) && !match.full;
+    const sub = filtered
+      ? `当前筛选 ${match.responsibilities.length} 项`
+      : `负责 ${item.responsibilities.length} 项`;
+    return `<button class="nav-button fde-item" type="button" data-responsibility="${esc(item.name)}" aria-current="${active}" style="--fde-color:${colorFor(item.name)}">
+      <span class="nav-top">
+        <span class="nav-name"><span class="fde-dot"></span>${highlight(item.displayName, normalizedQuery())}</span>
+        <span class="nav-count">${match.responsibilities.length}<small>项</small></span>
+      </span>
+      <span class="nav-sub">
+        <span>${esc(sub)}</span>
+      </span>
+    </button>`;
+  }).join('');
+}
+
+function renderResponsibilityContent(result, label, q) {
+  const { item, match } = result;
+  const single = match.responsibilities.length === 1 ? ' is-single' : '';
+  const sectionTitle = label === '流程FDE' ? '负责流程' : '负责范围';
+  const description = label === '流程FDE'
+    ? `共负责 ${item.responsibilities.length} 项流程。`
+    : `负责范围共 ${item.responsibilities.length} 项。`;
+  const cards = match.responsibilities.map((responsibility, index) => `<article class="responsibility-card" style="--responsibility-color:${colorFor(item.name)}">
+    <div class="responsibility-top">
+      <span class="responsibility-type">${esc(label)}</span>
+      <span class="responsibility-owner">第 ${index + 1} 项</span>
+    </div>
+    <h3>${highlight(responsibility, q)}</h3>
+  </article>`).join('');
+
+  els.content.innerHTML = `<header class="fde-heading">
+    <div>
+      <p class="context-label">${esc(label)}</p>
+      <div class="fde-title-row">
+        <span class="fde-color-mark" style="--fde-color:${colorFor(item.name)}" aria-hidden="true"></span>
+        <h2 class="fde-title">${highlight(item.displayName, q)}</h2>
+      </div>
+      <p class="fde-status-note">${description}</p>
+    </div>
+    <div class="heading-number">
+      <strong>${match.responsibilities.length}</strong>
+      <span>显示负责项</span>
+    </div>
+  </header>
+  <div class="section-title-row">
+    <h3>${sectionTitle}</h3>
+    <p>当前显示 ${match.responsibilities.length} 项</p>
+  </div>
+  <div class="responsibility-grid${single}">${cards}</div>`;
+}
+
+function renderEmptyState() {
+  const isResponsibilityView = state.view === 'processFde' || state.view === 'interactionFde';
+  const title = isResponsibilityView
+    ? `没有匹配的${state.view === 'processFde' ? '流程FDE' : '交互FDE'}`
+    : '没有匹配的覆盖范围';
+  const description = isResponsibilityView
+    ? '请调整搜索词。'
+    : '请调整搜索词或覆盖状态筛选。';
+  els.content.innerHTML = `<div class="empty-state">
+    <div class="empty-copy">
+      <div class="empty-symbol">∅</div>
+      <h3>${title}</h3>
+      <p>${description}</p>
+      <button type="button" data-clear-filters>清除筛选</button>
+    </div>
+  </div>`;
+}
+
+function updateControls() {
+  els.tabs.forEach(tab => {
+    const selected = tab.dataset.view === state.view;
+    tab.setAttribute('aria-selected', String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+  });
+
+  const placeholders = {
+    department: '搜索中心、部门、小组或岗位',
+    fde: '搜索负责人姓名、中心、部门、小组或岗位',
+    processFde: '搜索负责人或负责流程',
+    interactionFde: '搜索负责人或负责范围'
+  };
+  const placeholder = placeholders[state.view];
+  els.search.placeholder = placeholder;
+  els.search.setAttribute('aria-label', placeholder);
+  els.searchLabel.textContent = placeholder;
+  els.filterGroup.hidden = state.view !== 'department' && state.view !== 'fde';
+  const selectedTab = els.tabs.find(tab => tab.dataset.view === state.view);
+  if (selectedTab) els.workspace.setAttribute('aria-labelledby', selectedTab.id);
+
+  els.filters.forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.coverage === state.coverage));
+  });
+  renderSpectrumState();
+}
+
+function updateToggleAll(count) {
+  if (state.view !== 'department' && state.view !== 'fde') {
+    els.toggleAll.hidden = true;
+    return;
+  }
+  const visibleKeys = state.view === 'department'
+    ? state.visibleDepts.map(item => item.key)
+    : state.visibleScopes.map(item => item.key);
+  const targetSet = state.view === 'department' ? state.expandedDepts : state.expandedScopes;
+  const allExpanded = count > 0 && visibleKeys.every(key => targetSet.has(key));
+  els.toggleAll.hidden = count === 0;
+  els.toggleAll.setAttribute('aria-expanded', String(allExpanded));
+  els.toggleAll.querySelector('.button-label').textContent = allExpanded ? '收起全部' : '展开全部';
+  els.toggleAll.setAttribute('aria-label', allExpanded ? '收起全部' : '展开全部');
+}
+
+function renderResultMeta(kind, count, groupCount, q) {
+  const coverageText = state.coverage === 'mapped'
+    ? '已明确部门FDE'
+    : state.coverage === 'unmapped'
+      ? '未明确部门FDE'
+      : '';
+  const parts = [];
+  if (kind === 'department') {
+    parts.push(`显示 <strong>${count}</strong> 个二级部门`);
+    parts.push(`<strong>${groupCount}</strong> 个小组或直属单元`);
+  } else if (kind === 'fde') {
+    parts.push(`显示 <strong>${count}</strong> 项部门FDE`);
+  } else if (kind === 'processFde') {
+    parts.push(`显示 <strong>${count}</strong> 位流程FDE`);
+    parts.push(`<strong>${groupCount}</strong> 项负责流程`);
+  } else {
+    parts.push(`显示 <strong>${count}</strong> 位交互FDE`);
+    parts.push(`<strong>${groupCount}</strong> 项负责范围`);
+  }
+  if (coverageText && (kind === 'department' || kind === 'fde')) {
+    parts.push(`状态：${coverageText}`);
+  }
+  if (q) parts.push(`搜索“${esc(state.query.trim())}”`);
+  els.resultMeta.innerHTML = parts.join('，');
+}
+
+function renderDepartmentView() {
+  const q = normalizedQuery();
+  const results = computeDepartmentResults(q);
+  if (!results.some(item => item.center.name === state.center) && results.length) {
+    state.center = results[0].center.name;
+  }
+  const result = results.find(item => item.center.name === state.center);
+  state.visibleDepts = result
+    ? result.departments.map(({ dept }) => ({ key: deptKey(result.center.name, dept.name) }))
+    : [];
+  renderDepartmentNav(results);
+  requestAnimationFrame(centerActiveNav);
+  if (result) renderDepartmentContent(result, q);
+  else renderEmptyState();
+  const deptCount = results.reduce((sum, item) => sum + item.departments.length, 0);
+  const groupCount = results.reduce((sum, item) => sum + item.groupCount, 0);
+  renderResultMeta('department', deptCount, groupCount, q);
+  updateToggleAll(state.visibleDepts.length);
+}
+
+function renderFdeView() {
+  const q = normalizedQuery();
+  const results = computeFdeResults(q);
+  if (!results.some(item => item.fde.name === state.fde) && results.length) {
+    state.fde = results[0].fde.name;
+  }
+  const result = results.find(item => item.fde.name === state.fde);
+  state.visibleScopes = result
+    ? result.match.scopes.map(scope => ({
+        key: scopeKey(result.fde.name, scope.center, scope.department)
+      }))
+    : [];
+  renderFdeNav(results);
+  requestAnimationFrame(centerActiveNav);
+  if (result) renderFdeContent(result, q);
+  else renderEmptyState();
+  renderResultMeta('fde', results.length, 0, q);
+  updateToggleAll(state.visibleScopes.length);
+}
+
+function renderResponsibilityView(kind) {
+  const q = normalizedQuery();
+  const process = kind === 'processFde';
+  const items = process ? DATA.processFdes : DATA.interactionFdes;
+  const stateKey = process ? 'processFde' : 'interactionFde';
+  const label = process ? '流程FDE' : '交互FDE';
+  const results = computeResponsibilityResults(items, q);
+
+  if (!results.some(item => item.item.name === state[stateKey]) && results.length) {
+    state[stateKey] = results[0].item.name;
+  }
+  const result = results.find(item => item.item.name === state[stateKey]);
+  renderResponsibilityNav(results, label, state[stateKey]);
+  if (result) renderResponsibilityContent(result, label, q);
+  else renderEmptyState();
+
+  const responsibilityCount = results.reduce(
+    (sum, item) => sum + item.match.responsibilities.length,
+    0
+  );
+  renderResultMeta(kind, results.length, responsibilityCount, q);
+  updateToggleAll(0);
+}
+
+function render() {
+  updateControls();
+  if (state.view === 'department') renderDepartmentView();
+  else if (state.view === 'fde') renderFdeView();
+  else if (state.view === 'processFde') renderResponsibilityView('processFde');
+  else renderResponsibilityView('interactionFde');
+}
+
+function expandVisibleMatches() {
+  if (state.view === 'department') {
+    const results = computeDepartmentResults();
+    if (!results.some(item => item.center.name === state.center) && results.length) {
+      state.center = results[0].center.name;
+    }
+    const result = results.find(item => item.center.name === state.center);
+    if (result) {
+      result.departments.forEach(({ dept }) => {
+        state.expandedDepts.add(deptKey(result.center.name, dept.name));
+      });
+    }
+  } else if (state.view === 'fde') {
+    const results = computeFdeResults();
+    if (!results.some(item => item.fde.name === state.fde) && results.length) {
+      state.fde = results[0].fde.name;
+    }
+    const result = results.find(item => item.fde.name === state.fde);
+    if (result) {
+      result.match.scopes.forEach(scope => {
+        state.expandedScopes.add(scopeKey(result.fde.name, scope.center, scope.department));
+      });
+    }
+  }
+}
+
+function clearExpanded() {
+  state.expandedDepts.clear();
+  state.expandedScopes.clear();
+}
+
+function selectSpectrum(kind, name) {
+  state.query = '';
+  els.search.value = '';
+  state.view = 'fde';
+  clearExpanded();
+  if (kind === 'unmapped') {
+    state.coverage = 'unmapped';
+    state.fde = '待定';
+  } else {
+    state.coverage = 'all';
+    state.fde = name;
+  }
+  expandVisibleMatches();
+  render();
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.getElementById('explorer').scrollIntoView({
+    behavior: reduceMotion ? 'auto' : 'smooth',
+    block: 'start'
+  });
+}
+
+els.spectrumBar.addEventListener('click', event => {
+  const button = event.target.closest('.spectrum-segment');
+  if (!button) return;
+  selectSpectrum(button.dataset.spectrumKind, button.dataset.spectrumName);
+});
+
+els.spectrumLegend.addEventListener('click', event => {
+  const button = event.target.closest('.legend-button');
+  if (!button) return;
+  selectSpectrum(button.dataset.legendKind, button.dataset.legendName);
+});
+
+els.showUnmapped.addEventListener('click', () => {
+  selectSpectrum('unmapped', '未明确');
+});
+
+els.tabs.forEach(tab => {
+  tab.addEventListener('click', () => {
+    state.view = tab.dataset.view;
+    if (state.view === 'fde') {
+      clearExpanded();
+      expandVisibleMatches();
+    } else if (
+      state.view === 'department'
+      && (state.query.trim() || state.coverage !== 'all')
+    ) {
+      clearExpanded();
+      expandVisibleMatches();
+    }
+    render();
+  });
+
+  tab.addEventListener('keydown', event => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const currentIndex = els.tabs.indexOf(tab);
+    let nextIndex = currentIndex;
+    if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = els.tabs.length - 1;
+    else if (event.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + els.tabs.length) % els.tabs.length;
+    else nextIndex = (currentIndex + 1) % els.tabs.length;
+    els.tabs[nextIndex].click();
+    els.tabs[nextIndex].focus();
+  });
+});
+
+els.filters.forEach(button => {
+  button.addEventListener('click', () => {
+    state.coverage = button.dataset.coverage;
+    if (state.view === 'department' || state.view === 'fde') {
+      clearExpanded();
+      if (state.view === 'fde' || state.query.trim()) expandVisibleMatches();
+    }
+    render();
+  });
+});
+
+els.search.addEventListener('input', () => {
+  state.query = els.search.value;
+  if (state.view === 'department' || state.view === 'fde') {
+    clearExpanded();
+    if (state.view === 'fde' || state.query.trim()) expandVisibleMatches();
+  }
+  render();
+});
+
+els.navList.addEventListener('click', event => {
+  const button = event.target.closest('.nav-button');
+  if (!button) return;
+  if (state.view === 'department') state.center = button.dataset.center;
+  else if (state.view === 'fde') {
+    state.fde = button.dataset.fde;
+    expandVisibleMatches();
+  }
+  else if (state.view === 'processFde') state.processFde = button.dataset.responsibility;
+  else state.interactionFde = button.dataset.responsibility;
+  render();
+});
+
+els.content.addEventListener('click', event => {
+  const clearButton = event.target.closest('[data-clear-filters]');
+  if (clearButton) {
+    state.query = '';
+    els.search.value = '';
+    state.coverage = 'all';
+    clearExpanded();
+    if (state.view === 'fde') expandVisibleMatches();
+    render();
+    els.search.focus();
+    return;
+  }
+
+  const deptButton = event.target.closest('[data-toggle-dept]');
+  if (deptButton) {
+    const key = deptButton.dataset.toggleDept;
+    if (state.expandedDepts.has(key)) state.expandedDepts.delete(key);
+    else state.expandedDepts.add(key);
+    render();
+    return;
+  }
+
+  const scopeButton = event.target.closest('[data-toggle-scope]');
+  if (scopeButton) {
+    const key = scopeButton.dataset.toggleScope;
+    if (state.expandedScopes.has(key)) state.expandedScopes.delete(key);
+    else state.expandedScopes.add(key);
+    render();
+  }
+});
+
+els.toggleAll.addEventListener('click', () => {
+  const keys = state.view === 'department'
+    ? state.visibleDepts.map(item => item.key)
+    : state.visibleScopes.map(item => item.key);
+  const targetSet = state.view === 'department' ? state.expandedDepts : state.expandedScopes;
+  const allExpanded = keys.length > 0 && keys.every(key => targetSet.has(key));
+  if (allExpanded) keys.forEach(key => targetSet.delete(key));
+  else keys.forEach(key => targetSet.add(key));
+  render();
+});
+
+els.printButton.addEventListener('click', () => window.print());
+
+document.addEventListener('keydown', event => {
+  const tag = event.target.tagName;
+  const typing = tag === 'INPUT' || tag === 'TEXTAREA' || event.target.isContentEditable;
+  if (event.key === '/' && !typing) {
+    event.preventDefault();
+    els.search.focus();
+  }
+  if (event.key === 'Escape' && typing) {
+    state.query = '';
+    els.search.value = '';
+    clearExpanded();
+    if (state.view === 'fde') expandVisibleMatches();
+    render();
+    els.search.blur();
+  }
+});
+
+renderSpectrum();
+render();
+
+  </script>
+</body>
+</html>

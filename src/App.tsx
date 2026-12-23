@@ -20,7 +20,7 @@ import {
   Command,
   Search,
   Bell,
-  BookOpen,
+  BookMarked, BookOpen,
   ChevronDown,
   Compass,
   FilePlus2,
@@ -173,6 +173,7 @@ const HelpManualView = lazy(() =>
     default: m.HelpManualView,
   })),
 );
+const RegulationsView = lazy(() => import('./components/RegulationsView'));
 const IssueWorkbenchView = lazy(() =>
   import('./components/IssueWorkbenchView').then((m) => ({
     default: m.IssueWorkbenchView,
@@ -2275,9 +2276,7 @@ export default function App() {
     },
     [handleSelectEntity],
   );
-
   const handleOpenReportModal = useCallback(() => setReportModalOpen(true), []);
-
   const navItems: Array<{
     id: WorkbenchView;
     label: string;
@@ -2310,9 +2309,9 @@ export default function App() {
       icon: GitPullRequest,
       count: issues.filter((i) => i.status !== 'merged' && i.status !== 'closed').length,
     },
+    { id: 'regulations', label: '制度', icon: BookMarked },
     { id: 'help', label: '帮助', icon: HelpCircle },
   ];
-
   const viewTitleMap: Record<WorkbenchView, string> = {
     cockpit: '驾驶舱',
     requirements: '需求',
@@ -2325,9 +2324,9 @@ export default function App() {
     members: '成员',
     performance: '绩效',
     issue: 'Issue',
+    regulations: '制度',
     help: '帮助',
   };
-
   const unreadNotificationsCount = useMemo(
     () => notifications.filter((n) => !n.read).length,
     [notifications],
@@ -3459,6 +3458,8 @@ export default function App() {
                   onNotify={(text) => setToastMessage({ text })}
                 />
               )}
+
+              {activeView === 'regulations' && <RegulationsView />}
 
               {activeView === 'help' && (
                 <HelpManualView

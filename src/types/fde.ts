@@ -12,6 +12,7 @@ export type WorkbenchView =
   | 'members'
   | 'performance'
   | 'issue'
+  | 'regulations'
   | 'help';
 
 export type HealthStatus = 'nominal' | 'warning' | 'critical';
