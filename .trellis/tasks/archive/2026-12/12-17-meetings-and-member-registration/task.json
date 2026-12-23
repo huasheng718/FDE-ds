@@ -1,0 +1,29 @@
+{
+  "id": "meetings-and-member-registration",
+  "name": "meetings-and-member-registration",
+  "title": "统一会议板块视觉并合并成员登记流程",
+  "description": "",
+  "status": "completed",
+  "dev_type": null,
+  "scope": null,
+  "package": null,
+  "priority": "P1",
+  "creator": "wusheng",
+  "assignee": "wusheng",
+  "createdAt": "2026-12-17",
+  "completedAt": "2026-12-17",
+  "branch": null,
+  "base_branch": "main",
+  "worktree_path": null,
+  "commit": null,
+  "pr_url": null,
+  "subtasks": [],
+  "children": [
+    "12-17-unify-meetings-style",
+    "12-17-unify-member-registration"
+  ],
+  "parent": null,
+  "relatedFiles": [],
+  "notes": "",
+  "meta": {}
+}

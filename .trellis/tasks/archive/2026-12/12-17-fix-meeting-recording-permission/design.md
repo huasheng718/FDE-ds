@@ -1,0 +1,3 @@
+- Extract `describeMicrophoneError` into `src/utils/recording.ts`, mapping DOMException names (`NotAllowedError`/`SecurityError`, `NotFoundError`, `NotReadableError`, `AbortError`) and Permission denied messages to Chinese guidance with `导入纪要文件` fallback.
+- In `MeetingsView.startRecording`: check `window.isSecureContext`; show requesting status; catch errors, stop any acquired stream tracks, clear refs/state, render error in a `role="alert"` block separate from normal status.
+- Keep existing MediaRecorder + SpeechRecognition behavior unchanged when permission is granted.

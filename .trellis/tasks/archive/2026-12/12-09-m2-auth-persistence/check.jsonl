@@ -1,0 +1,2 @@
+{"file": ".trellis/spec/backend/error-handling.md", "reason": "验收 401/409 形状"}
+{"file": ".trellis/spec/backend/database-guidelines.md", "reason": "验收迁移幂等"}

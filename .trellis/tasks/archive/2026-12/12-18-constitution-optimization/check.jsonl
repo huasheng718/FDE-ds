@@ -1,0 +1,4 @@
+{"file": "docs/constitution.md", "reason": "验收需对照工程宪法"}
+{"file": ".trellis/spec/frontend/quality-guidelines.md", "reason": "检查入口与浏览器验证要求"}
+{"file": ".trellis/spec/frontend/component-guidelines.md", "reason": "检查语义 token 与视觉例外边界"}
+{"file": ".trellis/spec/backend/quality-guidelines.md", "reason": "检查后端质量与部署约束"}

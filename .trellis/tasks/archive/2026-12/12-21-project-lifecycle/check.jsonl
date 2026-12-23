@@ -1,0 +1,4 @@
+{"file": "docs/constitution.md", "reason": "验收对照工程宪法"}
+{"file": ".trellis/spec/frontend/component-guidelines.md", "reason": "验收项目弹窗版式与语义 token"}
+{"file": ".trellis/spec/frontend/quality-guidelines.md", "reason": "验收质量门禁与浏览器验证"}
+{"file": ".trellis/spec/backend/database-guidelines.md", "reason": "验收数据库迁移与临时库测试"}

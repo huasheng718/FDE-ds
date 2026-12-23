@@ -1,0 +1,15 @@
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env.local
+    environment:
+      SQLITE_DB_PATH: /app/data/fde.db
+      FDE_COOKIE_SECURE: "${FDE_COOKIE_SECURE:-true}"
+    volumes:
+      - fde-data:/app/data
+    restart: unless-stopped
+volumes:
+  fde-data:

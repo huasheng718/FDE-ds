@@ -1,0 +1,4 @@
+{"file": "docs/constitution.md", "reason": "本轮优化的工程原则与 trellis 等待确认流程"}
+{"file": ".trellis/spec/frontend/quality-guidelines.md", "reason": "前端质量检查、浏览器验证与测试约定"}
+{"file": ".trellis/spec/frontend/component-guidelines.md", "reason": "BoardUI 组件、语义 token 与视觉例外约定"}
+{"file": ".trellis/spec/backend/quality-guidelines.md", "reason": "后端质量与部署约束"}

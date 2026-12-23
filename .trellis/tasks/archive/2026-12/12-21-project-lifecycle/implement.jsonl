@@ -1,0 +1,4 @@
+{"file": "docs/constitution.md", "reason": "工程宪法：最简单版本、不过度设计、不弄坏既有功能"}
+{"file": ".trellis/spec/frontend/component-guidelines.md", "reason": "共用弹窗版式、表单控件、语义 token 与可访问性约定"}
+{"file": ".trellis/spec/frontend/quality-guidelines.md", "reason": "质量检查、浏览器验证与测试要求"}
+{"file": ".trellis/spec/backend/database-guidelines.md", "reason": "SQLite 迁移、写入与测试隔离约定"}

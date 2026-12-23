@@ -1,0 +1,3 @@
+{"file": "docs/constitution.md", "reason": "对照工程宪法验收简洁性与无回退"}
+{"file": ".trellis/spec/frontend/component-guidelines.md", "reason": "检查弹窗版式、字段与语义 token 一致性"}
+{"file": ".trellis/spec/frontend/quality-guidelines.md", "reason": "检查 lint/test/build/quality/浏览器验证"}

@@ -1,0 +1,12 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getAuthFromRequest } from '@/server/auth';
+import { getGitHubClient } from '@/server/integrations/github/client';
+
+export async function GET(req: NextRequest) {
+  if (!getAuthFromRequest(req)) return NextResponse.json({ error: '未登录' }, { status: 401 });
+  const client = getGitHubClient();
+  if (!client) return NextResponse.json({ error: 'GitHub 未配置' }, { status: 503 });
+  const owner = req.nextUrl.searchParams.get('owner')?.trim(); const repo = req.nextUrl.searchParams.get('repo')?.trim();
+  if (!owner || !repo) return NextResponse.json({ error: '缺少 owner/repo' }, { status: 400 });
+  try { return NextResponse.json({ repository: await client.validateRepository(owner, repo) }); } catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : 'GitHub 请求失败' }, { status: 502 }); }
+}
