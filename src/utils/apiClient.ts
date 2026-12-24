@@ -5,6 +5,7 @@ import type {
   UserRole,
   UserSettings,
 } from '../types/fde';
+import type { SyncStateRow as DingTalkSyncState } from '../server/dingtalk/dailyReportSync';
 import type { WorkspaceCollections } from '../server/db';
 
 let inMemoryAuthToken: string | null = null;
@@ -221,6 +222,14 @@ export const apiClient = {
       method: 'POST',
       body: JSON.stringify({ collections }),
     });
+  },
+
+  getDingTalkSyncState(): Promise<{ state: DingTalkSyncState | null }> {
+    return apiFetch('/api/dingtalk/daily-report-sync');
+  },
+
+  triggerDingTalkSync(): Promise<{ state: DingTalkSyncState | null; result?: { status: string; message: string } }> {
+    return apiFetch('/api/dingtalk/daily-report-sync', { method: 'POST' });
   },
 
 

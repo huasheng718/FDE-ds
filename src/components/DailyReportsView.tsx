@@ -20,8 +20,7 @@ import {
 } from '../types/fde';
 import { MoleCharacterSvg } from './MoleCharacterSvg';
 import { AgentBeeSvg } from './AgentBeeSvg';
-import { formatLocalDate } from '../utils/date';
-
+import { formatLocalDate } from '../utils/date'; import { DingTalkSyncControls, type DingTalkSyncHandle } from './DingTalkSyncControls';
 interface DailyReportsViewProps {
   reports: DailyReportEntry[];
   members: FdeMember[];
@@ -31,8 +30,8 @@ interface DailyReportsViewProps {
   onLocateInCockpit: (entity: SelectedEntity, perspective: PerspectiveMode) => void;
   onOpenContextMenu: OpenGlobalContextMenuFn;
   onNotify?: (text: string) => void;
+  dingtalkSync?: DingTalkSyncHandle;
 }
-
 type HeatmapScope = 'all' | 'member' | 'agent';
 
 interface CalendarDayCell {
@@ -140,6 +139,7 @@ export function DailyReportsView({
   onLocateInCockpit,
   onOpenContextMenu,
   onNotify,
+  dingtalkSync,
 }: DailyReportsViewProps) {
   const [heatmapScope, setHeatmapScope] = useState<HeatmapScope>('all');
   const [ownerFilter, setOwnerFilter] = useState<string>('all');
@@ -623,6 +623,7 @@ export function DailyReportsView({
               fieldClassName="w-52"
             />
 
+            <DingTalkSyncControls sync={dingtalkSync} />
             <button
               type="button"
               onClick={onOpenReportModal}
@@ -633,7 +634,6 @@ export function DailyReportsView({
             </button>
           </div>
         </div>
-
         {visibleLedgerReports.length === 0 ? (
           <div className="py-12 text-center text-xs text-text-tertiary">
             当前筛选条件下暂无日报记录

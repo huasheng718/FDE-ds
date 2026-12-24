@@ -10,4 +10,5 @@ test('health endpoint is available', async ({ request }) => {
 test('protected APIs reject unauthenticated requests', async ({ request }) => {
   expect((await request.get('/api/workspace')).status()).toBe(401);
   expect((await request.get('/api/auth/accounts')).status()).toBe(401);
+  expect((await request.get('/api/dingtalk/daily-report-sync')).status()).toBe(401);
 });

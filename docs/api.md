@@ -24,6 +24,11 @@
 - `GET /api/workspace`
 - `POST /api/workspace/commit`
 
+## 蜂一钉钉日报同步（钉钉群「FDE产品工程师」）
+- `GET /api/dingtalk/daily-report-sync`：返回最近一次同步状态（仅登录用户）
+- `POST /api/dingtalk/daily-report-sync`：立即触发同步（仅 lead/admin），按消息 ID 去重，未登记成员按钉钉 openId 自动临时建档
+- 进程内定时任务每天 09:00（Asia/Shanghai）自动执行；服务重启后若当日尚未执行会在 09:00 后补跑一次；可通过 `FDE_DINGTALK_SYNC_ENABLED=false` 关闭
+
 ## AI
 - `GET /api/ai/usage`（lead/admin）
 - `POST /api/ai/requirement-title`（提交需求时生成标题，失败由客户端回退第一句话）

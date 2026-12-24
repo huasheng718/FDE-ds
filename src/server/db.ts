@@ -69,6 +69,7 @@ export function getDb(): DatabaseSync {
   db.prepare(
     "UPDATE issues SET repo_url = 'https://github.com/huasheng718/FDE-ds.git' WHERE repo_url = 'git@code.fde-workbench.internal:fde/fde-ops-cockpit.git'",
   ).run();
+  db.exec(`CREATE TABLE IF NOT EXISTS dingtalk_sync_state (id INTEGER PRIMARY KEY CHECK (id = 1), last_run_at TEXT, last_status TEXT, last_error TEXT, last_message TEXT, report_count INTEGER NOT NULL DEFAULT 0, member_count INTEGER NOT NULL DEFAULT 0, new_member_count INTEGER NOT NULL DEFAULT 0, imported_count INTEGER NOT NULL DEFAULT 0, skipped_count INTEGER NOT NULL DEFAULT 0, window_start TEXT, window_end TEXT)`);
 
   globalForSqlite.__fdeSqliteDb = db;
   return db;

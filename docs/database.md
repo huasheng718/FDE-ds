@@ -8,6 +8,7 @@
 - `users` / `sessions` / `user_settings`：认证与设置
 - 领域表：`projects`、`members`、`ai_agents`、`tasks`、`daily_reports`、`requirements`、`issues`、`work_goals`、`okr_nodes`、`performance_records`、`member_dossiers`、`notifications` 等
 - `issue_sync_events`：Issue 与 GitHub 同步审计事件
+- `dingtalk_sync_state`：蜂一钉钉日报同步单行状态（最近运行时间、结果、归集份数、新增临时成员数、时间窗口）
 - `ai_usage`：AI 调用与耗时记录
 - `captcha_challenges`：一次性图形验证码哈希与过期时间（使用后立即删除）
 

@@ -86,7 +86,7 @@ import type { RegisterMemberPayload } from './components/MembersWorkbenchView';
 import type { SaveProfilePatch } from './components/PersonalSettingsModal';
 import { apiClient } from './utils/apiClient';
 import type { WorkspaceCollections } from './server/db';
-import { useWorkspacePersistence } from './app/hooks/useWorkspacePersistence';
+import { useWorkspacePersistence } from './app/hooks/useWorkspacePersistence'; import { useDingTalkSync } from './app/hooks/useDingTalkSync';
 import { createIssueHandlers } from './app/handlers/issues';
 import { createGoalHandlers } from './app/handlers/goals';
 import { createRequirementHandlers } from './app/handlers/requirements';
@@ -2204,7 +2204,7 @@ export default function App() {
     }
     setToastMessage({ text: `欢迎回来，${payload.user.name}（${payload.user.roleLabel}）` });
   };
-
+  const dingtalkSync = useDingTalkSync({ onRefreshWorkspace: async () => applyWorkspaceSnapshot((await apiClient.getWorkspace()).workspace), onMessage: (text) => setToastMessage({ text }) });
   const handleLogout = async () => {
     closeGlobalContextMenu();
     setAccountMenuOpen(false);
@@ -3373,7 +3373,7 @@ export default function App() {
                   onOpenReportModal={handleOpenReportModal}
                   onLocateInCockpit={handleLocateInCockpit}
                   onOpenContextMenu={openGlobalContextMenu}
-                  onNotify={(text) => setToastMessage({ text })}
+                  onNotify={(text) => setToastMessage({ text })} dingtalkSync={dingtalkSync}
                 />
               )}
 
