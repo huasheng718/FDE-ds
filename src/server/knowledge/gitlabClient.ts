@@ -25,9 +25,19 @@ export interface GitLabProject {
   web_url: string;
 }
 
+export interface GitLabFileCommit {
+  id: string;
+  authorName: string;
+  authorEmail?: string;
+  createdAt?: string;
+  title?: string;
+}
+
 export interface GitLabRepositoryClient {
   listTree(ref: string): Promise<GitLabTreeEntry[]>;
   getFile(repoPath: string, ref: string): Promise<GitLabFileResponse>;
+  /** 文件最近一次提交的作者信息，用于把仓库提交人映射为文档贡献人。 */
+  getFileLastCommit?(repoPath: string, ref: string): Promise<GitLabFileCommit | null>;
   createFile(params: {
     path: string;
     branch: string;
@@ -123,6 +133,28 @@ export class GitLabKnowledgeClient implements GitLabRepositoryClient {
     return this.request<GitLabFileResponse>(
       `/projects/${encodeProject(this.project)}/repository/files/${encoded}?ref=${encodeURIComponent(ref)}`,
     );
+  }
+
+  async getFileLastCommit(repoPath: string, ref: string): Promise<GitLabFileCommit | null> {
+    const encoded = encodeFilePath(repoPath);
+    const commits = await this.request<Array<{
+      id: string;
+      author_name?: string;
+      author_email?: string;
+      authored_date?: string;
+      title?: string;
+    }>>(
+      `/projects/${encodeProject(this.project)}/repository/commits?path=${encoded}&ref=${encodeURIComponent(ref)}&per_page=1`,
+    );
+    const commit = Array.isArray(commits) ? commits[0] : undefined;
+    if (!commit) return null;
+    return {
+      id: commit.id,
+      authorName: commit.author_name ?? '',
+      authorEmail: commit.author_email,
+      createdAt: commit.authored_date,
+      title: commit.title,
+    };
   }
 
   async createFile(params: {

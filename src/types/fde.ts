@@ -98,6 +98,8 @@ export interface FdeMember {
   resourceMineName: string;
   primaryKnowledgeLayerId: KnowledgeLayerId;
   throughputHistory: number[];
+  /** GitLab 账号映射（用于将仓库提交作者映射为文档贡献人）。 */
+  gitlabUsername?: string;
 }
 
 export type TaskType = '调研' | '产品' | 'coding' | '汇报' | '开会' | '学习';

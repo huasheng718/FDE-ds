@@ -56,7 +56,7 @@ import {
 import { MoleCharacterSvg } from './MoleCharacterSvg';
 import { AgentBeeSvg } from './AgentBeeSvg';
 import { DispatchLogsView } from './SecondaryWorkbenchViews';
-import { AccountApprovalPanel } from './AccountApprovalPanel';
+import { AccountApprovalPanel } from './AccountApprovalPanel'; import { GitlabUsernameRow } from './GitlabUsernameEditor';
 
 export type MembersSubTab = 'profiles' | 'training' | 'dossier' | 'logs';
 
@@ -104,7 +104,7 @@ interface MembersWorkbenchViewProps {
     status: EmploymentStatus,
     resignedDate?: string,
   ) => void;
-  onToggleStudyItem: (memberId: string, itemId: string) => void;
+  onUpdateMemberGitlabUsername?: (memberId: string, username: string) => Promise<void>;  onToggleStudyItem: (memberId: string, itemId: string) => void;
   onAddStudyItem: (
     memberId: string,
     payload: { title: string; sourceCategory: KnowledgeCategory; dueLabel: string },
@@ -162,7 +162,7 @@ export function MembersWorkbenchView({
   knowledgeLayers,
   dispatchLogs,
   onRegisterMember,
-  onUpdateMemberStatus,
+  onUpdateMemberStatus, onUpdateMemberGitlabUsername,
   onToggleStudyItem,
   onAddStudyItem,
   onTogglePracticalItem,
@@ -870,7 +870,7 @@ export function MembersWorkbenchView({
                               </span>
                             </div>
                           )}
-
+                          <GitlabUsernameRow memberId={member.id} username={member.gitlabUsername} canEdit={canManageAccounts} onSave={onUpdateMemberGitlabUsername} />
                           <div className="mt-3 space-y-2">
                             {tasks.map((task) => {
                               const proj = projects.find((p) => p.id === task.projectId);

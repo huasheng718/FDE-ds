@@ -1886,6 +1886,16 @@ export default function App() {
     [pushNotification],
   );
 
+  const handleUpdateMemberGitlabUsername = useCallback(async (memberId: string, gitlabUsername: string) => {
+    try {
+      const res = await apiClient.updateMemberGitlabUsername(memberId, gitlabUsername);
+      setMembers((prev) => prev.map((m) => (m.id === memberId ? { ...m, gitlabUsername: res.gitlabUsername ?? undefined } : m)));
+      setToastMessage({ text: res.gitlabUsername ? `已映射 GitLab 账号 ${res.gitlabUsername}` : '已清除 GitLab 账号映射' });
+    } catch (err) {
+      setToastMessage({ text: err instanceof Error ? err.message : '更新 GitLab 账号映射失败' });
+    }
+  }, []);
+
   const handleUpdateMemberEmploymentStatus = useCallback(
     (memberId: string, status: EmploymentStatus, resignedDate?: string) => {
       const target = membersRef.current.find((m) => m.id === memberId);
@@ -3301,6 +3311,7 @@ export default function App() {
                   dispatchLogs={dispatchLogs}
                   onRegisterMember={handleRegisterMember}
                   onUpdateMemberStatus={handleUpdateMemberEmploymentStatus}
+                  onUpdateMemberGitlabUsername={handleUpdateMemberGitlabUsername}
                   onToggleStudyItem={handleToggleStudyItem}
                   onAddStudyItem={handleAddStudyItem}
                   onTogglePracticalItem={handleTogglePracticalItem}

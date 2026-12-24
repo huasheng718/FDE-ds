@@ -124,7 +124,7 @@ export function KnowledgeBaseView({
         layer,
         category,
         maint,
-        authorName: memberMap.get(item.authorMemberId)?.name ?? '团队协同',
+        authorName: memberMap.get(item.authorMemberId)?.name ?? (item.authorMemberId?.startsWith('gitlab:') ? item.authorMemberId.slice(7) : '团队协同'),
         project: item.sourceProjectId ? projectMap.get(item.sourceProjectId) : undefined,
       }));
     });

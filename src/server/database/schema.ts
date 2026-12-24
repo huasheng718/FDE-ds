@@ -355,7 +355,7 @@ export function initSchema(db: DatabaseSync): void {
       resource_mine_name TEXT NOT NULL,
       primary_knowledge_layer_id TEXT NOT NULL,
       throughput_history_json TEXT NOT NULL,
-      sort_order INTEGER NOT NULL DEFAULT 0
+      gitlab_username TEXT, sort_order INTEGER NOT NULL DEFAULT 0
     );
 
     CREATE TABLE IF NOT EXISTS ai_agents (

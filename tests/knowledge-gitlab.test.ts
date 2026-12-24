@@ -74,7 +74,7 @@ const files: Record<string, string> = {
     '---\n密级: L3 团队内\n责任人: 墨轲\n最后更新: 2026-12-20\n---\n\n# 交付卡点引擎\n\n串联诉讼、交付、报修端到端里程碑状态机。\n\n## 细节\n\n更多内容。\n',
 };
 
-function mockClient(): GitLabRepositoryClient & {
+function mockClient(commitAuthors: Record<string, string> = {}): GitLabRepositoryClient & {
   created: Array<{ path: string; branch: string; content: string; commitMessage: string }>;
 } {
   const created: Array<{ path: string; branch: string; content: string; commitMessage: string }> = [];
@@ -88,6 +88,10 @@ function mockClient(): GitLabRepositoryClient & {
         return { file_name: repoPath.split('/').pop()!, file_path: repoPath, content: files[repoPath], encoding: 'text' as const };
       }
       throw new Error('GITLAB_404:404 File Not Found');
+    },
+    async getFileLastCommit(repoPath: string) {
+      const author = commitAuthors[repoPath] ?? 'liuwenwu';
+      return { id: 'c1', authorName: author };
     },
     async createFile(params) {
       created.push(params);
@@ -179,7 +183,7 @@ describe('syncKnowledgeFromGitLab', () => {
       const repos = JSON.parse((db.prepare("SELECT items_json FROM knowledge_layers WHERE id='repos'").get() as { items_json: string }).items_json);
       expect(repos.map((item: { title: string }) => item.title)).toEqual(['工程资产 / 代码仓', '交付卡点引擎']);
       expect(repos[1].summary).toContain('串联诉讼、交付、报修端到端里程碑状态机');
-      expect(repos[1].authorMemberId).toBe('fde-mingan'); // 墨轲 unknown -> default first member
+      expect(repos[1].authorMemberId).toBe('gitlab:liuwenwu'); // 未映射时保留 GitLab 提交作者
 
       const state = getKnowledgeSyncState(db);
       expect(state?.last_status).toBe('success');
@@ -212,6 +216,37 @@ describe('syncKnowledgeFromGitLab', () => {
       expect(result.error).toContain('GITLAB_500');
       expect(db.prepare("SELECT items_json FROM knowledge_layers WHERE id='repos'").get()).toEqual(before);
       expect(getKnowledgeSyncState(db)?.last_status).toBe('failed');
+    } finally {
+      db.close();
+    }
+  });
+
+  it('maps GitLab commit authors to members via gitlabUsername and falls back to gitlab:<user>', async () => {
+    const db = makeDb();
+    try {
+      db.prepare("UPDATE members SET gitlab_username = 'liuwenwu' WHERE id = 'fde-mingan'").run();
+      const result = await syncKnowledgeFromGitLab(db, { client: mockClient(), now: new Date('2026-12-24T10:00:00Z') });
+      expect(result.status).toBe('success');
+      const repos = JSON.parse((db.prepare("SELECT items_json FROM knowledge_layers WHERE id='repos'").get() as { items_json: string }).items_json);
+      expect(repos.map((item: { authorMemberId: string }) => item.authorMemberId)).toEqual(['fde-mingan', 'fde-mingan']);
+      const norms = JSON.parse((db.prepare("SELECT items_json FROM knowledge_layers WHERE id='norms'").get() as { items_json: string }).items_json);
+      expect(norms[0].authorMemberId).toBe('fde-mingan');
+    } finally {
+      db.close();
+    }
+  });
+
+  it('uses per-file commit authors from the repository as contributor data', async () => {
+    const db = makeDb();
+    try {
+      db.prepare("UPDATE members SET gitlab_username = 'huanghaifeng' WHERE id = 'fde-mingan'").run();
+      const result = await syncKnowledgeFromGitLab(db, {
+        client: mockClient({ '工程资产/代码仓/交付引擎说明.md': 'huanghaifeng' }),
+      });
+      expect(result.status).toBe('success');
+      const repos = JSON.parse((db.prepare("SELECT items_json FROM knowledge_layers WHERE id='repos'").get() as { items_json: string }).items_json);
+      expect(repos[1].authorMemberId).toBe('fde-mingan');
+      expect(repos[0].authorMemberId).toBe('gitlab:liuwenwu');
     } finally {
       db.close();
     }

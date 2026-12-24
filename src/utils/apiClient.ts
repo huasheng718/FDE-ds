@@ -244,6 +244,10 @@ export const apiClient = {
     return apiFetch('/api/knowledge', { method: 'POST', body: JSON.stringify(payload) });
   },
 
+  updateMemberGitlabUsername(memberId: string, gitlabUsername: string): Promise<{ ok: boolean; memberId: string; gitlabUsername: string | null }> {
+    return apiFetch(`/api/members/${encodeURIComponent(memberId)}/gitlab`, { method: 'PATCH', body: JSON.stringify({ gitlabUsername }) });
+  },
+
 
   updateProfile(patch: Record<string, unknown>): Promise<{ user: AuthUser }> {
     return apiFetch<{ user: AuthUser }>('/api/profile', {

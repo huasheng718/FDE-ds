@@ -12,4 +12,5 @@ test('protected APIs reject unauthenticated requests', async ({ request }) => {
   expect((await request.get('/api/auth/accounts')).status()).toBe(401);
   expect((await request.get('/api/dingtalk/daily-report-sync')).status()).toBe(401);
   expect((await request.get('/api/knowledge/sync')).status()).toBe(401);
+  expect((await request.patch('/api/members/fde-chuke/gitlab', { data: { gitlabUsername: 'x' } })).status()).toBe(401);
 });

@@ -168,13 +168,27 @@ export async function syncKnowledgeFromGitLab(
     .sort();
   const selectedPaths = options.maxFiles ? markdownPaths.slice(0, options.maxFiles) : markdownPaths;
 
-  const fetched: Array<{ path: string; content: string }> = [];
+  // 先取成员账号映射，再读文件；每个文件同时拉取内容与最近提交作者。
+  const memberRows = db
+    .prepare('SELECT id, name, gitlab_username FROM members ORDER BY sort_order')
+    .all() as Array<{ id: string; name: string; gitlab_username: string | null }>;
+  const memberByGitlabUsername = new Map<string, string>();
+  for (const row of memberRows) {
+    if (row.gitlab_username?.trim()) memberByGitlabUsername.set(row.gitlab_username.trim().toLowerCase(), row.id);
+  }
+
+  const fetched: Array<{ path: string; content: string; authorName: string }> = [];
   try {
     const batches = chunk(selectedPaths, FETCH_CONCURRENCY);
     for (const batch of batches) {
       const results = await mapWithConcurrency(batch, FETCH_CONCURRENCY, async (repoPath) => {
         const file = await client.getFile(repoPath, ref);
-        return { path: repoPath, content: decodeGitLabFileContent(file) };
+        let authorName = '';
+        if (typeof client.getFileLastCommit === 'function') {
+          const commit = await client.getFileLastCommit(repoPath, ref).catch(() => null);
+          authorName = commit?.authorName?.trim() ?? '';
+        }
+        return { path: repoPath, content: decodeGitLabFileContent(file), authorName };
       });
       fetched.push(...results);
     }
@@ -219,13 +233,6 @@ export async function syncKnowledgeFromGitLab(
       items: JSON.parse(String(row.items_json ?? '[]')),
     });
   }
-  const memberRows = db.prepare('SELECT id, name FROM members ORDER BY sort_order').all() as Array<{
-    id: string;
-    name: string;
-  }>;
-  const memberByName = new Map<string, string>();
-  for (const row of memberRows) memberByName.set(row.name, row.id);
-  const defaultAuthor = memberRows[0]?.id ?? 'fde-mingan';
 
   // 把文件分配到对应层。
   const itemsByLayer = new Map<string, KnowledgeTowerItem[]>();
@@ -234,8 +241,11 @@ export async function syncKnowledgeFromGitLab(
     const layerId = layerForPath(entry.path);
     if (!layerId) continue;
     const parsed = parseKnowledgeMarkdown(entry.path, entry.content);
-    const ownerName = parsed.owner?.replace(/^@/, '').replace(/（.*?）/g, '').trim() ?? '';
-    const authorId = (ownerName && memberByName.get(ownerName)) || defaultAuthor;
+    // 贡献人取仓库提交作者（GitLab username / commit author），再经成员管理的
+    // gitlab_username 映射为成员；未映射时保留 GitLab 账号，避免误显示为其他成员。
+    const commitAuthor = entry.authorName?.trim() ?? '';
+    const mappedMember = commitAuthor ? memberByGitlabUsername.get(commitAuthor.toLowerCase()) : undefined;
+    const authorId = mappedMember ?? (commitAuthor ? `gitlab:${commitAuthor}` : '');
     const fileName = entry.path.split('/').pop() ?? entry.path;
     const title = fileName === 'README.md' && parsed.title ? parsed.title : parsed.title || fileName.replace(/\.md$/, '');
     const item: KnowledgeTowerItem = {

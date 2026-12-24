@@ -46,8 +46,8 @@ export function writeMembers(db: DatabaseSync, items: FdeMember[]): void {
       joined_date, resigned_date, mole_title, mole_variant, home_zone,
       knowledge_contributed, capacity_hours, grid_pos_json, zone_box_json,
       resource_mine_pos_json, resource_mine_name, primary_knowledge_layer_id,
-      throughput_history_json, sort_order
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      throughput_history_json, gitlab_username, sort_order
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
   items.forEach((m, idx) => {
     stmt.run(
@@ -72,6 +72,7 @@ export function writeMembers(db: DatabaseSync, items: FdeMember[]): void {
       m.resourceMineName,
       m.primaryKnowledgeLayerId,
       JSON.stringify(m.throughputHistory ?? []),
+      m.gitlabUsername ?? null,
       idx,
     );
   });

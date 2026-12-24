@@ -28,6 +28,8 @@
 - `GET /api/knowledge/sync`：返回最近同步状态、`GITLAB_TOKEN` 是否已配置、仓库名（登录用户）
 - `POST /api/knowledge/sync`：立即从 `ai/fde-agent` 同步知识文档到 `knowledge_layers`（仅 lead/admin）
 - `POST /api/knowledge`：在 fde-agent 仓库新建知识文档并同步刷新（bp_viewer 只读禁止）；同步服务端启动后每隔 `FDE_KNOWLEDGE_SYNC_INTERVAL_MINUTES`（默认 30）分钟自动执行，`FDE_KNOWLEDGE_SYNC_ENABLED=false` 可关闭
+- 文档贡献人取 fde-agent 仓库文件的最近提交作者（GitLab 账号），再经成员管理中的 GitLab 账号映射解析为成员；未映射时显示 GitLab 账号
+- `PATCH /api/members/:id/gitlab`：成员管理设置 `gitlabUsername` 映射（仅 lead/admin）
 
 ## 蜂一钉钉日报同步（钉钉群「FDE产品工程师」）
 - `GET /api/dingtalk/daily-report-sync`：返回最近一次同步状态（仅登录用户）

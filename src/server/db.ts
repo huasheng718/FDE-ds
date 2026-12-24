@@ -63,6 +63,8 @@ export function getDb(): DatabaseSync {
   if (!issueColumns.some((column) => column.name === 'pr_number')) db.exec('ALTER TABLE issues ADD COLUMN pr_number INTEGER');
   const userColumns = db.prepare('PRAGMA table_info(users)').all() as Array<{ name: string }>;
   if (!userColumns.some((column) => column.name === 'status')) db.exec("ALTER TABLE users ADD COLUMN status TEXT NOT NULL DEFAULT 'active'");
+  const memberColumns = db.prepare('PRAGMA table_info(members)').all() as Array<{ name: string }>;
+  if (!memberColumns.some((column) => column.name === 'gitlab_username')) db.exec('ALTER TABLE members ADD COLUMN gitlab_username TEXT');
   const projectColumns = db.prepare('PRAGMA table_info(projects)').all() as Array<{ name: string }>;
   if (!projectColumns.some((column) => column.name === 'lifecycle_status')) db.exec("ALTER TABLE projects ADD COLUMN lifecycle_status TEXT NOT NULL DEFAULT 'active'");
 
@@ -131,6 +133,7 @@ export function getWorkspaceSnapshot(): WorkspaceCollections {
     resourceMineName: String(r.resource_mine_name),
     primaryKnowledgeLayerId: r.primary_knowledge_layer_id as FdeMember['primaryKnowledgeLayerId'],
     throughputHistory: JSON.parse(String(r.throughput_history_json)),
+    gitlabUsername: r.gitlab_username ? String(r.gitlab_username) : undefined,
   })) as FdeMember[];
 
   const aiAgents = (
