@@ -32,6 +32,11 @@ export async function POST(req: NextRequest) {
     if (keys.length === 0) {
       return NextResponse.json({ error: '无有效的数据集合' }, { status: 400 });
     }
+    // 知识目录由 fde-agent 仓库同步维护（POST /api/knowledge、/api/knowledge/sync），
+    // 不允许旧的客户端快照通过通用提交覆盖服务端同步结果。
+    if (keys.includes('knowledgeLayers')) {
+      return NextResponse.json({ error: '知识目录由 fde-agent 仓库同步维护，请使用知识库接口' }, { status: 409 });
+    }
 
     if (auth.user.role === 'bp_viewer') {
       const nonNotifKeys = keys.filter((k) => k !== 'notifications');

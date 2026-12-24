@@ -22,6 +22,8 @@ export function computeWorkspaceDelta(
   const delta: Partial<WorkspaceCollections> = {};
   (Object.keys(snapshot) as Array<keyof WorkspaceCollections>).forEach(key => {
     if (role === 'bp_viewer' && key !== 'notifications') return;
+    // 知识目录由 fde-agent 仓库同步维护，客户端不从通用提交回写。
+    if (key === 'knowledgeLayers') return;
     if (snapshot[key] !== lastSynced[key]) {
       (delta as Record<string, unknown>)[key] = snapshot[key];
     }

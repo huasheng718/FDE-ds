@@ -33,7 +33,7 @@ import {
   KNOWLEDGE_CATEGORIES,
   getKnowledgeCategoryByLayerId,
 } from '../config/workspaceConfig';
-import { evaluateKnowledgeLayerMaintenance } from '../utils/fdeMetrics';
+import { evaluateKnowledgeLayerMaintenance } from '../utils/fdeMetrics'; import { KnowledgeGitLabControls } from './KnowledgeGitLabControls'; import type { KnowledgeSyncHandle } from '../app/hooks/useKnowledgeSync';
 
 interface KnowledgeBaseViewProps {
   knowledgeLayers: KnowledgeTowerLayer[];
@@ -50,8 +50,8 @@ interface KnowledgeBaseViewProps {
   onLocateInCockpit: (entity: SelectedEntity, perspective: PerspectiveMode) => void;
   onOpenContextMenu: OpenGlobalContextMenuFn;
   onNotify?: (text: string) => void;
+  knowledgeSync?: KnowledgeSyncHandle;
 }
-
 interface FlatKnowledgeEntry extends KnowledgeTowerItem {
   layer: KnowledgeTowerLayer;
   category: KnowledgeCategory;
@@ -59,7 +59,6 @@ interface FlatKnowledgeEntry extends KnowledgeTowerItem {
   authorName: string;
   project?: FdeProject;
 }
-
 const CATEGORY_ICONS: Record<
   KnowledgeCategory,
   React.ComponentType<{ className?: string }>
@@ -81,6 +80,7 @@ export function KnowledgeBaseView({
   onLocateInCockpit,
   onOpenContextMenu,
   onNotify,
+  knowledgeSync,
 }: KnowledgeBaseViewProps) {
   // Directory explorer state: 'root' | category | layerId
   const [selectedCategory, setSelectedCategory] = useState<'all' | KnowledgeCategory>('all');
@@ -108,7 +108,6 @@ export function KnowledgeBaseView({
     members[2]?.id ?? members[0]?.id ?? 'fde-mingan',
   );
   const [newProjectId, setNewProjectId] = useState<string>('');
-
   const memberMap = useMemo(() => new Map(members.map((m) => [m.id, m])), [members]);
   const projectMap = useMemo(() => new Map(projects.map((p) => [p.id, p])), [projects]);
   const layerMap = useMemo(
@@ -267,19 +266,17 @@ export function KnowledgeBaseView({
     );
   };
 
-  const handleSubmitNewItem = (e: React.FormEvent) => {
+  const handleSubmitNewItem = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTitle.trim()) return;
     const layer = layerMap.get(newLayerId);
-    onAddKnowledgeItem({
-      layerId: newLayerId,
-      title: newTitle.trim(),
-      authorMemberId: newAuthorId,
-      summary:
-        newSummary.trim() ||
-        `归档至「${newCategory} / ${layer?.floorNumber ?? ''}F ${layer?.name ?? ''}」目录`,
-      sourceProjectId: newProjectId || undefined,
-    });
+    const summary = newSummary.trim() || `归档至「${newCategory} / ${layer?.floorNumber ?? ''}F ${layer?.name ?? ''}」目录`;
+    if (knowledgeSync) {
+      const res = await knowledgeSync.createDoc({ layerId: newLayerId, title: newTitle.trim(), summary, authorMemberId: newAuthorId });
+      if (!res.ok) return;
+    } else {
+      onAddKnowledgeItem({ layerId: newLayerId, title: newTitle.trim(), authorMemberId: newAuthorId, summary, sourceProjectId: newProjectId || undefined });
+    }
     setNewTitle('');
     setNewSummary('');
     setIsAddModalOpen(false);
@@ -411,6 +408,7 @@ export function KnowledgeBaseView({
             ))}
           </select>
 
+          <KnowledgeGitLabControls sync={knowledgeSync} />
           <button
             type="button"
             data-testid="add-knowledge-entry-btn"
@@ -926,6 +924,7 @@ export function KnowledgeBaseView({
                               )}
                               <span aria-hidden="true">·</span>
                               <span className="font-mono-tabular">{entry.updatedAt}</span>
+                              {entry.path && <><span aria-hidden="true">·</span><span className="font-mono-tabular truncate">fde-agent/{entry.path}</span></>}
                             </div>
                           </div>
                         </div>
@@ -976,6 +975,7 @@ export function KnowledgeBaseView({
 
                 <div className="p-3 bg-background-secondary-default border border-border-button-default rounded-lg text-xs text-text-secondary leading-relaxed">
                   {previewEntry.summary}
+                  {previewEntry.url && <div className="mt-2 text-[11px]"><a href={previewEntry.url} target="_blank" rel="noreferrer" className="text-accent-600 hover:underline">在 fde-agent 仓库查看原文 ↗</a></div>}
                 </div>
 
                 <div className="grid grid-cols-2 gap-3 text-xs">

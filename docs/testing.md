@@ -16,6 +16,7 @@
 - `/api/health` 响应契约
 - `scripts/healthcheck.mjs` 的 JSON 契约与退出码
 - 质量清单与行数棘轮
+- 知识库 fde-agent GitLab 同步（Markdown 解析、目录映射、同步与写回、API 路由权限）
 
 `npm run quality:check` 按 `scripts/quality-baseline.json` 检查：新增超过 500 行的文件或基线文件行数增长会失败；现有基线文件只允许缩小。
 

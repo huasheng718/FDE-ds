@@ -193,6 +193,9 @@ export interface KnowledgeTowerItem {
   updatedAt: string;
   summary: string;
   sourceProjectId?: string;
+  path?: string;
+  url?: string;
+  source?: 'fde-agent';
 }
 
 export interface KnowledgeTowerLayer {

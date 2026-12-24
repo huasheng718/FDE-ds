@@ -232,6 +232,18 @@ export const apiClient = {
     return apiFetch('/api/dingtalk/daily-report-sync', { method: 'POST' });
   },
 
+  getKnowledgeSyncState(): Promise<{ state: { last_run_at: string | null; last_status: string | null; last_error: string | null; file_count: number; ref: string | null } | null; configured: boolean; repository: string }> {
+    return apiFetch('/api/knowledge/sync');
+  },
+
+  syncKnowledge(): Promise<{ state: { last_run_at: string | null; last_status: string | null; last_error: string | null; file_count: number; ref: string | null } | null; result: { status: string; message: string; fileCount: number } }> {
+    return apiFetch('/api/knowledge/sync', { method: 'POST' });
+  },
+
+  createKnowledgeDoc(payload: { layerId: string; title: string; summary: string; authorMemberId: string }): Promise<{ ok: boolean; path?: string; url?: string; message: string; workspace?: WorkspaceCollections }> {
+    return apiFetch('/api/knowledge', { method: 'POST', body: JSON.stringify(payload) });
+  },
+
 
   updateProfile(patch: Record<string, unknown>): Promise<{ user: AuthUser }> {
     return apiFetch<{ user: AuthUser }>('/api/profile', {

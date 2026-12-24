@@ -86,7 +86,7 @@ import type { RegisterMemberPayload } from './components/MembersWorkbenchView';
 import type { SaveProfilePatch } from './components/PersonalSettingsModal';
 import { apiClient } from './utils/apiClient';
 import type { WorkspaceCollections } from './server/db';
-import { useWorkspacePersistence } from './app/hooks/useWorkspacePersistence'; import { useDingTalkSync } from './app/hooks/useDingTalkSync';
+import { useWorkspacePersistence } from './app/hooks/useWorkspacePersistence'; import { useDingTalkSync } from './app/hooks/useDingTalkSync'; import { useKnowledgeSync } from './app/hooks/useKnowledgeSync';
 import { createIssueHandlers } from './app/handlers/issues';
 import { createGoalHandlers } from './app/handlers/goals';
 import { createRequirementHandlers } from './app/handlers/requirements';
@@ -1134,27 +1134,9 @@ export default function App() {
           : parsed.knowledgeType === '实施清单'
           ? 'templates'
           : 'tech-docs';
-      setKnowledgeLayers((prev) =>
-        prev.map((layer) =>
-          layer.id === targetLayerId
-            ? {
-                ...layer,
-                items: [
-                  {
-                    id: `kt-${Date.now()}`,
-                    title: parsed.knowledgeTitle,
-                    authorMemberId:
-                      authorType === 'member' ? parsed.memberId : 'fde-mingan',
-                    updatedAt: reportDate.slice(5),
-                    summary: parsed.summary,
-                    sourceProjectId: parsed.projectId,
-                  },
-                  ...layer.items,
-                ],
-              }
-            : layer,
-        ),
-      );
+      if (parsed.knowledgeTitle) {
+        void knowledgeSync.createDoc({ layerId: targetLayerId, title: parsed.knowledgeTitle, summary: parsed.summary, authorMemberId: authorType === 'member' ? parsed.memberId : 'fde-mingan' });
+      }
       if (authorType === 'member') {
         launchCrystalShipment(parsed.memberId, targetLayerId, parsed.knowledgeTitle);
         const targetLayer = knowledgeLayersRef.current.find((l) => l.id === targetLayerId);
@@ -1263,112 +1245,19 @@ export default function App() {
       targetView: 'reports',
     });
   };
-
+  const knowledgeSync = useKnowledgeSync({ authenticated: Boolean(currentUser), canEdit: currentUser?.role !== 'bp_viewer', onRefreshWorkspace: applyWorkspaceSnapshot, onMessage: (text) => setToastMessage({ text }) });
   const handleAddKnowledgeTowerItem = useCallback(
-    ({
-      layerId,
-      title,
-      authorMemberId,
-      summary,
-      sourceProjectId,
-    }: {
-      layerId: KnowledgeLayerId;
-      title: string;
-      authorMemberId: string;
-      summary: string;
-      sourceProjectId?: string;
-    }) => {
+    ({ layerId, title, authorMemberId, summary, sourceProjectId }: { layerId: KnowledgeLayerId; title: string; authorMemberId: string; summary: string; sourceProjectId?: string }) => {
       const targetLayer = knowledgeLayersRef.current.find((l) => l.id === layerId);
-      setKnowledgeLayers((prev) =>
-        prev.map((layer) =>
-          layer.id === layerId
-            ? {
-                ...layer,
-                accessFrequency: layer.accessFrequency + 6,
-                items: [
-                  {
-                    id: `kt-${Date.now()}`,
-                    title,
-                    authorMemberId,
-                    updatedAt: '12-02',
-                    summary,
-                    sourceProjectId,
-                  },
-                  ...layer.items,
-                ],
-              }
-            : layer,
-        ),
-      );
-      setMembers((prev) =>
-        prev.map((m) =>
-          m.id === authorMemberId
-            ? { ...m, knowledgeContributed: m.knowledgeContributed + 1 }
-            : m,
-        ),
-      );
-      setMemberDossiers((prev) =>
-        prev.map((d) =>
-          d.memberId === authorMemberId
-            ? {
-                ...d,
-                crystalRecords: [
-                  {
-                    id: `cry-kt-${Date.now()}`,
-                    date: formatLocalDate(),
-                    crystals: 1,
-                    title,
-                    layerId,
-                    layerLabel: targetLayer
-                      ? `${targetLayer.floorNumber}F ${targetLayer.name}`
-                      : '3F 技术资料',
-                    sourceType: '知识入库',
-                    projectId: sourceProjectId,
-                  },
-                  ...(d.crystalRecords ?? []),
-                ],
-              }
-            : d,
-        ),
-      );
-      const nowTime = new Date().toLocaleTimeString('zh-CN', {
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: false,
-      });
-      setAiAgents((prev) =>
-        prev.map((a) =>
-          a.id === 'agent-fenger'
-            ? {
-                ...a,
-                tasksCompletedToday: a.tasksCompletedToday + 1,
-                lastSyncTime: nowTime,
-                recentOutputs: [
-                  `${nowTime} 统计入塔：${targetLayer?.floorNumber ?? ''}F ${title}`,
-                  ...a.recentOutputs,
-                ].slice(0, 6),
-              }
-            : a,
-        ),
-      );
-      launchCrystalShipment(authorMemberId, layerId, title);
-      pushSpatialEvent(
-        'knowledge-tower',
-        layerId,
-        `${targetLayer?.floorNumber ?? ''}F ${targetLayer?.name ?? ''} +1`,
-        'info',
-      );
-      setToastMessage({
-        text: `已将「${title}」沉淀至中央知识巨塔 ${targetLayer?.floorNumber}F（${targetLayer?.name}）`,
-      });
-      pushNotification({
-        title: `知识库新增归档：${title}`,
-        description: `已同步写入「${targetLayer?.floorNumber}F · ${targetLayer?.name}」目录。`,
-        category: 'knowledge',
-        targetView: 'knowledge',
+      void knowledgeSync.createDoc({ layerId, title, summary, authorMemberId }).then((res) => {
+        if (!res.ok) return;
+        launchCrystalShipment(authorMemberId, layerId, title);
+        pushSpatialEvent('knowledge-tower', layerId, `${targetLayer?.floorNumber ?? ''}F ${targetLayer?.name ?? ''} +1`, 'info');
+        pushNotification({ title: `知识库新增归档：${title}`, description: `已同步写入「${targetLayer?.floorNumber ?? ''}F · ${targetLayer?.name ?? ''}」目录。`, category: 'knowledge', targetView: 'knowledge' });
+        if (sourceProjectId) setToastMessage({ text: res.message });
       });
     },
-    [launchCrystalShipment, pushSpatialEvent, pushNotification],
+    [knowledgeSync, launchCrystalShipment, pushSpatialEvent, pushNotification],
   );
 
   const handleAssignVacantBp = useCallback(
@@ -3396,7 +3285,7 @@ export default function App() {
                   onAddKnowledgeItem={handleAddKnowledgeTowerItem}
                   onLocateInCockpit={handleLocateInCockpit}
                   onOpenContextMenu={openGlobalContextMenu}
-                  onNotify={(text) => setToastMessage({ text })}
+                  onNotify={(text) => setToastMessage({ text })} knowledgeSync={knowledgeSync}
                 />
               )}
 

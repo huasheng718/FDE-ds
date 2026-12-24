@@ -9,6 +9,7 @@
 - 领域表：`projects`、`members`、`ai_agents`、`tasks`、`daily_reports`、`requirements`、`issues`、`work_goals`、`okr_nodes`、`performance_records`、`member_dossiers`、`notifications` 等
 - `issue_sync_events`：Issue 与 GitHub 同步审计事件
 - `dingtalk_sync_state`：蜂一钉钉日报同步单行状态（最近运行时间、结果、归集份数、新增临时成员数、时间窗口）
+- 知识库数据源：`knowledge_layers.items` 由 fde-agent GitLab 仓库（`业务/制度规范`→norms、`工程资产/代码仓`→repos 等 10 个目录）同步，同步状态存于 `app_meta.knowledge_sync_state`
 - `ai_usage`：AI 调用与耗时记录
 - `captcha_challenges`：一次性图形验证码哈希与过期时间（使用后立即删除）
 

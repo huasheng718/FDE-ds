@@ -50,6 +50,20 @@ docker compose up -d --build
 - `.dockerignore` 排除 `data/`、`.env*`、`node_modules`、`.next`、测试缓存等本地内容，避免把本地数据库/密钥打进镜像。
 - CI 的 `docker` job 会执行镜像构建并启动容器检查 `/api/health`；本地需 Docker 守护进程运行。
 
+## 知识库同步（fde-agent）
+
+知识模块的数据源为 GitLab 仓库 `https://git.dahuangf.com/ai/fde-agent.git`（6 大类 / 10 子目录）。需要在运行环境配置：
+
+```bash
+GITLAB_TOKEN=<PAT，需 api/read_repository/write_repository 权限>
+GITLAB_BASE_URL=https://git.dahuangf.com
+GITLAB_KNOWLEDGE_PROJECT=ai/fde-agent
+FDE_KNOWLEDGE_SYNC_ENABLED=true
+FDE_KNOWLEDGE_SYNC_INTERVAL_MINUTES=30
+```
+
+服务启动后延迟 5 秒首次同步，之后按间隔轮询；知识页的「同步 fde-agent」按钮（lead/admin）和「新建 / 录入文档」都会调用仓库 API。未配置 `GITLAB_TOKEN` 时自动跳过同步并保留现有数据。
+
 ## 数据备份、保留与恢复
 
 ```bash
