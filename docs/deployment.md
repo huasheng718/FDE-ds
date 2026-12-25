@@ -39,15 +39,23 @@ npm run start
 
 ## Docker / Compose
 
+生产部署使用 [docker-compose.yml](../docker-compose.yml) + [.env.production.example](../.env.production.example)：
+
 ```bash
-cp .env.example .env.local   # 按需修改，至少确认 Cookie 与 OpenCode/GitHub 配置
-docker compose up -d --build
+cp .env.production.example .env.production   # 填写 GITLAB_TOKEN 等（已 gitignore，不要提交）
+docker compose --env-file .env.production up -d --build
+docker compose --env-file .env.production ps           # 查看状态
+docker compose --env-file .env.production --profile backup up -d   # 可选：启用每日定时备份容器
 ```
 
-- 镜像以非 root 用户 `node` 运行，`/app/data` 为持久化卷，Dockerfile 已配置 `HEALTHCHECK`（调用 `scripts/healthcheck.mjs`）。
-- `docker-compose.yml` 默认设置 `FDE_COOKIE_SECURE=true`，适用于 HTTPS 反向代理；仅本机 HTTP 验证时可用 `FDE_COOKIE_SECURE=false docker compose up -d` 覆盖。
+- 容器只绑定 `127.0.0.1:3000`（`FDE_HOST_PORT` 可改），由宿主机上的 HTTPS 反向代理（Caddy/Nginx）对外提供访问；反向代理需转发 `Host`、`X-Forwarded-Proto` 与 `X-Forwarded-For`。
+- 镜像以非 root 用户 `node` 运行，命名卷 `fde-data` 持久化 `/app/data`（SQLite 与备份）；Dockerfile 与 compose 均配置 `HEALTHCHECK`（调用 `scripts/healthcheck.mjs`）。
+- `FDE_COOKIE_SECURE` 默认 `true`，仅在 HTTPS 反向代理后可用；本机 HTTP 验证设 `FDE_COOKIE_SECURE=false`。
+- 钉钉日报同步（蜂一）需要容器内可执行的 `dws` CLI 与已登录的钉钉 profile（`~/.dws`）；未提供时会记录同步失败，不影响其他功能。知识库同步只需 `GITLAB_TOKEN`。
 - `opencode` CLI 未包含在镜像中；需要 AI 能力时请在运行环境中提供可执行文件与配置，否则按上文降级。
+- 日志使用 `json-file` 驱动并限制单文件 10MB×5 份，避免容器日志写满磁盘。
 - `.dockerignore` 排除 `data/`、`.env*`、`node_modules`、`.next`、测试缓存等本地内容，避免把本地数据库/密钥打进镜像。
+- 不提交 `.env.production`、`.env` 或任何包含 token 的文件；模板 `.env.production.example` 可以纳入版本库。
 - CI 的 `docker` job 会执行镜像构建并启动容器检查 `/api/health`；本地需 Docker 守护进程运行。
 
 ## 知识库同步（fde-agent）

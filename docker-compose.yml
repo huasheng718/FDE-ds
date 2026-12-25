@@ -1,15 +1,89 @@
+# FDE-ds 生产部署配置
+# 用法：
+#   cp .env.production.example .env.production   # 填写 GITLAB_TOKEN 等（不要提交仓库）
+#   docker compose --env-file .env.production up -d --build
+# 或本机简单验证：
+#   cp .env.example .env && docker compose up -d --build
+#
+# 说明：
+# - 容器监听 3000，默认只绑定宿主机 127.0.0.1，由反向代理（Caddy/Nginx）终止 HTTPS 并转发。
+# - SQLite 数据位于命名卷 fde-data（/app/data），升级/重启不丢失；备份在 data/backups 下。
+# - FDE_COOKIE_SECURE=true 仅适用于 HTTPS 反向代理；纯 HTTP 本机验证设为 false。
+# - GITLAB_TOKEN 用于知识库 fde-agent 同步，不随镜像分发，仅从 .env 注入。
+
+name: fde-ds
+
 services:
   app:
-    build: .
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: fde-ds:latest
+    container_name: fde-ds
     ports:
-      - "3000:3000"
+      # 仅本机回环暴露，由反向代理对外提供 HTTPS；如需直接暴露改成 "3000:3000"
+      - "127.0.0.1:${FDE_HOST_PORT:-3000}:3000"
     env_file:
-      - .env.local
+      - path: .env
+        required: false
+      - path: .env.production
+        required: false
     environment:
       SQLITE_DB_PATH: /app/data/fde.db
       FDE_COOKIE_SECURE: "${FDE_COOKIE_SECURE:-true}"
+      # 钉钉日报同步（每天 09:00 Asia/Shanghai；容器内需能访问 dws CLI 与已登录 profile，否则自动跳过）
+      DWS_BIN: "${DWS_BIN:-dws}"
+      DINGTALK_GROUP_NAME: "${DINGTALK_GROUP_NAME:-FDE产品工程师}"
+      FDE_DINGTALK_SYNC_ENABLED: "${FDE_DINGTALK_SYNC_ENABLED:-true}"
+      # 知识库数据源 fde-agent（GitLab）
+      GITLAB_BASE_URL: "${GITLAB_BASE_URL:-https://git.dahuangf.com}"
+      GITLAB_KNOWLEDGE_PROJECT: "${GITLAB_KNOWLEDGE_PROJECT:-ai/fde-agent}"
+      GITLAB_KNOWLEDGE_REF: "${GITLAB_KNOWLEDGE_REF:-main}"
+      FDE_KNOWLEDGE_SYNC_ENABLED: "${FDE_KNOWLEDGE_SYNC_ENABLED:-true}"
+      FDE_KNOWLEDGE_SYNC_INTERVAL_MINUTES: "${FDE_KNOWLEDGE_SYNC_INTERVAL_MINUTES:-30}"
     volumes:
       - fde-data:/app/data
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "scripts/healthcheck.mjs"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+    # 资源限制（可按服务器情况调整）
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+
+  # 可选定时备份（profiles: backup）：每 24 小时执行一次 SQLite 在线备份并保留 14 份。
+  # 备份写入 fde-data 卷内的 /app/data/backups/<timestamp>/fde.db；
+  # 启用：docker compose --env-file .env.production --profile backup up -d
+  backup:
+    image: fde-ds:latest
+    profiles: ["backup"]
+    depends_on:
+      app:
+        condition: service_started
+    working_dir: /app
+    volumes:
+      - fde-data:/app/data
+    environment:
+      SQLITE_DB_PATH: /app/data/fde.db
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        while true; do
+          node /app/scripts/db-backup.mjs --retain 14 || true
+          sleep 86400
+        done
+    restart: unless-stopped
+
 volumes:
   fde-data:
